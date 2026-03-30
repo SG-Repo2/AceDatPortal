@@ -2,12 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
-import { WEEKDAY_META } from '../../data/manualWorkflow';
+import { DAT_SECTIONS, WEEKDAY_META } from '../../data/manualWorkflow';
+import { calculateStudyAllocation } from '../../features/schedules/utils';
 import { getStartOfWeek, toISODate } from '../../utils/date';
 
 function createTask(dayKey, index) {
   return {
     id: `${dayKey.toLowerCase()}-${Date.now()}-${index}`,
+    section: 'Bio',
     text: '',
     minutes: 45,
     mins: 45,
@@ -39,6 +41,15 @@ export function CoachPlanningHub() {
   const history = selectedStudentId ? (weeklyPlanHistory[selectedStudentId] || []) : [];
   const studentTestCount = practiceTests.filter((test) => test.studentId === selectedStudentId).length;
   const studentMqlCount = mqlEntries.filter((entry) => entry.studentId === selectedStudentId).length;
+  const studentPracticeTests = practiceTests.filter((test) => test.studentId === selectedStudentId);
+  const studentMqlEntries = mqlEntries.filter((entry) => entry.studentId === selectedStudentId);
+  const suggestedHours = selectedStudent
+    ? calculateStudyAllocation({
+      ...selectedStudent,
+      practiceTests: studentPracticeTests,
+      mqlEntries: studentMqlEntries,
+    })
+    : {};
 
   useEffect(() => {
     const nextParams = {};
@@ -167,7 +178,7 @@ export function CoachPlanningHub() {
 
       {selectedStudent && (
         <div className="panel" style={{ marginBottom: 18 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, marginBottom: 12 }}>
             <div>
               <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1.3px' }}>Student</div>
               <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-hi)', marginTop: 6 }}>{selectedStudent.name}</div>
@@ -184,6 +195,14 @@ export function CoachPlanningHub() {
               <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1.3px' }}>MQL Entries</div>
               <div style={{ fontSize: 14, color: 'var(--text-hi)', marginTop: 6 }}>{studentMqlCount}</div>
             </div>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+            {Object.entries(suggestedHours).map(([sectionCode, hours]) => (
+              <div key={sectionCode} style={{ padding: '10px 12px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-panel-hover)' }}>
+                <div style={{ fontSize: 11, color: 'var(--text-lo)' }}>{sectionCode}</div>
+                <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-hi)', marginTop: 4 }}>{hours}h</div>
+              </div>
+            ))}
           </div>
         </div>
       )}
@@ -238,13 +257,23 @@ export function CoachPlanningHub() {
                         border: '1px solid var(--border)',
                         background: 'var(--bg-panel-hover)',
                         display: 'grid',
-                        gridTemplateColumns: 'minmax(0, 1fr) 110px auto',
+                        gridTemplateColumns: '140px minmax(0, 1fr) 110px auto',
                         gap: 12,
                         alignItems: 'start',
                       }}
                     >
                       <div>
-                        <label className="form-label">Task</label>
+                        <label className="form-label">Section</label>
+                        <select
+                          className="form-select"
+                          value={task.section || 'Bio'}
+                          onChange={(event) => updateTask(dayMeta.key, task.id, 'section', event.target.value)}
+                        >
+                          {DAT_SECTIONS.map((section) => <option key={section} value={section}>{section}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label className="form-label">Description</label>
                         <textarea
                           className="form-textarea"
                           rows={2}

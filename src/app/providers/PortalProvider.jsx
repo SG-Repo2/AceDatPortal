@@ -13,6 +13,7 @@ import {
   WEEKDAY_META,
   createEmptySectionScores,
 } from '../../data/manualWorkflow';
+import { SECTION_KEY_TO_CODE } from '../../features/schedules/utils';
 import { compareByDateDesc, getStartOfWeek, toISODate } from '../../utils/date';
 
 const PortalContext = createContext(null);
@@ -159,6 +160,7 @@ function normalizeStudent(student) {
     ) || 15,
     amountPaid,
     remainingBalance,
+    amountDue: remainingBalance,
     amountOwed: remainingBalance,
     nextPaymentDate,
     nextPaymentDue: nextPaymentDate,
@@ -333,23 +335,33 @@ function normalizeMqlEntry(entry) {
   return {
     id: entry.id || `mql-${Date.now()}`,
     studentId: entry.studentId,
+    date: entry.date || (entry.createdAt ? entry.createdAt.split('T')[0] : toISODate(new Date())),
     createdAt: entry.createdAt || new Date().toISOString(),
     section: entry.section || '',
     errorType,
     questionReference: entry.questionReference
       || [entry.examNumber, entry.questionNumber].filter(Boolean).join(' #')
       || '',
-    explanation: entry.explanation || entry.whyMissed || entry.reasoning || '',
-    correctReasoning: entry.correctReasoning || entry.takeaway || '',
+    explanation: entry.explanation || entry.description || entry.whyMissed || entry.reasoning || '',
+    description: entry.description || entry.explanation || entry.whyMissed || entry.reasoning || '',
+    correctReasoning: entry.correctReasoning || entry.correction || entry.takeaway || '',
+    correction: entry.correction || entry.correctReasoning || entry.takeaway || '',
     actionItem: entry.actionItem || entry.intervention || '',
   };
 }
 
 function normalizePracticeTest(record) {
   if (!record?.studentId) return null;
+  const generatedId = record.id || record.testId || `pt-${Date.now()}`;
 
   const sections = DAT_SECTIONS.reduce((collection, section) => {
-    const rawValue = record.sections?.[section] ?? record[section] ?? null;
+    const code = SECTION_KEY_TO_CODE[section];
+    const rawValue = record.sections?.[section]
+      ?? record.sectionScores?.[code]
+      ?? record.sectionScores?.[section]
+      ?? record[section]
+      ?? record[code]
+      ?? null;
     if (rawValue === '' || rawValue === null || rawValue === undefined) {
       collection[section] = null;
       return collection;
@@ -359,12 +371,20 @@ function normalizePracticeTest(record) {
     return collection;
   }, {});
 
+  const sectionScores = Object.entries(SECTION_KEY_TO_CODE).reduce((collection, [sectionKey, code]) => {
+    collection[code] = sections[sectionKey] ?? null;
+    return collection;
+  }, {});
+
   return {
-    id: record.id || `pt-${Date.now()}`,
+    id: generatedId,
+    testId: generatedId,
     studentId: record.studentId,
     testNumber: Math.min(15, Math.max(1, Number(record.testNumber) || 1)),
+    date: record.date || record.takenOn || toISODate(new Date()),
     takenOn: record.takenOn || record.date || toISODate(new Date()),
     sections,
+    sectionScores,
     notes: record.notes || '',
     createdAt: record.createdAt || new Date().toISOString(),
   };
@@ -653,6 +673,7 @@ export function PortalProvider({ children }) {
     updateStudent(studentId, {
       amountPaid: Number(summary.amountPaid) || 0,
       remainingBalance: Number(summary.remainingBalance) || 0,
+      amountDue: Number(summary.remainingBalance) || 0,
       nextPaymentDate: summary.nextPaymentDate || '',
     });
   }, [updateStudent]);
@@ -711,6 +732,42 @@ export function PortalProvider({ children }) {
     });
 
     return savedPlan;
+  }, []);
+
+  const updateWeeklyPlan = useCallback((planId, updater) => {
+    setWeeklyPlans((previousPlans) => {
+      const currentPlan = previousPlans[planId];
+      if (!currentPlan) return previousPlans;
+      const nextPlan = normalizeWeeklyPlan({
+        ...updater(currentPlan),
+        studentId: currentPlan.studentId,
+      });
+      const savedPlan = {
+        ...nextPlan,
+        savedAt: new Date().toISOString(),
+      };
+      const nextPlans = {
+        ...previousPlans,
+        [planId]: savedPlan,
+      };
+      writeLS(LS_WEEKLY_PLANS, nextPlans);
+      return nextPlans;
+    });
+
+    setWeeklyPlanHistory((previousHistory) => {
+      const historyEntries = Object.entries(previousHistory).reduce((collection, [studentId, plans]) => {
+        collection[studentId] = plans.map((plan) => (
+          plan.id === planId
+            ? {
+              ...normalizeWeeklyPlan(updater(plan)),
+              savedAt: new Date().toISOString(),
+            }
+            : plan
+        )).sort((left, right) => getPlanTimestamp(right) - getPlanTimestamp(left));
+        return collection;
+      }, {});
+      return historyEntries;
+    });
   }, []);
 
   const publishWeeklyPlan = useCallback((studentId, planId) => {
@@ -821,7 +878,7 @@ export function PortalProvider({ children }) {
     setPracticeTests((previousTests) => {
       const nextTests = previousTests
         .filter((test) => !(test.studentId === studentId && (
-          test.id === normalizedRecord.id || test.testNumber === normalizedRecord.testNumber
+          test.id === normalizedRecord.id || test.testId === normalizedRecord.testId || test.testNumber === normalizedRecord.testNumber
         )))
         .concat(normalizedRecord)
         .sort(comparePracticeTests);
@@ -831,6 +888,10 @@ export function PortalProvider({ children }) {
 
     return normalizedRecord;
   }, []);
+
+  const updatePracticeTest = useCallback((studentId, record) => {
+    return savePracticeTest(studentId, record);
+  }, [savePracticeTest]);
 
   const deletePracticeTest = useCallback((recordId) => {
     setPracticeTests((previousTests) => {
@@ -906,6 +967,19 @@ export function PortalProvider({ children }) {
     return normalizeWeeklyPlan(plan);
   }, [currentStudent, weeklyPlans]);
 
+  const paymentSummaries = useMemo(() => (
+    students.reduce((collection, student) => {
+      collection[student.id] = {
+        studentId: student.id,
+        amountPaid: student.amountPaid || 0,
+        amountDue: student.amountDue ?? student.remainingBalance ?? 0,
+        remainingBalance: student.remainingBalance ?? student.amountDue ?? 0,
+        nextPaymentDate: student.nextPaymentDate || '',
+      };
+      return collection;
+    }, {})
+  ), [students]);
+
   const value = useMemo(() => ({
     session,
     loading,
@@ -921,6 +995,7 @@ export function PortalProvider({ children }) {
     mqlErrors: mqlEntries,
     practiceTests,
     payments: studentPayments,
+    paymentSummaries,
     studentPayments,
     teamPayments,
     loginWithCredentials,
@@ -932,6 +1007,7 @@ export function PortalProvider({ children }) {
     toggleTask,
     saveNote,
     saveWeeklyPlan,
+    updateWeeklyPlan,
     publishWeeklyPlan,
     getWeeklyPlan,
     createWeeklyPlanDraft,
@@ -941,6 +1017,7 @@ export function PortalProvider({ children }) {
     deleteMqlError,
     getStudentMqlEntries,
     savePracticeTest,
+    updatePracticeTest,
     deletePracticeTest,
     getStudentPracticeTests,
     saveStudentPayment,
@@ -963,6 +1040,7 @@ export function PortalProvider({ children }) {
     mqlEntries,
     practiceTests,
     studentPayments,
+    paymentSummaries,
     teamPayments,
     loginWithCredentials,
     logout,
@@ -973,6 +1051,7 @@ export function PortalProvider({ children }) {
     toggleTask,
     saveNote,
     saveWeeklyPlan,
+    updateWeeklyPlan,
     publishWeeklyPlan,
     getWeeklyPlan,
     createWeeklyPlanDraft,
@@ -982,6 +1061,7 @@ export function PortalProvider({ children }) {
     deleteMqlError,
     getStudentMqlEntries,
     savePracticeTest,
+    updatePracticeTest,
     deletePracticeTest,
     getStudentPracticeTests,
     saveStudentPayment,

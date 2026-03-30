@@ -92,7 +92,7 @@ export function StudentMQL() {
           </div>
 
           <div>
-            <label className="form-label">Question Reference</label>
+            <label className="form-label">Subsection</label>
             <input
               className="form-input"
               value={form.questionReference}

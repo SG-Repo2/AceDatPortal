@@ -1,29 +1,80 @@
-import { getPlanId, summarizeWeeklyPlan } from '../features/schedules/utils';
-import { summarizeAssessment } from '../features/assessments/utils';
+import {
+  DAT_SECTION_CODES,
+  SECTION_CODE_TO_KEY,
+  calculateStudyAllocation,
+  getPlanId,
+  summarizeWeeklyPlan,
+} from '../features/schedules/utils';
 import { compareByDateAsc, compareByDateDesc, formatMonthKey, getStartOfWeek, toISODate } from './date';
 
 export function getStudentMap(students) {
-  return students.reduce((collection, student) => {
+  return (Array.isArray(students) ? students : []).reduce((collection, student) => {
     collection[student.id] = student;
     return collection;
   }, {});
 }
 
-export function getStudentSessions(sessions, studentId) {
-  return sessions
-    .filter((session) => session.studentId === studentId)
-    .sort((left, right) => compareByDateDesc(left.date, right.date));
-}
-
 export function getStudentPayments(payments, studentId) {
-  return payments
+  return (Array.isArray(payments) ? payments : [])
     .filter((payment) => payment.studentId === studentId)
     .sort((left, right) => compareByDateDesc(left.date, right.date));
 }
 
+export function getCurrentWeeklyPlan(weeklyPlans, studentId, weekStart = getStartOfWeek()) {
+  if (!weeklyPlans || !studentId) return null;
+  const key = getPlanId(studentId, typeof weekStart === 'string' ? weekStart : toISODate(weekStart));
+  return weeklyPlans[key] || weeklyPlans[studentId] || null;
+}
+
+export function getStudentPracticeTests(practiceTests, studentId) {
+  return (Array.isArray(practiceTests) ? practiceTests : [])
+    .filter((test) => test.studentId === studentId)
+    .sort((left, right) => {
+      if (left.testNumber !== right.testNumber) return left.testNumber - right.testNumber;
+      return compareByDateAsc(left.date || left.takenOn, right.date || right.takenOn);
+    });
+}
+
+export function getLastPracticeTest(practiceTests, studentId) {
+  const tests = getStudentPracticeTests(practiceTests, studentId);
+  return tests[tests.length - 1] || null;
+}
+
+function getSectionScore(test, code) {
+  const key = SECTION_CODE_TO_KEY[code];
+  const value = test.sectionScores?.[code]
+    ?? test.sectionScores?.[key]
+    ?? test.sections?.[key]
+    ?? test.sections?.[code]
+    ?? null;
+  if (value === null || value === undefined || value === '') return null;
+  const numericValue = Number(value);
+  return Number.isFinite(numericValue) ? numericValue : null;
+}
+
+export function getStudentTrendSeries(practiceTests, studentId) {
+  return getStudentPracticeTests(practiceTests, studentId).map((test) => ({
+    label: `PT ${test.testNumber}`,
+    ...DAT_SECTION_CODES.reduce((collection, code) => {
+      collection[code] = getSectionScore(test, code);
+      return collection;
+    }, {}),
+  }));
+}
+
+export function getStudentProgressSeries(student, practiceTests = []) {
+  const tests = getStudentPracticeTests(practiceTests, student?.id);
+  return tests.map((test) => ({
+    label: `PT ${test.testNumber}`,
+    score: DAT_SECTION_CODES
+      .map((code) => getSectionScore(test, code))
+      .filter((value) => value !== null)
+      .reduce((sum, value, _, values) => sum + (value / values.length), 0),
+  }));
+}
+
 export function getRevenueSeries(payments) {
-  const grouped = payments
-    .filter((payment) => !payment.archived)
+  const grouped = (Array.isArray(payments) ? payments : [])
     .sort((left, right) => compareByDateAsc(left.date, right.date))
     .reduce((collection, payment) => {
       const key = formatMonthKey(payment.date);
@@ -34,100 +85,75 @@ export function getRevenueSeries(payments) {
   return Object.entries(grouped).map(([month, revenue]) => ({ month, revenue }));
 }
 
-export function getStudentProgressSeries(student) {
-  const baseline = 360 + Number(student.id.replace(/\D/g, '')) * 3;
-  const pace = Math.max(8, Math.round((student.predictedScore || 18) / 2));
-  return Array.from({ length: 5 }, (_, index) => ({
-    label: `Week ${index + 1}`,
-    score: baseline + pace * index,
-  }));
-}
-
 export function getStudentInvoiceStatus(student) {
-  if (!student.amountOwed && student.amountPaid > 0) return 'Paid';
-  if (student.amountPaid > 0 && student.amountOwed > 0) return 'Partial';
-  if (student.amountOwed > 0) return 'Outstanding';
-  return 'Draft';
+  if (!(student?.remainingBalance || student?.amountOwed) && (student?.amountPaid || 0) > 0) return 'Paid';
+  if ((student?.amountPaid || 0) > 0 && (student?.remainingBalance || student?.amountOwed || 0) > 0) return 'Partial';
+  if ((student?.remainingBalance || student?.amountOwed || 0) > 0) return 'Outstanding';
+  return 'Not started';
 }
 
-export function getCurrentWeeklyPlan(weeklyPlans, studentId, weekStart = getStartOfWeek()) {
-  if (!weeklyPlans || !studentId) return null;
-  const key = getPlanId(studentId, typeof weekStart === 'string' ? weekStart : toISODate(weekStart));
-  return weeklyPlans[key] || weeklyPlans[studentId] || null;
+export function getMqlStatsBySection(mqlEntries, studentId) {
+  return (Array.isArray(mqlEntries) ? mqlEntries : [])
+    .filter((entry) => entry.studentId === studentId)
+    .reduce((collection, entry) => {
+      collection[entry.section] = (collection[entry.section] || 0) + 1;
+      return collection;
+    }, {});
 }
 
-export function getStudentDirectory(students, sessions, payments, weeklyPlans, selfAssessments = {}) {
-  return students.map((student) => {
-    const studentSessions = getStudentSessions(sessions, student.id);
+export function getMqlStatsBySectionAndErrorType(mqlEntries, studentId) {
+  return (Array.isArray(mqlEntries) ? mqlEntries : [])
+    .filter((entry) => entry.studentId === studentId)
+    .reduce((collection, entry) => {
+      if (!collection[entry.section]) collection[entry.section] = {};
+      collection[entry.section][entry.errorType] = (collection[entry.section][entry.errorType] || 0) + 1;
+      return collection;
+    }, {});
+}
+
+export function getStudentDirectory(students, payments, weeklyPlans, practiceTests = [], mqlEntries = []) {
+  return (Array.isArray(students) ? students : []).map((student) => {
     const studentPayments = getStudentPayments(payments, student.id);
     const currentPlan = getCurrentWeeklyPlan(weeklyPlans, student.id);
-    const planSummary = summarizeWeeklyPlan(currentPlan);
-    const assessmentSummary = summarizeAssessment(student, selfAssessments[student.id]);
+    const latestPracticeTest = getLastPracticeTest(practiceTests, student.id);
 
     return {
       ...student,
-      sessionCount: studentSessions.length,
       paymentCount: studentPayments.length,
-      latestSession: studentSessions[0] || null,
       latestPayment: studentPayments[0] || null,
+      latestPracticeTest,
       invoiceStatus: getStudentInvoiceStatus(student),
       currentPlan,
-      currentPlanSummary: planSummary,
-      assessmentSummary,
+      currentPlanSummary: summarizeWeeklyPlan(currentPlan),
+      mqlStats: getMqlStatsBySection(mqlEntries, student.id),
+      studyAllocation: calculateStudyAllocation({
+        ...student,
+        practiceTests: getStudentPracticeTests(practiceTests, student.id),
+        mqlEntries: (Array.isArray(mqlEntries) ? mqlEntries : []).filter((entry) => entry.studentId === student.id),
+      }),
     };
   });
 }
 
-export function getCoachDashboardSnapshot({ students, payments, sessions, weeklyPlans, selfAssessments = {} }) {
-  const roster = getStudentDirectory(students, sessions, payments, weeklyPlans, selfAssessments);
-  const totalCollected = payments.filter((payment) => !payment.archived).reduce((sum, payment) => sum + payment.amount, 0);
-  const totalOutstanding = students.reduce((sum, student) => sum + student.amountOwed, 0);
-  const deliveredHours = sessions.reduce((sum, session) => sum + session.hours, 0);
-  const activeStudents = students.filter((student) => ['Active', 'Pending'].includes(student.status)).length;
+export function getCoachDashboardSnapshot({ students, payments, weeklyPlans, practiceTests = [], mqlEntries = [] }) {
+  const roster = getStudentDirectory(students, payments, weeklyPlans, practiceTests, mqlEntries);
+  const totalCollected = (Array.isArray(students) ? students : []).reduce((sum, student) => sum + (Number(student.amountPaid) || 0), 0);
+  const totalOutstanding = (Array.isArray(students) ? students : []).reduce((sum, student) => (
+    sum + (Number(student.remainingBalance || student.amountOwed) || 0)
+  ), 0);
 
   return {
     metrics: [
-      { label: 'Collected to date', value: totalCollected, helper: `${payments.filter((payment) => !payment.archived).length} recorded payments` },
-      { label: 'Active students', value: activeStudents, helper: `${students.length} total seeded profiles` },
-      { label: 'Outstanding balance', value: totalOutstanding, helper: `${roster.filter((student) => student.amountOwed > 0).length} students with open balances` },
-      { label: 'Hours delivered', value: deliveredHours, helper: `${sessions.length} logged sessions` },
+      { label: 'Student roster', value: roster.length, helper: 'manual student profiles' },
+      { label: 'Collected to date', value: totalCollected, helper: 'manual payment summaries' },
+      { label: 'Outstanding balance', value: totalOutstanding, helper: `${roster.filter((student) => (student.remainingBalance || student.amountOwed || 0) > 0).length} open balances` },
+      { label: 'Practice tests logged', value: (Array.isArray(practiceTests) ? practiceTests.length : 0), helper: 'manual DAT test entries' },
     ],
     revenueSeries: getRevenueSeries(payments),
-    outstandingStudents: [...roster].filter((student) => student.amountOwed > 0).sort((left, right) => right.amountOwed - left.amountOwed).slice(0, 6),
-    recentPayments: [...payments].filter((payment) => !payment.archived).sort((left, right) => compareByDateDesc(left.date, right.date)).slice(0, 6),
-    recentSessions: [...sessions].sort((left, right) => compareByDateDesc(left.date, right.date)).slice(0, 6),
-    scheduleQueue: roster
-      .filter((student) => !student.currentPlan || !student.currentPlan.published)
-      .slice(0, 6)
-      .map((student) => ({
-        id: student.id,
-        name: student.name,
-        status: student.currentPlan ? 'Draft plan ready to publish' : 'Needs a weekly plan',
-        focusArea: student.focusArea,
-        weakAreas: student.assessmentSummary?.weakAreaLabels || [],
-      })),
+    roster,
   };
 }
 
-export function getCoachNotifications(students, selfAssessments = {}) {
-  const studentMap = getStudentMap(students);
-
-  return Object.values(selfAssessments)
-    .filter((assessment) => assessment?.coachUnread || assessment?.status === 'submitted')
-    .map((assessment) => {
-      const student = studentMap[assessment.studentId];
-      const summary = student ? summarizeAssessment(student, assessment) : null;
-
-      return {
-        id: `assessment-${assessment.studentId}`,
-        type: 'assessment_submitted',
-        studentId: assessment.studentId,
-        studentName: student?.name || 'Student',
-        submittedAt: assessment.submittedAt || assessment.updatedAt,
-        status: assessment.status,
-        weakAreaLabels: summary?.weakAreaLabels || [],
-        challengeLabels: summary?.concernLabels || [],
-      };
-    })
-    .sort((left, right) => compareByDateDesc(left.submittedAt, right.submittedAt));
+export function getCoachNotifications() {
+  return [];
 }

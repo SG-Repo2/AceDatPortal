@@ -14,7 +14,7 @@ export function CoachScheduleBuilder() {
         Schedule Builder
       </h1>
       <p style={{ color: 'var(--text-secondary, #94a3b8)', marginBottom: '2rem' }}>
-        Schedule Builder is now a legacy entry point. Weekly plan creation and publishing now happen in Planning Hub.
+        Schedule Builder is now a legacy entry point. Manual day-by-day planning now happens in Planning Hub.
       </p>
       {students && students.length > 0 && (
         <div style={{ display: 'grid', gap: '1rem', maxWidth: 520 }}>
@@ -35,7 +35,7 @@ export function CoachScheduleBuilder() {
             </div>
             <p style={{ color: 'var(--text-secondary, #94a3b8)', margin: 0, lineHeight: 1.6 }}>
               {selectedStudentRecord
-                ? 'Open Planning Hub to generate, save, and publish the weekly plan for this student.'
+                ? 'Open Planning Hub to assign daily tasks and publish the weekly plan for this student.'
                 : 'Select a student, then jump into Planning Hub to manage the plan.'}
             </p>
             <button

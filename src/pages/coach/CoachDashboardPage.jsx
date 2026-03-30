@@ -1,161 +1,124 @@
 import { Link } from 'react-router-dom';
 import { usePortal } from '../../app/providers/PortalProvider';
-import { TrendChart } from '../../components/charts/TrendChart';
-import { Badge } from '../../components/common/Badge';
-import { MetricCard } from '../../components/common/MetricCard';
-import { PageIntro } from '../../components/common/PageIntro';
-import { SectionCard } from '../../components/common/SectionCard';
-import { getCoachDashboardSnapshot, getCoachNotifications, getStudentInvoiceStatus } from '../../utils/selectors';
-import { formatCurrency, formatHours } from '../../utils/formatters';
-import { formatDate } from '../../utils/date';
+import { getCoachDashboardSnapshot } from '../../utils/selectors';
+import { formatCurrency } from '../../utils/formatters';
 
 export function CoachDashboardPage() {
-  const { students, payments, sessions, weeklyPlans, selfAssessments } = usePortal();
-  const dashboard = getCoachDashboardSnapshot({ students, payments, sessions, weeklyPlans, selfAssessments });
-  const assessmentNotifications = getCoachNotifications(students, selfAssessments);
+  const { students, payments, weeklyPlans, practiceTests, mqlEntries } = usePortal();
+  const dashboard = getCoachDashboardSnapshot({ students, payments, weeklyPlans, practiceTests, mqlEntries });
 
   return (
-    <div className="page-stack">
-      <PageIntro
-        actions={
-          <Link className="button button--solid button--primary button--md" to="/coach/schedules">
-            Plan this week
-          </Link>
-        }
-        description="A calm operational snapshot of tutoring revenue, balances, schedules, and recent student activity."
-        eyebrow="Coach Portal"
-        title="Operations overview"
-      />
-
-      <div className="metric-grid">
-        {dashboard.metrics.map((metric) => {
-          const displayValue =
-            metric.label === 'Active students'
-              ? metric.value
-              : metric.label === 'Hours delivered'
-                ? formatHours(metric.value)
-                : formatCurrency(metric.value);
-
-          return <MetricCard helper={metric.helper} key={metric.label} label={metric.label} tone={metric.label === 'Outstanding balance' ? 'danger' : 'default'} value={displayValue} />;
-        })}
+    <div className="animate-in">
+      <div style={{
+        background: 'var(--gold-bg)',
+        border: '1px solid var(--gold-border)',
+        borderRadius: 'var(--r-xl)',
+        padding: '30px 34px',
+        marginBottom: 24,
+      }}
+      >
+        <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase', color: 'var(--gold-dim)', marginBottom: 12 }}>
+          Coach Dashboard
+        </div>
+        <div style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 8 }}>
+          Manual DAT Operations
+        </div>
+        <div style={{ fontSize: 14, color: 'var(--text-lo)', lineHeight: 1.7 }}>
+          Roster, plans, practice tests, MQLs, and payments. No predictions, no demo analytics, no generated summaries.
+        </div>
       </div>
 
-      <div className="dashboard-grid">
-        <SectionCard description="Grouped from the seeded payment ledger." title="Revenue trend">
-          <TrendChart
-            color="#c29a34"
-            data={dashboard.revenueSeries.map((point) => ({ label: point.month, revenue: Math.round(point.revenue) }))}
-            dataKey="revenue"
-            valueType="currency"
-          />
-        </SectionCard>
+      <div className="stat-grid stat-grid-4" style={{ marginBottom: 18 }}>
+        {dashboard.metrics.map((metric) => (
+          <div key={metric.label} className="stat-card">
+            <div className="stat-card-label">{metric.label}</div>
+            <div className="stat-card-value" style={{ color: metric.label === 'Outstanding balance' ? 'var(--danger)' : 'var(--gold)' }}>
+              {typeof metric.value === 'number' && metric.label !== 'Student roster' && metric.label !== 'Practice tests logged'
+                ? formatCurrency(metric.value)
+                : metric.value}
+            </div>
+            <div className="stat-card-sub">{metric.helper}</div>
+          </div>
+        ))}
+      </div>
 
-        <SectionCard description="Students who still need a published or first-time plan." title="Schedule queue">
-          <div className="stack-list">
-            {dashboard.scheduleQueue.map((item) => (
-              <Link className="list-row list-row--link" key={item.id} to={`/coach/schedules?student=${item.id}`}>
-                <div>
-                  <p className="list-row__title">{item.name}</p>
-                  <p className="list-row__meta">
-                    {item.focusArea}
-                    {item.weakAreas.length ? ` · Student flagged: ${item.weakAreas.join(', ')}` : ''}
-                  </p>
+      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(320px, 1fr)', gap: 18, alignItems: 'start' }}>
+        <div className="panel">
+          <div className="panel-header">
+            <span className="panel-title">Student Roster</span>
+            <Link className="btn btn-gold" to="/coach/students">Manage Students</Link>
+          </div>
+          <div style={{ display: 'grid', gap: 10 }}>
+            {dashboard.roster.map((student) => (
+              <Link
+                key={student.id}
+                to={`/coach/students/${student.id}`}
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: 14,
+                  border: '1px solid var(--border)',
+                  background: 'var(--bg-panel-hover)',
+                  textDecoration: 'none',
+                }}
+              >
+                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'start' }}>
+                  <div>
+                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-hi)' }}>{student.name}</div>
+                    <div style={{ fontSize: 12, color: 'var(--text-lo)', marginTop: 4 }}>
+                      Last practice test: {student.latestPracticeTest ? `PT ${student.latestPracticeTest.testNumber} on ${student.latestPracticeTest.date || student.latestPracticeTest.takenOn}` : 'none'}
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>
+                      Next payment due: {student.nextPaymentDate || 'not set'}
+                    </div>
+                  </div>
+                  <div style={{ textAlign: 'right' }}>
+                    <div style={{ fontSize: 13, color: 'var(--text-lo)' }}>
+                      {student.currentPlan?.status || 'no plan'}
+                    </div>
+                    <div style={{ fontSize: 13, fontWeight: 700, color: (student.remainingBalance || 0) > 0 ? 'var(--danger)' : 'var(--success)', marginTop: 4 }}>
+                      {formatCurrency(student.remainingBalance || 0)}
+                    </div>
+                  </div>
                 </div>
-                <Badge tone="warning">{item.status}</Badge>
               </Link>
             ))}
           </div>
-        </SectionCard>
-      </div>
+        </div>
 
-      <SectionCard description="Unread student self-assessments appear here until Thomas reviews them." title="Assessment alerts">
-        {assessmentNotifications.length ? (
-          <div className="stack-list">
-            {assessmentNotifications.map((notification) => (
-              <Link className="list-row list-row--link" key={notification.id} to={`/coach/students/${notification.studentId}`}>
-                <div>
-                  <p className="list-row__title">{notification.studentName} submitted an evaluation</p>
-                  <p className="list-row__meta">
-                    {notification.weakAreaLabels.length ? `Flagged: ${notification.weakAreaLabels.join(', ')}` : 'New self-assessment response'}
-                  </p>
-                </div>
-                <Badge tone="accent">Needs review</Badge>
-              </Link>
-            ))}
-          </div>
-        ) : (
-          <div className="empty-state empty-state--compact">
-            <h3>No pending evaluations</h3>
-            <p>New student submissions will show up here and in the header bell.</p>
-          </div>
-        )}
-      </SectionCard>
-
-      <div className="dashboard-grid">
-        <SectionCard description="Highest balances surface first so Thomas can work the queue." title="Outstanding balances">
-          <div className="table-shell">
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>Student</th>
-                  <th>Status</th>
-                  <th>Paid</th>
-                  <th>Owed</th>
-                </tr>
-              </thead>
-              <tbody>
-                {dashboard.outstandingStudents.map((student) => (
-                  <tr key={student.id}>
-                    <td>
-                      <Link className="table-link" to={`/coach/students/${student.id}`}>
-                        {student.name}
-                      </Link>
-                    </td>
-                    <td>
-                      <Badge tone={getStudentInvoiceStatus(student) === 'Outstanding' ? 'danger' : 'warning'}>{getStudentInvoiceStatus(student)}</Badge>
-                    </td>
-                    <td>{formatCurrency(student.amountPaid)}</td>
-                    <td>{formatCurrency(student.amountOwed)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </SectionCard>
-
-        <SectionCard description="Recent payments and sessions from the shared seed modules." title="Recent activity">
-          <div className="stack-list">
-            {dashboard.recentPayments.map((payment) => (
-              <div className="list-row" key={payment.id}>
-                <div>
-                  <p className="list-row__title">{payment.studentName}</p>
-                  <p className="list-row__meta">
-                    {payment.kind} via {payment.method} on {formatDate(payment.date)}
-                  </p>
-                </div>
-                <strong>{formatCurrency(payment.amount)}</strong>
+        <div style={{ display: 'grid', gap: 18 }}>
+          <div className="panel">
+            <div className="panel-header">
+              <span className="panel-title">Planning</span>
+            </div>
+            <div style={{ display: 'grid', gap: 10 }}>
+              <Link className="btn btn-subtle" to="/coach/planning-hub">Open Planning Hub</Link>
+              <div style={{ fontSize: 13, color: 'var(--text-lo)', lineHeight: 1.7 }}>
+                Use Planning Hub to assign Monday-Sunday tasks and review DAT-aware suggested section hours before saving.
               </div>
-            ))}
+            </div>
           </div>
 
-          <div className="divider" />
-
-          <div className="stack-list">
-            {dashboard.recentSessions.map((session) => (
-              <div className="list-row" key={session.id}>
-                <div>
-                  <p className="list-row__title">{session.studentName}</p>
-                  <p className="list-row__meta">
-                    {session.topicSummary} · {session.coach}
-                  </p>
-                </div>
-                <div className="list-row__meta">
-                  {formatDate(session.date)} · {formatHours(session.hours)}
-                </div>
+          <div className="panel">
+            <div className="panel-header">
+              <span className="panel-title">Payments & Calendar</span>
+            </div>
+            <div style={{ display: 'grid', gap: 10 }}>
+              <Link className="btn btn-subtle" to="/coach/payments">Open Payment Tracker</Link>
+              <div style={{
+                padding: '12px 14px',
+                borderRadius: 12,
+                border: '1px dashed var(--border)',
+                background: 'var(--bg-panel-hover)',
+                color: 'var(--text-lo)',
+                fontSize: 13,
+                lineHeight: 1.7,
+              }}
+              >
+                Calendar integration remains a placeholder, but the dashboard keeps the link point visible so scheduling can be added later without changing the manual data model.
               </div>
-            ))}
+            </div>
           </div>
-        </SectionCard>
+        </div>
       </div>
     </div>
   );
