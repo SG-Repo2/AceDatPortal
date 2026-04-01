@@ -92,7 +92,9 @@ export function PortalLayout() {
           aria-label="Main navigation"
         >
           <div className="portal-sidebar-label">
-            {currentProfile?.role === 'coach' ? (showFarwaNav ? 'Application Coaching' : 'Coach Tools') : 'Study Portal'}
+            {currentProfile?.role === 'coach'
+              ? (showFarwaNav ? 'Application Coaching' : 'Coach Tools')
+              : (isFarwaStudent ? 'Application Portal' : 'Study Portal')}
           </div>
           {/* Show back link when Thomas is browsing Farwa's section */}
           {!isFarwaAccount && isOnFarwaPages && (
