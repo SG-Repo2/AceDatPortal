@@ -274,7 +274,7 @@ export function CoachPaymentsPage() {
                         <td>{payment.method}</td>
                         <td>{formatCurrency(payment.amount)}</td>
                         <td>
-                          <button className="btn btn-subtle" onClick={() => deleteStudentPayment(payment.id)} style={{ padding: '4px 10px', fontSize: 11 }}>
+                          <button className="btn btn-subtle" onClick={() => { if (window.confirm(`Delete this ${formatCurrency(payment.amount)} ${payment.kind} from ${studentName}?`)) deleteStudentPayment(payment.id); }} style={{ padding: '4px 10px', fontSize: 11 }}>
                             Delete
                           </button>
                         </td>
@@ -366,7 +366,7 @@ export function CoachPaymentsPage() {
                     </div>
                     <div style={{ textAlign: 'right' }}>
                       <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-hi)' }}>{formatCurrency(payment.amount)}</div>
-                      <button className="btn btn-subtle" onClick={() => deleteTeamPayment(payment.id)} style={{ marginTop: 8, padding: '4px 10px', fontSize: 11 }}>
+                      <button className="btn btn-subtle" onClick={() => { if (window.confirm(`Delete this ${formatCurrency(payment.amount)} payout to ${payment.payee}?`)) deleteTeamPayment(payment.id); }} style={{ marginTop: 8, padding: '4px 10px', fontSize: 11 }}>
                         Delete
                       </button>
                     </div>

@@ -91,11 +91,29 @@ export function CoachDashboardPage() {
   const inactiveStudents = useMemo(() => {
     const now = Date.now();
     const WEEK = 7 * 24 * 60 * 60 * 1000;
-    return students.filter(s => {
-      const lastActive = getLastActive(s.email);
-      return !lastActive || (now - lastActive > WEEK);
+
+    // Build a map of each student's most recent data activity
+    const lastDataActivity = {};
+    mqlEntries.forEach(e => {
+      const ts = new Date(e.createdAt || e.date || 0).getTime();
+      if (!lastDataActivity[e.studentId] || ts > lastDataActivity[e.studentId]) {
+        lastDataActivity[e.studentId] = ts;
+      }
     });
-  }, [students, getLastActive]);
+    practiceTests.forEach(t => {
+      const ts = new Date(t.createdAt || t.takenOn || 0).getTime();
+      if (!lastDataActivity[t.studentId] || ts > lastDataActivity[t.studentId]) {
+        lastDataActivity[t.studentId] = ts;
+      }
+    });
+
+    return students.filter(s => {
+      const loginTs = getLastActive(s.email);
+      const dataTs = lastDataActivity[s.id] || 0;
+      const mostRecent = Math.max(loginTs || 0, dataTs);
+      return !mostRecent || (now - mostRecent > WEEK);
+    });
+  }, [students, mqlEntries, practiceTests, getLastActive]);
 
   return (
     <div className="animate-in">
