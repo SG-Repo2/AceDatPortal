@@ -14,6 +14,17 @@
   to = "/index.html"
   status = 200
 
+# Prevent caching of API/function responses
+[[headers]]
+  for = "/api/airtable/*"
+  [headers.values]
+    Cache-Control = "no-store, no-cache, must-revalidate"
+
+[[headers]]
+  for = "/.netlify/functions/*"
+  [headers.values]
+    Cache-Control = "no-store, no-cache, must-revalidate"
+
 # Security headers
 [[headers]]
   for = "/*"
