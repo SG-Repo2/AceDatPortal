@@ -15,8 +15,16 @@ const USE_AIRTABLE = isAirtableConfigured();
 // save / update / delete pattern.  This factory removes ~150 lines of
 // near-identical code that used to live inside PortalProvider.
 function makeCrud(airtableModule, setState, setError, { idPrefix, timestampFields = ['createdAt'] }) {
-  const save = async (studentId, data) => {
-    const entry = { ...data, studentId };
+  const save = async (studentIdOrData, data) => {
+    // Support both call patterns:
+    //   save(studentId, { ...data })   — two-arg form
+    //   save({ studentId, ...data })   — single-object form
+    let entry;
+    if (data === undefined && typeof studentIdOrData === 'object') {
+      entry = { ...studentIdOrData };
+    } else {
+      entry = { ...data, studentId: studentIdOrData };
+    }
     for (const f of timestampFields) {
       if (!entry[f]) entry[f] = new Date().toISOString();
     }
