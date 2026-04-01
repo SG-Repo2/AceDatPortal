@@ -1,8 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Users } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { Badge } from '../../components/common/Badge';
-import { PageIntro } from '../../components/common/PageIntro';
+import { PageShell } from '../../components/common/PageShell';
 import { getStudentDirectory } from '../../utils/selectors';
 import { formatCurrency, formatHours } from '../../utils/formatters';
 
@@ -30,12 +31,11 @@ export function CoachStudentsPage() {
   });
 
   return (
-    <div className="page-stack">
-      <PageIntro
-        description="The student roster is backed by normalized seed modules instead of a monolithic page component."
-        eyebrow="Coach Portal"
-        title="Students"
-      />
+    <PageShell
+      icon={Users}
+      title="Students"
+      subtitle="The student roster is backed by normalized seed modules instead of a monolithic page component."
+    >
 
       <div className="toolbar">
         <label className="input-shell">
@@ -97,6 +97,6 @@ export function CoachStudentsPage() {
           </Link>
         ))}
       </div>
-    </div>
+    </PageShell>
   );
 }

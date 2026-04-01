@@ -1,8 +1,10 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
+import { DollarSign, Plus, Trash2, Users, CreditCard } from 'lucide-react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { formatCurrency } from '../../utils/formatters';
-import { DollarSign, Plus, Trash2, Users, CreditCard } from 'lucide-react';
 import { EmptyState } from '../../components/EmptyState';
+import { PageShell } from '../../components/common/PageShell';
+import { TableSkeleton } from '../../components/LoadingSkeleton';
 
 const PAYMENT_METHODS = ['Zelle', 'Venmo', 'Cash', 'Check', 'PayPal', 'Wire', 'Other'];
 const PAYMENT_KINDS = ['Payment', 'Deposit', 'Refund', 'Adjustment'];
@@ -17,9 +19,14 @@ function emptyTeamForm() {
 
 export function CoachPaymentsPage() {
   const {
-    students, studentPayments, teamPayments,
-    saveStudentPayment, deleteStudentPayment,
-    saveTeamPayment, deleteTeamPayment,
+    students,
+    studentPayments,
+    teamPayments,
+    saveStudentPayment,
+    deleteStudentPayment,
+    saveTeamPayment,
+    deleteTeamPayment,
+    loading,
   } = usePortalWithToast();
 
   const [selectedStudentId, setSelectedStudentId] = useState('');
@@ -27,51 +34,113 @@ export function CoachPaymentsPage() {
   const [teamForm, setTeamForm] = useState(emptyTeamForm());
   const [showAddPayment, setShowAddPayment] = useState(false);
   const [showAddTeam, setShowAddTeam] = useState(false);
-  const [tab, setTab] = useState('students'); // 'students' | 'team'
+  const [tab, setTab] = useState('students');
+  const [paymentErrors, setPaymentErrors] = useState({});
+  const [teamErrors, setTeamErrors] = useState({});
+  const [saving, setSaving] = useState(null);
 
-  const selectedStudent = students.find(s => s.id === selectedStudentId) || null;
+  const selectedStudent = students.find((student) => student.id === selectedStudentId) || null;
 
   useEffect(() => {
     if (!selectedStudentId && students.length > 0) setSelectedStudentId(students[0].id);
   }, [selectedStudentId, students]);
 
-  const totalOutstanding = useMemo(() => students.reduce((sum, s) => sum + (Number(s.remainingBalance) || 0), 0), [students]);
-  const totalCollected = useMemo(() => students.reduce((sum, s) => sum + (Number(s.amountPaid) || 0), 0), [students]);
-  const totalTeamPaid = useMemo(() => teamPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0), [teamPayments]);
+  const totalOutstanding = useMemo(
+    () => students.reduce((sum, student) => sum + (Number(student.remainingBalance) || 0), 0),
+    [students],
+  );
+  const totalCollected = useMemo(
+    () => students.reduce((sum, student) => sum + (Number(student.amountPaid) || 0), 0),
+    [students],
+  );
+  const totalTeamPaid = useMemo(
+    () => teamPayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0),
+    [teamPayments],
+  );
 
   const filteredPayments = useMemo(() => {
     if (!selectedStudentId) return studentPayments;
-    return studentPayments.filter(p => p.studentId === selectedStudentId);
+    return studentPayments.filter((payment) => payment.studentId === selectedStudentId);
   }, [studentPayments, selectedStudentId]);
 
+  const duplicateIds = useMemo(() => {
+    const seen = {};
+    const dupes = new Set();
+
+    studentPayments.forEach((payment) => {
+      const key = `${payment.studentId}|${payment.date}|${Number(payment.amount).toFixed(2)}`;
+      if (seen[key]) {
+        dupes.add(payment.id);
+        dupes.add(seen[key]);
+      } else {
+        seen[key] = payment.id;
+      }
+    });
+
+    return dupes;
+  }, [studentPayments]);
+
   const handleAddPayment = useCallback(() => {
-    if (!selectedStudent || !paymentForm.amount) return;
+    const errors = {};
+    if (!paymentForm.date) errors.date = 'Date is required';
+    if (!paymentForm.amount || Number(paymentForm.amount) <= 0) errors.amount = 'Enter a valid amount';
+    if (!selectedStudent) errors.student = 'Select a student first';
+    setPaymentErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    setSaving('payment');
     saveStudentPayment(selectedStudent.id, { ...paymentForm, amount: Number(paymentForm.amount) || 0 });
-    setPaymentForm(emptyPaymentForm());
-    setShowAddPayment(false);
+    setTimeout(() => {
+      setSaving(null);
+      setPaymentForm(emptyPaymentForm());
+      setShowAddPayment(false);
+      setPaymentErrors({});
+    }, 400);
   }, [selectedStudent, paymentForm, saveStudentPayment]);
 
   const handleAddTeamPayment = useCallback(() => {
-    if (!teamForm.payee || !teamForm.amount) return;
+    const errors = {};
+    if (!teamForm.payee?.trim()) errors.payee = 'Payee name is required';
+    if (!teamForm.amount || Number(teamForm.amount) <= 0) errors.amount = 'Enter a valid amount';
+    if (!teamForm.date) errors.date = 'Date is required';
+    setTeamErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
+    setSaving('team');
     saveTeamPayment({ ...teamForm, amount: Number(teamForm.amount) || 0 });
-    setTeamForm(emptyTeamForm());
-    setShowAddTeam(false);
+    setTimeout(() => {
+      setSaving(null);
+      setTeamForm(emptyTeamForm());
+      setShowAddTeam(false);
+      setTeamErrors({});
+    }, 400);
   }, [teamForm, saveTeamPayment]);
 
-  const getName = (id) => students.find(s => s.id === id)?.name || id;
+  const getName = (studentId) => students.find((student) => student.id === studentId)?.name || studentId;
+
+  const getKindClass = (kind) => {
+    const normalizedKind = (kind || '').toLowerCase();
+    if (normalizedKind === 'refund') return 'kind-badge kind-badge--refund';
+    if (normalizedKind === 'adjustment') return 'kind-badge kind-badge--adjustment';
+    if (normalizedKind === 'deposit') return 'kind-badge kind-badge--deposit';
+    return 'kind-badge kind-badge--payment';
+  };
+
+  if (loading) {
+    return (
+      <PageShell icon={DollarSign} title="Payment Tracking" subtitle="Student payments and internal team payouts">
+        <TableSkeleton rows={6} />
+      </PageShell>
+    );
+  }
 
   return (
-    <div className="animate-in">
-      {/* Header */}
-      <div className="section-header" style={{ marginBottom: 20 }}>
-        <div>
-          <div className="section-header-title">Payment Tracking</div>
-          <div className="section-header-sub">Student payments and internal team payouts</div>
-        </div>
-      </div>
-
-      {/* Stats */}
-      <div className="stat-grid stat-grid-4 stagger" style={{ marginBottom: 24 }}>
+    <PageShell
+      icon={DollarSign}
+      title="Payment Tracking"
+      subtitle="Student payments and internal team payouts"
+    >
+      <div className="stat-grid stat-grid-4 stagger mb-lg">
         <div className="card-stat">
           <div className="card-stat__label">Students</div>
           <div className="card-stat__value" style={{ color: 'var(--gold)' }}>{students.length}</div>
@@ -92,7 +161,6 @@ export function CoachPaymentsPage() {
         </div>
       </div>
 
-      {/* Tab Switcher */}
       <div style={{ display: 'flex', gap: 0, marginBottom: 20, borderBottom: '1px solid var(--border)' }}>
         <button
           className={`tab-btn ${tab === 'students' ? 'tab-btn--active' : ''}`}
@@ -110,90 +178,120 @@ export function CoachPaymentsPage() {
         </button>
       </div>
 
-      {/* STUDENT PAYMENTS TAB */}
       {tab === 'students' && (
         <div className="animate-fade">
-          {/* Student Selector + Quick Summary */}
-          <div className="panel" style={{ marginBottom: 16 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr', gap: 14, padding: 0 }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                <select
-                  className="form-select"
-                  value={selectedStudentId}
-                  onChange={e => setSelectedStudentId(e.target.value)}
-                  style={{ maxWidth: 220 }}
-                >
-                  <option value="">Select student</option>
-                  {students.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-                </select>
+          <div className="panel mb-md">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+              <select
+                className="form-select"
+                value={selectedStudentId}
+                onChange={(event) => setSelectedStudentId(event.target.value)}
+                style={{ maxWidth: 220 }}
+              >
+                <option value="">Select student</option>
+                {students.map((student) => <option key={student.id} value={student.id}>{student.name}</option>)}
+              </select>
 
-                {selectedStudent && (
-                  <>
-                    <div style={{ display: 'flex', gap: 16, fontSize: 13, color: 'var(--text-mid)', flexWrap: 'wrap' }}>
-                      <span>Package: <strong style={{ color: 'var(--text-hi)' }}>{formatCurrency(selectedStudent.packagePrice || 0)}</strong></span>
-                      <span>Paid: <strong style={{ color: 'var(--success)' }}>{formatCurrency(selectedStudent.amountPaid || 0)}</strong></span>
-                      <span>Balance: <strong style={{ color: selectedStudent.remainingBalance > 0 ? 'var(--danger)' : 'var(--success)' }}>{formatCurrency(selectedStudent.remainingBalance || 0)}</strong></span>
-                      {selectedStudent.nextPaymentDate && (
-                        <span>Next: <strong style={{ color: 'var(--text-hi)' }}>{selectedStudent.nextPaymentDate}</strong></span>
-                      )}
-                    </div>
-                    <button
-                      className="btn btn-gold btn--sm"
-                      onClick={() => setShowAddPayment(!showAddPayment)}
-                      style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 5 }}
-                    >
-                      <Plus size={14} /> Log Payment
-                    </button>
-                  </>
-                )}
-              </div>
+              {selectedStudent && (
+                <>
+                  <div style={{ display: 'flex', gap: 16, fontSize: 13, color: 'var(--text-mid)', flexWrap: 'wrap' }}>
+                    <span>Package: <strong style={{ color: 'var(--text-hi)' }}>{formatCurrency(selectedStudent.packagePrice || 0)}</strong></span>
+                    <span>Paid: <strong style={{ color: 'var(--success)' }}>{formatCurrency(selectedStudent.amountPaid || 0)}</strong></span>
+                    <span>Balance: <strong style={{ color: selectedStudent.remainingBalance > 0 ? 'var(--danger)' : 'var(--success)' }}>{formatCurrency(selectedStudent.remainingBalance || 0)}</strong></span>
+                    {selectedStudent.nextPaymentDate && (
+                      <span>Next: <strong style={{ color: 'var(--text-hi)' }}>{selectedStudent.nextPaymentDate}</strong></span>
+                    )}
+                  </div>
+                  <button
+                    className="btn btn-gold btn--sm"
+                    onClick={() => setShowAddPayment(!showAddPayment)}
+                    style={{ marginLeft: 'auto', display: 'inline-flex', alignItems: 'center', gap: 5 }}
+                  >
+                    <Plus size={14} /> Log Payment
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Inline Add Payment Form */}
           {showAddPayment && selectedStudent && (
-            <div className="panel animate-in" style={{ marginBottom: 16, borderColor: 'var(--gold-border)' }}>
+            <div className="panel animate-in mb-md" style={{ borderColor: 'var(--gold-border)' }}>
               <div className="panel-header">
                 <span className="panel-title">Log Payment for {selectedStudent.name}</span>
               </div>
-              <div style={{ display: 'grid', gap: 12, padding: '4px 0 0' }}>
+              <div style={{ display: 'grid', gap: 12 }}>
                 <div className="form-row">
                   <div>
-                    <label className="form-label">Date</label>
-                    <input className="form-input" type="date" value={paymentForm.date} onChange={e => setPaymentForm(f => ({ ...f, date: e.target.value }))} />
+                    <label className="form-label">Date *</label>
+                    <input
+                      className={`form-input ${paymentErrors.date ? 'form-input--error' : ''}`}
+                      type="date"
+                      value={paymentForm.date}
+                      onChange={(event) => {
+                        setPaymentForm((current) => ({ ...current, date: event.target.value }));
+                        setPaymentErrors((current) => ({ ...current, date: undefined }));
+                      }}
+                    />
+                    {paymentErrors.date && <div className="form-helper form-helper--error">{paymentErrors.date}</div>}
                   </div>
                   <div>
-                    <label className="form-label">Amount</label>
-                    <input className="form-input" type="number" min="0" step="0.01" placeholder="0.00" value={paymentForm.amount} onChange={e => setPaymentForm(f => ({ ...f, amount: e.target.value }))} />
+                    <label className="form-label">Amount *</label>
+                    <input
+                      className={`form-input ${paymentErrors.amount ? 'form-input--error' : ''}`}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
+                      value={paymentForm.amount}
+                      onChange={(event) => {
+                        setPaymentForm((current) => ({ ...current, amount: event.target.value }));
+                        setPaymentErrors((current) => ({ ...current, amount: undefined }));
+                      }}
+                    />
+                    {paymentErrors.amount && <div className="form-helper form-helper--error">{paymentErrors.amount}</div>}
                   </div>
                   <div>
                     <label className="form-label">Method</label>
-                    <select className="form-select" value={paymentForm.method} onChange={e => setPaymentForm(f => ({ ...f, method: e.target.value }))}>
-                      {PAYMENT_METHODS.map(m => <option key={m}>{m}</option>)}
+                    <select
+                      className="form-select"
+                      value={paymentForm.method}
+                      onChange={(event) => setPaymentForm((current) => ({ ...current, method: event.target.value }))}
+                    >
+                      {PAYMENT_METHODS.map((method) => <option key={method}>{method}</option>)}
                     </select>
                   </div>
                   <div>
                     <label className="form-label">Kind</label>
-                    <select className="form-select" value={paymentForm.kind} onChange={e => setPaymentForm(f => ({ ...f, kind: e.target.value }))}>
-                      {PAYMENT_KINDS.map(k => <option key={k}>{k}</option>)}
+                    <select
+                      className="form-select"
+                      value={paymentForm.kind}
+                      onChange={(event) => setPaymentForm((current) => ({ ...current, kind: event.target.value }))}
+                    >
+                      {PAYMENT_KINDS.map((kind) => <option key={kind}>{kind}</option>)}
                     </select>
                   </div>
                 </div>
                 <div>
                   <label className="form-label">Note (optional)</label>
-                  <input className="form-input" value={paymentForm.note} onChange={e => setPaymentForm(f => ({ ...f, note: e.target.value }))} placeholder="e.g. March installment" />
+                  <input
+                    className="form-input"
+                    value={paymentForm.note}
+                    onChange={(event) => setPaymentForm((current) => ({ ...current, note: event.target.value }))}
+                    placeholder="e.g. March installment"
+                  />
                 </div>
                 <div style={{ display: 'flex', gap: 10 }}>
-                  <button className="btn btn-gold" onClick={handleAddPayment}>Save Payment</button>
-                  <button className="btn btn-subtle" onClick={() => setShowAddPayment(false)}>Cancel</button>
+                  <button className="btn btn-gold" onClick={handleAddPayment} disabled={saving === 'payment'}>
+                    {saving === 'payment' ? 'Saving...' : 'Save Payment'}
+                  </button>
+                  <button className="btn btn-subtle" onClick={() => { setShowAddPayment(false); setPaymentErrors({}); }}>Cancel</button>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Derived Summary */}
           {selectedStudent && (
-            <div className="panel" style={{ marginBottom: 16 }}>
+            <div className="panel mb-md">
               <div className="panel-header">
                 <span className="panel-title">Derived Payment Summary</span>
               </div>
@@ -232,13 +330,19 @@ export function CoachPaymentsPage() {
             </div>
           )}
 
-          {/* Payment Log Table */}
+          {duplicateIds.size > 0 && (
+            <div className="warning-banner mb-md" style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <span style={{ fontSize: 15 }}>&#9888;</span>
+              <span><strong>{duplicateIds.size} potential duplicate{duplicateIds.size > 1 ? 's' : ''}</strong> detected (same student, date, and amount). Duplicates are highlighted below.</span>
+            </div>
+          )}
+
           <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-hi)' }}>
+            <div className="table-header">
+              <span className="table-header__title">
                 Payment Log {selectedStudent ? `\u2014 ${selectedStudent.name}` : ''}
               </span>
-              <span style={{ fontSize: 12, color: 'var(--text-lo)' }}>
+              <span className="table-header__meta">
                 {filteredPayments.length} entr{filteredPayments.length === 1 ? 'y' : 'ies'}
               </span>
             </div>
@@ -263,83 +367,77 @@ export function CoachPaymentsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {filteredPayments.map(p => {
-                      const isRefund = p.kind === 'Refund' || p.kind === 'Adjustment';
-                      return (
-                        <tr key={p.id}>
-                          <td style={{ whiteSpace: 'nowrap' }}>
-                            {p.date ? new Date(p.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '—'}
-                          </td>
-                          <td>{getName(p.studentId)}</td>
-                          <td>
-                            <span style={{
-                              padding: '2px 8px', borderRadius: 6, fontSize: 11, fontWeight: 600,
-                              background: isRefund ? 'rgba(248,113,113,0.1)' : 'rgba(74,222,128,0.1)',
-                              color: isRefund ? 'var(--danger)' : 'var(--success)',
-                            }}>
-                              {p.kind}
-                            </span>
-                          </td>
-                          <td style={{ color: 'var(--text-mid)' }}>{p.method}</td>
-                          <td style={{ textAlign: 'right', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-                            {formatCurrency(p.amount)}
-                          </td>
-                          <td style={{ color: 'var(--text-lo)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                            {p.note || '—'}
-                          </td>
-                          <td>
-                            <button
-                              className="btn btn-subtle btn--sm"
-                              onClick={() => { if (window.confirm(`Delete ${formatCurrency(p.amount)} ${p.kind} from ${getName(p.studentId)}?`)) deleteStudentPayment(p.id); }}
-                              style={{ padding: '3px 6px', minHeight: 'auto', color: 'var(--danger)' }}
-                              title="Delete"
-                            >
-                              <Trash2 size={13} />
-                            </button>
-                          </td>
-                        </tr>
-                      );
-                    })}
+                    {filteredPayments.map((payment) => (
+                      <tr key={payment.id} style={duplicateIds.has(payment.id) ? { background: 'rgba(248,113,113,0.08)', borderLeft: '3px solid var(--danger)' } : undefined}>
+                        <td style={{ whiteSpace: 'nowrap' }}>
+                          {payment.date ? new Date(`${payment.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '\u2014'}
+                        </td>
+                        <td>{getName(payment.studentId)}</td>
+                        <td>
+                          <span className={getKindClass(payment.kind)}>{payment.kind}</span>
+                        </td>
+                        <td style={{ color: 'var(--text-mid)' }}>{payment.method}</td>
+                        <td style={{ textAlign: 'right', fontWeight: 600 }} className="tabular-nums">
+                          {formatCurrency(payment.amount)}
+                        </td>
+                        <td style={{ color: 'var(--text-lo)', maxWidth: 160, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {payment.note || '\u2014'}
+                        </td>
+                        <td>
+                          <button
+                            className="btn btn-subtle btn--table-action"
+                            onClick={() => {
+                              if (window.confirm(`Delete ${formatCurrency(payment.amount)} ${payment.kind} from ${getName(payment.studentId)}?`)) {
+                                deleteStudentPayment(payment.id);
+                              }
+                            }}
+                            style={{ color: 'var(--danger)' }}
+                            title="Delete"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
                   </tbody>
                 </table>
               </div>
             )}
           </div>
 
-          {/* Per-student overview cards */}
-          <div style={{ marginTop: 20 }}>
+          <div className="mt-lg">
             <div style={{ fontSize: 14, fontWeight: 600, color: 'var(--text-hi)', marginBottom: 12 }}>All Students Overview</div>
             <div className="stagger" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(200px, 1fr))', gap: 10 }}>
-              {students.map(s => {
-                const bal = Number(s.remainingBalance) || 0;
-                const paid = Number(s.amountPaid) || 0;
-                const total = paid + bal;
+              {students.map((student) => {
+                const balance = Number(student.remainingBalance) || 0;
+                const paid = Number(student.amountPaid) || 0;
+                const total = paid + balance;
                 const pct = total > 0 ? (paid / total) * 100 : 0;
+
                 return (
                   <div
-                    key={s.id}
-                    className={selectedStudentId === s.id ? 'card-highlighted' : 'card-interactive'}
-                    onClick={() => setSelectedStudentId(s.id)}
-                    style={{ padding: 14 }}
+                    key={student.id}
+                    className={`student-overview-card${selectedStudentId === student.id ? ' student-overview-card--active' : ''}`}
+                    onClick={() => setSelectedStudentId(student.id)}
                   >
-                    <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-hi)', marginBottom: 8 }}>{s.name}</div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 6 }}>
+                    <div className="student-overview-card__name">{student.name}</div>
+                    <div className="student-overview-card__row">
                       <span style={{ color: 'var(--text-lo)' }}>Paid</span>
                       <span style={{ fontWeight: 600, color: 'var(--success)' }}>{formatCurrency(paid)}</span>
                     </div>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, marginBottom: 8 }}>
+                    <div className="student-overview-card__row">
                       <span style={{ color: 'var(--text-lo)' }}>Balance</span>
-                      <span style={{ fontWeight: 600, color: bal > 0 ? 'var(--danger)' : 'var(--success)' }}>{formatCurrency(bal)}</span>
+                      <span style={{ fontWeight: 600, color: balance > 0 ? 'var(--danger)' : 'var(--success)' }}>{formatCurrency(balance)}</span>
                     </div>
-                    <div className="progress-bar">
+                    <div className="progress-bar mt-sm">
                       <div
-                        className={`progress-bar__fill${bal > 0 ? ' progress-bar__fill--warning' : ' progress-bar__fill--success'}`}
+                        className={`progress-bar__fill${balance > 0 ? ' progress-bar__fill--warning' : ' progress-bar__fill--success'}`}
                         style={{ width: `${pct}%` }}
                       />
                     </div>
-                    {s.nextPaymentDate && (
+                    {student.nextPaymentDate && (
                       <div style={{ fontSize: 11, color: 'var(--text-lo)', marginTop: 6 }}>
-                        Next: {s.nextPaymentDate}
+                        Next: {student.nextPaymentDate}
                       </div>
                     )}
                   </div>
@@ -350,10 +448,9 @@ export function CoachPaymentsPage() {
         </div>
       )}
 
-      {/* TEAM PAYOUTS TAB */}
       {tab === 'team' && (
         <div className="animate-fade">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 }}>
+          <div className="flex-between mb-md">
             <div style={{ fontSize: 13, color: 'var(--text-lo)' }}>
               {teamPayments.length} payout{teamPayments.length !== 1 ? 's' : ''} totaling <strong style={{ color: 'var(--text-hi)' }}>{formatCurrency(totalTeamPaid)}</strong>
             </div>
@@ -366,9 +463,8 @@ export function CoachPaymentsPage() {
             </button>
           </div>
 
-          {/* Add Team Payment Form */}
           {showAddTeam && (
-            <div className="panel animate-in" style={{ marginBottom: 16, borderColor: 'var(--gold-border)' }}>
+            <div className="panel animate-in mb-md" style={{ borderColor: 'var(--gold-border)' }}>
               <div className="panel-header">
                 <span className="panel-title">New Internal Payout</span>
               </div>
@@ -376,30 +472,66 @@ export function CoachPaymentsPage() {
                 <div className="form-row">
                   <div>
                     <label className="form-label">Payee</label>
-                    <input className="form-input" value={teamForm.payee} onChange={e => setTeamForm(f => ({ ...f, payee: e.target.value }))} placeholder="Farwa, Sarah, etc." />
+                    <input
+                      className={`form-input ${teamErrors.payee ? 'form-input--error' : ''}`}
+                      value={teamForm.payee}
+                      onChange={(event) => {
+                        setTeamForm((current) => ({ ...current, payee: event.target.value }));
+                        setTeamErrors((current) => ({ ...current, payee: undefined }));
+                      }}
+                      placeholder="Farwa, Sarah, etc."
+                    />
+                    {teamErrors.payee && <div className="form-helper form-helper--error">{teamErrors.payee}</div>}
                   </div>
                   <div>
                     <label className="form-label">Date</label>
-                    <input className="form-input" type="date" value={teamForm.date} onChange={e => setTeamForm(f => ({ ...f, date: e.target.value }))} />
+                    <input
+                      className={`form-input ${teamErrors.date ? 'form-input--error' : ''}`}
+                      type="date"
+                      value={teamForm.date}
+                      onChange={(event) => {
+                        setTeamForm((current) => ({ ...current, date: event.target.value }));
+                        setTeamErrors((current) => ({ ...current, date: undefined }));
+                      }}
+                    />
+                    {teamErrors.date && <div className="form-helper form-helper--error">{teamErrors.date}</div>}
                   </div>
                   <div>
                     <label className="form-label">Amount</label>
-                    <input className="form-input" type="number" min="0" step="0.01" placeholder="0.00" value={teamForm.amount} onChange={e => setTeamForm(f => ({ ...f, amount: e.target.value }))} />
+                    <input
+                      className={`form-input ${teamErrors.amount ? 'form-input--error' : ''}`}
+                      type="number"
+                      min="0"
+                      step="0.01"
+                      placeholder="0.00"
+                      value={teamForm.amount}
+                      onChange={(event) => {
+                        setTeamForm((current) => ({ ...current, amount: event.target.value }));
+                        setTeamErrors((current) => ({ ...current, amount: undefined }));
+                      }}
+                    />
+                    {teamErrors.amount && <div className="form-helper form-helper--error">{teamErrors.amount}</div>}
                   </div>
                 </div>
                 <div>
                   <label className="form-label">Note (optional)</label>
-                  <input className="form-input" value={teamForm.note} onChange={e => setTeamForm(f => ({ ...f, note: e.target.value }))} placeholder="e.g. March coaching hours" />
+                  <input
+                    className="form-input"
+                    value={teamForm.note}
+                    onChange={(event) => setTeamForm((current) => ({ ...current, note: event.target.value }))}
+                    placeholder="e.g. March coaching hours"
+                  />
                 </div>
                 <div style={{ display: 'flex', gap: 10 }}>
-                  <button className="btn btn-gold" onClick={handleAddTeamPayment}>Save Payout</button>
-                  <button className="btn btn-subtle" onClick={() => setShowAddTeam(false)}>Cancel</button>
+                  <button className="btn btn-gold" onClick={handleAddTeamPayment} disabled={saving === 'team'}>
+                    {saving === 'team' ? 'Saving...' : 'Save Payout'}
+                  </button>
+                  <button className="btn btn-subtle" onClick={() => { setShowAddTeam(false); setTeamErrors({}); }}>Cancel</button>
                 </div>
               </div>
             </div>
           )}
 
-          {/* Team Payment Log */}
           <div className="panel" style={{ padding: 0, overflow: 'hidden' }}>
             {teamPayments.length === 0 ? (
               <EmptyState
@@ -420,21 +552,25 @@ export function CoachPaymentsPage() {
                     </tr>
                   </thead>
                   <tbody>
-                    {teamPayments.map(p => (
-                      <tr key={p.id}>
+                    {teamPayments.map((payment) => (
+                      <tr key={payment.id}>
                         <td style={{ whiteSpace: 'nowrap' }}>
-                          {p.date ? new Date(p.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
+                          {payment.date ? new Date(`${payment.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '\u2014'}
                         </td>
-                        <td style={{ fontWeight: 600 }}>{p.payee}</td>
-                        <td style={{ textAlign: 'right', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
-                          {formatCurrency(p.amount)}
+                        <td style={{ fontWeight: 600 }}>{payment.payee}</td>
+                        <td style={{ textAlign: 'right', fontWeight: 600 }} className="tabular-nums">
+                          {formatCurrency(payment.amount)}
                         </td>
-                        <td style={{ color: 'var(--text-lo)' }}>{p.note || '—'}</td>
+                        <td style={{ color: 'var(--text-lo)' }}>{payment.note || '\u2014'}</td>
                         <td>
                           <button
-                            className="btn btn-subtle btn--sm"
-                            onClick={() => { if (window.confirm(`Delete ${formatCurrency(p.amount)} payout to ${p.payee}?`)) deleteTeamPayment(p.id); }}
-                            style={{ padding: '3px 6px', minHeight: 'auto', color: 'var(--danger)' }}
+                            className="btn btn-subtle btn--table-action"
+                            onClick={() => {
+                              if (window.confirm(`Delete ${formatCurrency(payment.amount)} payout to ${payment.payee}?`)) {
+                                deleteTeamPayment(payment.id);
+                              }
+                            }}
+                            style={{ color: 'var(--danger)' }}
                             title="Delete"
                           >
                             <Trash2 size={13} />
@@ -449,6 +585,6 @@ export function CoachPaymentsPage() {
           </div>
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }

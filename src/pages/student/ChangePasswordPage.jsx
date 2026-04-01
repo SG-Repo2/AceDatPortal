@@ -1,7 +1,8 @@
 import { useState } from 'react';
+import { Lock } from 'lucide-react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useToast } from '../../components/Toast';
-import { Lock } from 'lucide-react';
+import { PageShell } from '../../components/common/PageShell';
 
 export function ChangePasswordPage() {
   const { changePassword } = usePortalWithToast();
@@ -45,11 +46,11 @@ export function ChangePasswordPage() {
   };
 
   return (
-    <div className="animate-in">
-      <div className="section-header">
-        <div className="section-header-title">Change Password</div>
-        <div className="section-header-sub">Update your login password</div>
-      </div>
+    <PageShell
+      icon={Lock}
+      title="Change Password"
+      subtitle="Update your login password"
+    >
       <div className="panel" style={{ maxWidth: 480 }}>
         <form onSubmit={handleSubmit}>
           <div style={{ marginBottom: 16 }}>
@@ -88,6 +89,6 @@ export function ChangePasswordPage() {
           </button>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

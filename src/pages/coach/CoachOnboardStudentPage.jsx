@@ -4,6 +4,7 @@ import { UserPlus, ArrowLeft } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { useToast } from '../../components/Toast';
 import { STUDENT_PROGRAM_OPTIONS, normalizeStudentProgram } from '../../data/packageOptions';
+import { PageShell } from '../../components/common/PageShell';
 
 export function CoachOnboardStudentPage() {
   const navigate = useNavigate();
@@ -91,43 +92,12 @@ export function CoachOnboardStudentPage() {
   };
 
   return (
-    <div style={{ minHeight: '100vh', backgroundColor: 'var(--bg)', padding: '2rem' }}>
+    <PageShell
+      icon={UserPlus}
+      title="Add New Student"
+      subtitle="Create a new student account and assign them to a coach"
+    >
       <div style={{ maxWidth: '900px', margin: '0 auto' }}>
-        {/* Back Button */}
-        <button
-          onClick={() => navigate('/coach/students')}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: '0.5rem',
-            backgroundColor: 'transparent',
-            border: 'none',
-            color: 'var(--text-lo)',
-            cursor: 'pointer',
-            marginBottom: '2rem',
-            fontSize: '0.875rem',
-            fontWeight: 600,
-            padding: 0,
-          }}
-          onMouseEnter={(e) => e.target.style.color = 'var(--text-hi)'}
-          onMouseLeave={(e) => e.target.style.color = 'var(--text-lo)'}
-        >
-          <ArrowLeft size={16} />
-          Back to Students
-        </button>
-
-        {/* Header */}
-        <div style={{ marginBottom: '2rem' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '1rem', marginBottom: '0.5rem' }}>
-            <UserPlus size={32} style={{ color: 'var(--primary)' }} />
-            <h1 style={{ fontSize: '2rem', fontWeight: 700, color: 'var(--text-hi)', margin: 0 }}>
-              Add New Student
-            </h1>
-          </div>
-          <p style={{ color: 'var(--text-lo)', fontSize: '0.875rem', margin: 0 }}>
-            Create a new student account and assign them to a coach
-          </p>
-        </div>
 
         {/* Form Card */}
         <form
@@ -566,6 +536,6 @@ export function CoachOnboardStudentPage() {
           </button>
         </form>
       </div>
-    </div>
+    </PageShell>
   );
 }

@@ -1,7 +1,8 @@
 import { useState, useMemo } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Calendar, FileText } from 'lucide-react';
+import { ExternalLink, Calendar, FileText, Users } from 'lucide-react';
+import { PageShell } from '../../components/common/PageShell';
 
 export function FarwaStudentsPage() {
   const { students, applications, personalStatements, meetingNotes, farwaStudentIds } = usePortal();
@@ -48,12 +49,7 @@ export function FarwaStudentsPage() {
   };
 
   return (
-    <div className="animate-in">
-      <div className="section-header">
-        <h1 className="section-header-title">Farwa's Students</h1>
-        <p className="section-header-sub">Post-DAT Application Coaching</p>
-      </div>
-
+    <PageShell icon={Users} title="Farwa's Students" subtitle="Post-DAT Application Coaching">
       {studentData.length === 0 ? (
         <div className="panel" style={{ padding: '2rem', textAlign: 'center' }}>
           <p style={{ color: 'var(--text-muted)' }}>No students assigned yet</p>
@@ -143,6 +139,6 @@ export function FarwaStudentsPage() {
           ))}
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }

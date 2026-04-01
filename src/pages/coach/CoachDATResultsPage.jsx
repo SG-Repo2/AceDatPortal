@@ -2,6 +2,9 @@ import { useState, useMemo, useCallback } from 'react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { Award, Edit2, Check, X, Trophy, TrendingUp } from 'lucide-react';
 import { EmptyState } from '../../components/EmptyState';
+import { PageShell } from '../../components/common/PageShell';
+import { Tooltip } from '../../components/common/Tooltip';
+import { TableSkeleton } from '../../components/LoadingSkeleton';
 
 const DAT_SECTIONS = ['AA', 'TS', 'Bio', 'GChem', 'OChem', 'PAT', 'QR', 'RC'];
 const SECTION_LABELS = {
@@ -32,17 +35,29 @@ function getScoreColor(score) {
   return 'var(--text-muted)';
 }
 
+function getTierLabel(score) {
+  const tier = getScoreTier(score);
+  if (tier === 'elite') return 'Elite';
+  if (tier === 'strong') return 'Strong';
+  if (tier === 'average') return 'Average';
+  if (tier === 'weak') return 'Needs Work';
+  return '';
+}
+
 function emptyScoreForm() {
   return DAT_SECTIONS.reduce((acc, s) => ({ ...acc, [s]: '' }), { datDate: '' });
 }
 
 export function CoachDATResultsPage() {
-  const { students, updateStudent } = usePortalWithToast();
+  const { students, updateStudent, loading } = usePortalWithToast();
+
+  if (loading) {
+    return <PageShell icon={Award} title="Official DAT Results" subtitle="Track and compare your students' official DAT scores (200-600 scale)"><TableSkeleton rows={6} /></PageShell>;
+  }
 
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyScoreForm());
 
-  // Only show DAT coaching students (not Farwa's application students)
   const datStudents = useMemo(
     () => students.filter(s => s.coach !== 'Farwa'),
     [students],
@@ -58,7 +73,6 @@ export function CoachDATResultsPage() {
     [datStudents],
   );
 
-  // Averages across all students with scores
   const averages = useMemo(() => {
     if (studentsWithScores.length === 0) return null;
     return DAT_SECTIONS.reduce((acc, sec) => {
@@ -94,7 +108,6 @@ export function CoachDATResultsPage() {
     setForm(emptyScoreForm());
   }, []);
 
-  // Best score across all students for each section (for highlighting)
   const bestScores = useMemo(() => {
     return DAT_SECTIONS.reduce((acc, sec) => {
       const vals = studentsWithScores.map(s => s.datScores?.[sec]).filter(v => v != null);
@@ -104,38 +117,35 @@ export function CoachDATResultsPage() {
   }, [studentsWithScores]);
 
   return (
-    <div className="animate-in">
-      <div className="section-header" style={{ marginBottom: 20 }}>
-        <div>
-          <div className="section-header-title">Official DAT Results</div>
-          <div className="section-header-sub">
-            Track and compare your students' official DAT scores (200-600 scale)
-          </div>
-        </div>
-      </div>
-
+    <PageShell
+      icon={Award}
+      title="Official DAT Results"
+      subtitle="Track and compare your students' official DAT scores (200-600 scale)"
+    >
       {/* Averages Row */}
       {averages && (
-        <div className="panel" style={{ marginBottom: 20, overflow: 'hidden', padding: 0 }}>
-          <div style={{ padding: '12px 18px', borderBottom: '1px solid var(--border)', display: 'flex', alignItems: 'center', gap: 8 }}>
-            <TrendingUp size={15} style={{ color: 'var(--gold)' }} />
-            <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-hi)' }}>
+        <div className="panel mb-md" style={{ overflow: 'hidden', padding: 0 }}>
+          <div className="table-header">
+            <div className="table-header__title">
+              <TrendingUp size={15} style={{ color: 'var(--gold)' }} />
               Class Averages ({studentsWithScores.length} student{studentsWithScores.length !== 1 ? 's' : ''})
-            </span>
+            </div>
           </div>
           <div style={{ display: 'flex', gap: 0, overflowX: 'auto' }}>
             {DAT_SECTIONS.map(sec => (
-              <div key={sec} style={{
-                flex: 1, minWidth: 80, padding: '14px 10px', textAlign: 'center',
-                borderRight: '1px solid var(--border)',
-              }}>
-                <div style={{ fontSize: 10, color: 'var(--text-lo)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
-                  {sec}
+              <Tooltip key={sec} text={`${SECTION_LABELS[sec]}: ${averages[sec] ?? 'N/A'}`}>
+                <div style={{
+                  flex: 1, minWidth: 80, padding: '14px 10px', textAlign: 'center',
+                  borderRight: '1px solid var(--border)',
+                }}>
+                  <div style={{ fontSize: 10, color: 'var(--text-lo)', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 4 }}>
+                    {sec}
+                  </div>
+                  <div style={{ fontSize: 20, fontWeight: 700, color: averages[sec] ? getScoreColor(averages[sec]) : 'var(--text-muted)' }}>
+                    {averages[sec] ?? '\u2014'}
+                  </div>
                 </div>
-                <div style={{ fontSize: 20, fontWeight: 700, color: averages[sec] ? getScoreColor(averages[sec]) : 'var(--text-muted)' }}>
-                  {averages[sec] ?? '—'}
-                </div>
-              </div>
+              </Tooltip>
             ))}
           </div>
         </div>
@@ -143,11 +153,11 @@ export function CoachDATResultsPage() {
 
       {/* Main Comparison Table */}
       {studentsWithScores.length > 0 && (
-        <div className="panel" style={{ padding: 0, overflow: 'hidden', marginBottom: 20 }}>
-          <div style={{ padding: '14px 18px', borderBottom: '1px solid var(--border)', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <span style={{ fontWeight: 600, fontSize: 14, color: 'var(--text-hi)', display: 'flex', alignItems: 'center', gap: 8 }}>
+        <div className="panel mb-md" style={{ padding: 0, overflow: 'hidden' }}>
+          <div className="table-header">
+            <div className="table-header__title">
               <Trophy size={15} style={{ color: 'var(--gold)' }} /> Score Comparison
-            </span>
+            </div>
           </div>
           <div className="table-shell" style={{ overflowX: 'auto' }}>
             <table className="data-table">
@@ -183,16 +193,16 @@ export function CoachDATResultsPage() {
                               value={form[sec]}
                               onChange={e => setForm(f => ({ ...f, [sec]: e.target.value }))}
                               style={{ width: 64, textAlign: 'center', padding: '6px 4px', fontSize: 13 }}
-                              placeholder="—"
+                              placeholder="\u2014"
                             />
                           </td>
                         ))}
                         <td>
                           <div style={{ display: 'flex', gap: 4 }}>
-                            <button className="btn btn-gold btn--sm" onClick={handleSave} style={{ padding: '4px 6px', minHeight: 'auto' }} title="Save">
+                            <button className="btn btn-gold btn--table-action" onClick={handleSave} title="Save">
                               <Check size={13} />
                             </button>
-                            <button className="btn btn-subtle btn--sm" onClick={handleCancel} style={{ padding: '4px 6px', minHeight: 'auto' }} title="Cancel">
+                            <button className="btn btn-subtle btn--table-action" onClick={handleCancel} title="Cancel">
                               <X size={13} />
                             </button>
                           </div>
@@ -207,7 +217,7 @@ export function CoachDATResultsPage() {
                         {student.name}
                       </td>
                       <td style={{ whiteSpace: 'nowrap', color: 'var(--text-lo)', fontSize: 12 }}>
-                        {student.datDate ? new Date(student.datDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '—'}
+                        {student.datDate ? new Date(student.datDate + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '\u2014'}
                       </td>
                       {DAT_SECTIONS.map(sec => {
                         const val = scores[sec];
@@ -215,21 +225,23 @@ export function CoachDATResultsPage() {
                         return (
                           <td key={sec} style={{ textAlign: 'center' }}>
                             {val != null ? (
-                              <span style={{
-                                fontWeight: 700, fontSize: 14,
-                                color: getScoreColor(val),
-                                ...(isBest ? { textDecoration: 'underline', textDecorationColor: 'var(--gold)', textUnderlineOffset: 3 } : {}),
-                              }}>
-                                {val}
-                              </span>
+                              <Tooltip text={`${SECTION_LABELS[sec]}: ${val} \u2014 ${getTierLabel(val)}`}>
+                                <span style={{
+                                  fontWeight: 700, fontSize: 14,
+                                  color: getScoreColor(val),
+                                  ...(isBest ? { textDecoration: 'underline', textDecorationColor: 'var(--gold)', textUnderlineOffset: 3 } : {}),
+                                }}>
+                                  {val}
+                                </span>
+                              </Tooltip>
                             ) : (
-                              <span style={{ color: 'var(--text-muted)' }}>—</span>
+                              <span style={{ color: 'var(--text-muted)' }}>{'\u2014'}</span>
                             )}
                           </td>
                         );
                       })}
                       <td>
-                        <button className="btn btn-subtle btn--sm" onClick={() => handleEdit(student)} style={{ padding: '4px 6px', minHeight: 'auto' }} title="Edit">
+                        <button className="btn btn-subtle btn--table-action" onClick={() => handleEdit(student)} title="Edit">
                           <Edit2 size={13} />
                         </button>
                       </td>
@@ -244,7 +256,7 @@ export function CoachDATResultsPage() {
 
       {/* Students Without Scores */}
       {studentsWithoutScores.length > 0 && (
-        <div className="panel" style={{ marginBottom: 20 }}>
+        <div className="panel mb-md">
           <div className="panel-header">
             <span className="panel-title">
               Awaiting Scores ({studentsWithoutScores.length})
@@ -261,20 +273,20 @@ export function CoachDATResultsPage() {
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6, marginBottom: 8 }}>
                       {DAT_SECTIONS.map(sec => (
                         <div key={sec}>
-                          <label style={{ fontSize: 10, color: 'var(--text-lo)', textTransform: 'uppercase', letterSpacing: 0.4 }}>{sec}</label>
+                          <label className="form-label">{sec}</label>
                           <input
                             className="form-input"
                             type="number" min="200" max="600" step="10"
                             value={form[sec]}
                             onChange={e => setForm(f => ({ ...f, [sec]: e.target.value }))}
                             style={{ padding: '6px 8px', fontSize: 12, textAlign: 'center' }}
-                            placeholder="—"
+                            placeholder="\u2014"
                           />
                         </div>
                       ))}
                     </div>
-                    <div style={{ marginBottom: 8 }}>
-                      <label style={{ fontSize: 10, color: 'var(--text-lo)', textTransform: 'uppercase', letterSpacing: 0.4 }}>Date Taken</label>
+                    <div className="mb-sm">
+                      <label className="form-label">Date Taken</label>
                       <input className="form-input" type="date" value={form.datDate} onChange={e => setForm(f => ({ ...f, datDate: e.target.value }))} style={{ padding: '6px 8px', fontSize: 12 }} />
                     </div>
                     <div style={{ display: 'flex', gap: 6 }}>
@@ -287,8 +299,8 @@ export function CoachDATResultsPage() {
 
               return (
                 <div key={student.id} className="card-interactive" onClick={() => handleEdit(student)} style={{ padding: 14, display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <div style={{ width: 36, height: 36, borderRadius: 10, background: 'var(--gold-bg)', display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0 }}>
-                    <Award size={18} style={{ color: 'var(--gold)' }} />
+                  <div className="page-shell__icon">
+                    <Award size={18} />
                   </div>
                   <div>
                     <div style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-hi)' }}>{student.name}</div>
@@ -312,7 +324,7 @@ export function CoachDATResultsPage() {
       )}
 
       {/* Legend */}
-      <div style={{ display: 'flex', gap: 16, flexWrap: 'wrap', fontSize: 11, color: 'var(--text-lo)', marginTop: 8 }}>
+      <div className="legend">
         <span><span style={{ color: 'var(--success)', fontWeight: 700 }}>500+</span> Elite</span>
         <span><span style={{ color: 'var(--info)', fontWeight: 700 }}>400-490</span> Strong</span>
         <span><span style={{ color: 'var(--warning)', fontWeight: 700 }}>330-390</span> Average</span>
@@ -321,6 +333,6 @@ export function CoachDATResultsPage() {
           <span><span style={{ textDecoration: 'underline', textDecorationColor: 'var(--gold)', textUnderlineOffset: 3 }}>Underlined</span> = highest in class</span>
         )}
       </div>
-    </div>
+    </PageShell>
   );
 }

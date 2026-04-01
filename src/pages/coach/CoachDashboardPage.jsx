@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
+import { Clock3, DollarSign, Target } from 'lucide-react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
+import { PageShell } from '../../components/common/PageShell';
 import { getCoachDashboardSnapshot } from '../../utils/selectors';
 import { formatCurrency } from '../../utils/formatters';
-import { Clock3, DollarSign } from 'lucide-react';
 
 export function CoachDashboardPage() {
   const {
@@ -17,7 +18,16 @@ export function CoachDashboardPage() {
     saveSession,
     saveStudentPayment,
   } = usePortalWithToast();
-  const dashboard = getCoachDashboardSnapshot({ students, sessions, payments, weeklyPlans, practiceTests, mqlEntries });
+
+  const dashboard = getCoachDashboardSnapshot({
+    students,
+    sessions,
+    payments,
+    weeklyPlans,
+    practiceTests,
+    mqlEntries,
+  });
+
   const [sessionForm, setSessionForm] = useState({
     studentId: '',
     date: new Date().toISOString().slice(0, 16),
@@ -44,7 +54,9 @@ export function CoachDashboardPage() {
 
   const recentActivity = useMemo(() => {
     const studentMap = {};
-    students.forEach((student) => { studentMap[student.id] = student.name; });
+    students.forEach((student) => {
+      studentMap[student.id] = student.name;
+    });
 
     const activities = [
       ...sessions.map((session) => ({
@@ -74,10 +86,7 @@ export function CoachDashboardPage() {
     });
   }, [students, sessions, payments]);
 
-  const recentSessions = useMemo(
-    () => sessions.slice(0, 5),
-    [sessions],
-  );
+  const recentSessions = useMemo(() => sessions.slice(0, 5), [sessions]);
 
   const handleSessionSubmit = async (event) => {
     event.preventDefault();
@@ -132,57 +141,104 @@ export function CoachDashboardPage() {
 
   const inactiveStudents = useMemo(() => {
     const now = Date.now();
-    const WEEK = 7 * 24 * 60 * 60 * 1000;
-
-    // Build a map of each student's most recent data activity
+    const week = 7 * 24 * 60 * 60 * 1000;
     const lastDataActivity = {};
-    mqlEntries.forEach(e => {
-      const ts = new Date(e.createdAt || e.date || 0).getTime();
-      if (!lastDataActivity[e.studentId] || ts > lastDataActivity[e.studentId]) {
-        lastDataActivity[e.studentId] = ts;
-      }
-    });
-    practiceTests.forEach(t => {
-      const ts = new Date(t.createdAt || t.takenOn || 0).getTime();
-      if (!lastDataActivity[t.studentId] || ts > lastDataActivity[t.studentId]) {
-        lastDataActivity[t.studentId] = ts;
+
+    mqlEntries.forEach((entry) => {
+      const ts = new Date(entry.createdAt || entry.date || 0).getTime();
+      if (!lastDataActivity[entry.studentId] || ts > lastDataActivity[entry.studentId]) {
+        lastDataActivity[entry.studentId] = ts;
       }
     });
 
-    return students.filter(s => {
-      const loginTs = getLastActive(s.email);
-      const dataTs = lastDataActivity[s.id] || 0;
+    practiceTests.forEach((test) => {
+      const ts = new Date(test.createdAt || test.takenOn || 0).getTime();
+      if (!lastDataActivity[test.studentId] || ts > lastDataActivity[test.studentId]) {
+        lastDataActivity[test.studentId] = ts;
+      }
+    });
+
+    return students.filter((student) => {
+      const loginTs = getLastActive(student.email);
+      const dataTs = lastDataActivity[student.id] || 0;
       const mostRecent = Math.max(loginTs || 0, dataTs);
-      return !mostRecent || (now - mostRecent > WEEK);
+      return !mostRecent || (now - mostRecent > week);
     });
   }, [students, mqlEntries, practiceTests, getLastActive]);
 
-  return (
-    <div className="animate-in">
-      <div style={{
-        background: 'var(--gold-bg)',
-        border: '1px solid var(--gold-border)',
-        borderRadius: 'var(--r-xl)',
-        padding: '30px 34px',
-        marginBottom: 24,
-      }}
-      >
-        <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase', color: 'var(--gold-dim)', marginBottom: 12 }}>
-          Coach Dashboard
-        </div>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 8 }}>
-          Manual DAT Operations
-        </div>
-        <div style={{ fontSize: 14, color: 'var(--text-lo)', lineHeight: 1.7 }}>
-          Roster, plans, practice tests, MQLs, and fast post-session logging. Sessions and payments update package usage automatically.
-        </div>
-      </div>
+  const focusItems = useMemo(() => {
+    const items = [];
 
-      <div className="stat-grid stat-grid-4" style={{ marginBottom: 18 }}>
+    students.forEach((student) => {
+      if (!student.nextPaymentDate) return;
+      const due = new Date(`${student.nextPaymentDate}T12:00:00`);
+      const diff = due.getTime() - Date.now();
+      const days = Math.ceil(diff / (1000 * 60 * 60 * 24));
+
+      if (days <= 7 && days >= -3) {
+        items.push({
+          text: days <= 0
+            ? `${student.name}'s payment was due ${Math.abs(days)} day${Math.abs(days) !== 1 ? 's' : ''} ago`
+            : `${student.name}'s next payment is due in ${days} day${days !== 1 ? 's' : ''}`,
+          dot: days <= 0 ? 'danger' : 'warning',
+          priority: days <= 0 ? 0 : 1,
+        });
+      }
+    });
+
+    if (inactiveStudents.length > 0) {
+      items.push({
+        text: `${inactiveStudents.map((student) => student.name).join(', ')} ${inactiveStudents.length === 1 ? "hasn't" : "haven't"} logged in this week`,
+        dot: 'warning',
+        priority: 2,
+      });
+    }
+
+    students.forEach((student) => {
+      if ((student.remainingBalance || 0) > 500) {
+        items.push({
+          text: `${student.name} has ${formatCurrency(student.remainingBalance)} outstanding`,
+          dot: 'danger',
+          priority: 3,
+        });
+      }
+    });
+
+    items.sort((left, right) => left.priority - right.priority);
+    return items.slice(0, 5);
+  }, [students, inactiveStudents]);
+
+  return (
+    <PageShell
+      variant="dashboard"
+      eyebrow="Coach Dashboard"
+      title="Manual DAT Operations"
+      subtitle="Roster, plans, practice tests, MQLs, and fast post-session logging. Sessions and payments update package usage automatically."
+    >
+      {focusItems.length > 0 && (
+        <div className="focus-card">
+          <div className="focus-card__header">
+            <Target size={16} /> Today's Focus
+          </div>
+          <div className="focus-card__items">
+            {focusItems.map((item, index) => (
+              <div key={index} className="focus-card__item">
+                <span className={`focus-card__dot focus-card__dot--${item.dot}`} />
+                <span>{item.text}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      <div className="stat-grid stat-grid-4 mb-md">
         {dashboard.metrics.map((metric) => (
           <div key={metric.label} className="stat-card">
             <div className="stat-card-label">{metric.label}</div>
-            <div className="stat-card-value" style={{ color: metric.label === 'Outstanding balance' ? 'var(--danger)' : 'var(--gold)' }}>
+            <div
+              className="stat-card-value"
+              style={{ color: metric.label === 'Outstanding balance' ? 'var(--danger)' : 'var(--gold)' }}
+            >
               {typeof metric.value === 'number' && metric.label !== 'Student roster' && metric.label !== 'Practice tests logged'
                 ? formatCurrency(metric.value)
                 : metric.value}
@@ -192,7 +248,7 @@ export function CoachDashboardPage() {
         ))}
       </div>
 
-      <div className="dashboard-grid">
+      <div className="resp-grid-2col">
         <div className="panel">
           <div className="panel-header">
             <span className="panel-title">Student Roster</span>
@@ -200,32 +256,25 @@ export function CoachDashboardPage() {
           </div>
           <div style={{ display: 'grid', gap: 10 }}>
             {dashboard.roster.map((student) => (
-              <Link
-                key={student.id}
-                to={`/coach/students/${student.id}`}
-                style={{
-                  padding: '14px 16px',
-                  borderRadius: 14,
-                  border: '1px solid var(--border)',
-                  background: 'var(--bg-panel-hover)',
-                  textDecoration: 'none',
-                }}
-              >
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'start' }}>
+              <Link key={student.id} to={`/coach/students/${student.id}`} className="roster-card">
+                <div className="roster-card__row">
                   <div>
-                    <div style={{ fontSize: 15, fontWeight: 700, color: 'var(--text-hi)' }}>{student.name}</div>
-                    <div style={{ fontSize: 12, color: 'var(--text-lo)', marginTop: 4 }}>
+                    <div className="roster-card__name">{student.name}</div>
+                    <div className="roster-card__meta">
                       Last practice test: {student.latestPracticeTest ? `PT ${student.latestPracticeTest.testNumber} on ${student.latestPracticeTest.date || student.latestPracticeTest.takenOn}` : 'none'}
                     </div>
-                    <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>
+                    <div className="roster-card__meta">
                       Next payment due: {student.nextPaymentDate || 'not set'}
                     </div>
                   </div>
                   <div style={{ textAlign: 'right' }}>
-                    <div style={{ fontSize: 13, color: 'var(--text-lo)' }}>
+                    <div className="roster-card__meta">
                       {student.currentPlan?.status || 'no plan'}
                     </div>
-                    <div style={{ fontSize: 13, fontWeight: 700, color: (student.remainingBalance || 0) > 0 ? 'var(--danger)' : 'var(--success)', marginTop: 4 }}>
+                    <div
+                      className="roster-card__stat"
+                      style={{ color: (student.remainingBalance || 0) > 0 ? 'var(--danger)' : 'var(--success)', marginTop: 4 }}
+                    >
                       {formatCurrency(student.remainingBalance || 0)}
                     </div>
                   </div>
@@ -399,36 +448,27 @@ export function CoachDashboardPage() {
       </div>
 
       {inactiveStudents.length > 0 && (
-        <div style={{
-          marginTop: 18, padding: '16px 20px', borderRadius: 'var(--r-md)',
-          background: 'var(--warning-bg)', border: '1px solid var(--warning-border)',
-        }}>
-          <div style={{ fontSize: 12, fontWeight: 700, color: 'var(--warning)', marginBottom: 8, textTransform: 'uppercase', letterSpacing: '1px' }}>
-            Inactive Students
-          </div>
-          <div style={{ fontSize: 13, color: 'var(--text-mid)', lineHeight: 1.7 }}>
-            {inactiveStudents.map(s => s.name).join(', ')} {inactiveStudents.length === 1 ? 'hasn\'t' : 'haven\'t'} logged in this week.
+        <div className="warning-banner mt-md">
+          <div className="warning-banner__label">Inactive Students</div>
+          <div className="warning-banner__text">
+            {inactiveStudents.map((student) => student.name).join(', ')} {inactiveStudents.length === 1 ? "hasn't" : "haven't"} logged in this week.
           </div>
         </div>
       )}
 
-      <div className="panel" style={{ marginTop: 18 }}>
+      <div className="panel mt-md">
         <div className="panel-header">
           <span className="panel-title">Recent Sessions & Payments</span>
         </div>
         {recentActivity.length > 0 ? (
           <div style={{ display: 'grid', gap: 8 }}>
-            {recentActivity.slice(0, 10).map((item, idx) => (
-              <div key={idx} style={{
-                padding: '10px 14px', borderRadius: 10,
-                border: '1px solid var(--border)', background: 'var(--bg-panel-hover)',
-                display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12,
-              }}>
+            {recentActivity.slice(0, 10).map((item) => (
+              <div key={item.key} className="activity-item">
                 <div>
-                  <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--text-hi)' }}>{item.studentName}</span>
-                  <span style={{ fontSize: 12, color: 'var(--text-lo)', marginLeft: 8 }}>{item.description}</span>
+                  <span className="activity-item__name">{item.studentName}</span>
+                  <span className="activity-item__desc">{item.description}</span>
                 </div>
-                <span style={{ fontSize: 11, color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>{item.timeAgo}</span>
+                <span className="activity-item__time">{item.timeAgo}</span>
               </div>
             ))}
           </div>
@@ -436,6 +476,6 @@ export function CoachDashboardPage() {
           <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>No recent activity yet.</div>
         )}
       </div>
-    </div>
+    </PageShell>
   );
 }

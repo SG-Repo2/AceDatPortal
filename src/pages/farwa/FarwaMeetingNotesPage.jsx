@@ -1,7 +1,9 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
-import { Plus, X, Edit2, Trash2, Check, Send, Link as LinkIcon, MessageSquare } from 'lucide-react';
+import { Plus, X, Edit2, Trash2, Check, Send, Link as LinkIcon, MessageSquare, CalendarDays } from 'lucide-react';
 import { EmptyState } from '../../components/EmptyState';
+import { PageShell } from '../../components/common/PageShell';
+import { TableSkeleton } from '../../components/LoadingSkeleton';
 
 const SESSION_TYPES = ['Ace Writing', 'DAT Coaching', 'Application Help', 'Other'];
 const SESSION_NAMES = [
@@ -53,8 +55,12 @@ function Checkbox({ checked, onChange, label }) {
 export function FarwaMeetingNotesPage() {
   const {
     students, meetingNotes, farwaStudentIds,
-    saveMeetingNote, updateMeetingNote, deleteMeetingNote,
+    saveMeetingNote, updateMeetingNote, deleteMeetingNote, loading,
   } = usePortalWithToast();
+
+  if (loading) {
+    return <PageShell icon={CalendarDays} title="Meeting Tracker" subtitle="Ace Writing & coaching session management"><TableSkeleton rows={5} /></PageShell>;
+  }
 
   const farwaStudents = useMemo(
     () => students.filter(s => farwaStudentIds.includes(s.id)),
@@ -65,6 +71,8 @@ export function FarwaMeetingNotesPage() {
   const [editingId, setEditingId] = useState(null);
   const [form, setForm] = useState(emptyForm());
   const [filterStudent, setFilterStudent] = useState('all');
+  const [formErrors, setFormErrors] = useState({});
+  const [saving, setSaving] = useState(false);
 
   const displayNotes = useMemo(() => {
     let notes = meetingNotes
@@ -80,6 +88,7 @@ export function FarwaMeetingNotesPage() {
     setForm(emptyForm());
     setEditingId(null);
     setShowForm(false);
+    setFormErrors({});
   }, []);
 
   const handleEdit = useCallback((note) => {
@@ -101,8 +110,13 @@ export function FarwaMeetingNotesPage() {
 
   const handleSubmit = useCallback((e) => {
     e.preventDefault();
-    if (!form.date || !form.student) return;
+    const errors = {};
+    if (!form.student) errors.student = 'Select a student';
+    if (!form.date) errors.date = 'Date is required';
+    setFormErrors(errors);
+    if (Object.keys(errors).length > 0) return;
 
+    setSaving(true);
     const payload = {
       studentId: form.student,
       date: form.date,
@@ -114,7 +128,7 @@ export function FarwaMeetingNotesPage() {
       followup: form.followup,
       nextMeeting: form.nextMeeting,
       notes: form.notes,
-      topics: form.notes, // keep backward compat
+      topics: form.notes,
     };
 
     if (editingId) {
@@ -123,7 +137,11 @@ export function FarwaMeetingNotesPage() {
     } else {
       saveMeetingNote({ ...payload, createdAt: new Date().toISOString() });
     }
-    resetForm();
+    setTimeout(() => {
+      setSaving(false);
+      setFormErrors({});
+      resetForm();
+    }, 400);
   }, [form, editingId, meetingNotes, saveMeetingNote, updateMeetingNote, resetForm]);
 
   const handleDelete = useCallback((note) => {
@@ -132,7 +150,6 @@ export function FarwaMeetingNotesPage() {
     }
   }, [deleteMeetingNote]);
 
-  // Toggle a checkbox field directly (inline editing)
   const toggleField = useCallback((note, field) => {
     const existing = meetingNotes.find(n => n.id === note.id);
     updateMeetingNote(existing?._id || note.id, { [field]: !note[field] });
@@ -141,21 +158,18 @@ export function FarwaMeetingNotesPage() {
   const getStudentName = (id) => students.find(s => s.id === id)?.name || id;
 
   return (
-    <div className="animate-in">
-      <div className="section-header" style={{ marginBottom: 16 }}>
-        <div>
-          <h1 className="section-header-title">Meeting Tracker</h1>
-          <p className="section-header-sub">Ace Writing & coaching session management</p>
-        </div>
-      </div>
-
-      {/* Toolbar */}
-      <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 20, flexWrap: 'wrap' }}>
+    <PageShell
+      icon={CalendarDays}
+      title="Meeting Tracker"
+      subtitle="Ace Writing & coaching session management"
+      actions={
         <button onClick={() => { resetForm(); setShowForm(true); }} className="btn btn-gold btn--sm">
-          <span className="btn__text" style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Plus size={15} /> New Session
-          </span>
+          <Plus size={15} /> New Session
         </button>
+      }
+    >
+      {/* Toolbar */}
+      <div className="toolbar mb-md">
         <select
           className="form-select"
           value={filterStudent}
@@ -174,7 +188,7 @@ export function FarwaMeetingNotesPage() {
 
       {/* Add/Edit Modal */}
       {showForm && (
-        <div className="panel animate-in" style={{ marginBottom: 20 }}>
+        <div className="panel animate-in mb-md">
           <div className="panel-header">
             <span className="panel-title">{editingId ? 'Edit Session' : 'New Session'}</span>
             <button className="btn btn-subtle btn--sm" onClick={resetForm}><X size={16} /></button>
@@ -198,14 +212,16 @@ export function FarwaMeetingNotesPage() {
             <div className="form-row">
               <div>
                 <label className="form-label">Student *</label>
-                <select className="form-select" value={form.student} onChange={e => setForm(f => ({ ...f, student: e.target.value }))} required>
+                <select className={`form-select ${formErrors.student ? 'form-select--error' : ''}`} value={form.student} onChange={e => { setForm(f => ({ ...f, student: e.target.value })); setFormErrors(er => ({ ...er, student: undefined })); }} required>
                   <option value="">Select student...</option>
                   {farwaStudents.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
                 </select>
+                {formErrors.student && <div className="form-helper form-helper--error">{formErrors.student}</div>}
               </div>
               <div>
                 <label className="form-label">Date *</label>
-                <input type="date" className="form-input" value={form.date} onChange={e => setForm(f => ({ ...f, date: e.target.value }))} required />
+                <input type="date" className={`form-input ${formErrors.date ? 'form-input--error' : ''}`} value={form.date} onChange={e => { setForm(f => ({ ...f, date: e.target.value })); setFormErrors(er => ({ ...er, date: undefined })); }} required />
+                {formErrors.date && <div className="form-helper form-helper--error">{formErrors.date}</div>}
               </div>
               <div>
                 <label className="form-label">Scheduled Time</label>
@@ -237,10 +253,10 @@ export function FarwaMeetingNotesPage() {
               </div>
             </div>
             <div style={{ display: 'flex', gap: 10 }}>
-              <button type="submit" className="btn btn-gold" style={{ flex: 1 }}>
-                {editingId ? 'Update Session' : 'Add Session'}
+              <button type="submit" className="btn btn-gold" style={{ flex: 1 }} disabled={saving}>
+                {saving ? 'Saving...' : editingId ? 'Update Session' : 'Add Session'}
               </button>
-              <button type="button" className="btn btn-subtle" onClick={resetForm}>Cancel</button>
+              <button type="button" className="btn btn-subtle" onClick={() => { setFormErrors({}); resetForm(); }}>Cancel</button>
             </div>
           </form>
         </div>
@@ -276,20 +292,16 @@ export function FarwaMeetingNotesPage() {
                 {displayNotes.map(note => (
                   <tr key={note.id}>
                     <td>
-                      <span style={{
-                        padding: '3px 8px', borderRadius: 6, fontSize: 12, fontWeight: 600,
-                        background: note.sessionType === 'Ace Writing' ? 'rgba(201,168,76,0.1)' : 'rgba(147,187,255,0.1)',
-                        color: note.sessionType === 'Ace Writing' ? 'var(--gold)' : 'var(--info)',
-                      }}>
-                        {note.sessionType || '—'}
+                      <span className={`kind-badge ${note.sessionType === 'Ace Writing' ? 'kind-badge--adjustment' : 'kind-badge--deposit'}`}>
+                        {note.sessionType || '\u2014'}
                       </span>
                     </td>
-                    <td style={{ fontWeight: 500 }}>{note.sessionName || '—'}</td>
+                    <td style={{ fontWeight: 500 }}>{note.sessionName || '\u2014'}</td>
                     <td>{getStudentName(note.studentId)}</td>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      {note.date ? new Date(note.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' }) : '—'}
+                      {note.date ? new Date(note.date + 'T12:00:00').toLocaleDateString('en-US', { month: 'numeric', day: 'numeric', year: 'numeric' }) : '\u2014'}
                     </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{note.schedTime || '—'}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{note.schedTime || '\u2014'}</td>
                     <td style={{ textAlign: 'center' }}>
                       <Checkbox checked={note.sentLink} onChange={() => toggleField(note, 'sentLink')} label="Sent Link" />
                     </td>
@@ -299,14 +311,14 @@ export function FarwaMeetingNotesPage() {
                     <td style={{ textAlign: 'center' }}>
                       <Checkbox checked={note.followup} onChange={() => toggleField(note, 'followup')} label="Followup" />
                     </td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{note.nextMeeting || '—'}</td>
-                    <td style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note.notes || note.topics || '—'}</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{note.nextMeeting || '\u2014'}</td>
+                    <td style={{ maxWidth: 180, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{note.notes || note.topics || '\u2014'}</td>
                     <td>
                       <div style={{ display: 'flex', gap: 4 }}>
-                        <button className="btn btn-subtle btn--sm" onClick={() => handleEdit(note)} style={{ padding: '4px 6px', minHeight: 'auto' }} title="Edit">
+                        <button className="btn btn-subtle btn--table-action" onClick={() => handleEdit(note)} title="Edit">
                           <Edit2 size={13} />
                         </button>
-                        <button className="btn btn-subtle btn--sm" onClick={() => handleDelete(note)} style={{ padding: '4px 6px', minHeight: 'auto', color: 'var(--danger)' }} title="Delete">
+                        <button className="btn btn-subtle btn--table-action" onClick={() => handleDelete(note)} style={{ color: 'var(--danger)' }} title="Delete">
                           <Trash2 size={13} />
                         </button>
                       </div>
@@ -318,6 +330,6 @@ export function FarwaMeetingNotesPage() {
           </div>
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }

@@ -4,7 +4,6 @@ import { usePortal } from '../../app/providers/PortalProvider';
 import { useToast } from '../../components/Toast';
 import { EmptyState } from '../../components/EmptyState';
 import { sanitize, clampLength, generateLocalId } from '../../utils/validation';
-import './StudentMQLPage.css';
 
 const ERROR_TYPES = [
   { id: 1, name: 'Never learned it', color: '#e74c3c', desc: 'You couldn\'t recall the concept or facts. This is a pure content gap — time to study this topic.' },

@@ -20,8 +20,11 @@ export async function handler(event) {
   const AIRTABLE_PAT = process.env.AIRTABLE_PAT;
   const AIRTABLE_BASE_ID = process.env.AIRTABLE_BASE_ID;
 
+  console.log('[AceDatProxy] ENV check — PAT exists:', !!AIRTABLE_PAT, 'BASE_ID exists:', !!AIRTABLE_BASE_ID);
+  console.log('[AceDatProxy] All env keys:', Object.keys(process.env).filter(k => k.includes('AIRTABLE') || k.includes('VITE')).join(', '));
+
   if (!AIRTABLE_PAT || !AIRTABLE_BASE_ID) {
-    return { statusCode: 500, body: JSON.stringify({ error: 'Server not configured' }) };
+    return { statusCode: 500, body: JSON.stringify({ error: 'Server not configured', debug: { hasPat: !!AIRTABLE_PAT, hasBaseId: !!AIRTABLE_BASE_ID } }) };
   }
 
   // Origin-restricted CORS

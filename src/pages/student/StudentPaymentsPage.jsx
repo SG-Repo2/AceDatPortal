@@ -1,5 +1,7 @@
 import { useMemo } from 'react';
+import { DollarSign } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { PageShell } from '../../components/common/PageShell';
 import { formatCurrency } from '../../utils/formatters';
 
 export function StudentPaymentsPage() {
@@ -15,15 +17,11 @@ export function StudentPaymentsPage() {
   }
 
   return (
-    <div className="animate-in">
-      <div className="section-header" style={{ marginBottom: 24 }}>
-        <div>
-          <div className="section-header-title">Payments</div>
-          <div className="section-header-sub">
-            Your coach updates this manually so both sides see the same balance and payment log.
-          </div>
-        </div>
-      </div>
+    <PageShell
+      icon={DollarSign}
+      title="Payments"
+      subtitle="Your coach updates this manually so both sides see the same balance and payment log."
+    >
 
       <div className="stat-grid stat-grid-3" style={{ marginBottom: 18 }}>
         <div className="stat-card">
@@ -81,6 +79,6 @@ export function StudentPaymentsPage() {
           </table>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

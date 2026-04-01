@@ -1,8 +1,9 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, Edit2 } from 'lucide-react';
+import { Plus, Trash2, Edit2, ClipboardList } from 'lucide-react';
 import { EmptyState } from '../../components/EmptyState';
+import { PageShell } from '../../components/common/PageShell';
 
 export function FarwaApplicationTrackerPage() {
   const { students, applications, farwaStudentIds, saveApplication, updateApplication, deleteApplication } = usePortalWithToast();
@@ -102,12 +103,7 @@ export function FarwaApplicationTrackerPage() {
   };
 
   return (
-    <div className="animate-in">
-      <div className="section-header">
-        <h1 className="section-header-title">Application Tracker</h1>
-        <p className="section-header-sub">Manage dental school applications</p>
-      </div>
-
+    <PageShell icon={ClipboardList} title="Application Tracker" subtitle="Manage dental school applications">
       <div className="resp-grid-2col" style={{ gap: '2rem' }}>
         {/* Form Panel */}
         <div className="panel">
@@ -307,6 +303,6 @@ export function FarwaApplicationTrackerPage() {
           )}
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

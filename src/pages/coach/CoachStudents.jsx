@@ -1,7 +1,8 @@
 import { useMemo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
-import { Eye, EyeOff, Plus, UserPlus } from 'lucide-react';
+import { Eye, EyeOff, Plus, UserPlus, Users } from 'lucide-react';
+import { PageShell } from '../../components/common/PageShell';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { TableSkeleton } from '../../components/LoadingSkeleton';
 import { EmptyState } from '../../components/EmptyState';
@@ -336,22 +337,20 @@ export function CoachStudents() {
   ), [students]);
 
   if (loading) {
-    return <TableSkeleton rows={4} />;
+    return <PageShell icon={Users} title="Students" subtitle="Create student records, then click into a student to manage plans, tests, MQL, and payments."><TableSkeleton rows={6} /></PageShell>;
   }
 
   return (
-    <div className="animate-in">
-      <div className="section-header" style={{ marginBottom: 24 }}>
-        <div>
-          <div className="section-header-title">Students</div>
-          <div className="section-header-sub">
-            Create student records, then click into a student to manage plans, tests, MQL, and payments.
-          </div>
-        </div>
+    <PageShell
+      icon={Users}
+      title="Students"
+      subtitle="Create student records, then click into a student to manage plans, tests, MQL, and payments."
+      actions={
         <button className="btn btn-gold" onClick={() => setShowModal(true)}>
           <UserPlus size={16} /> Add Student
         </button>
-      </div>
+      }
+    >
 
       <div style={{ display: 'grid', gap: 12 }}>
         {roster.length === 0 ? (
@@ -433,6 +432,6 @@ export function CoachStudents() {
           existingStudents={students}
         />
       )}
-    </div>
+    </PageShell>
   );
 }

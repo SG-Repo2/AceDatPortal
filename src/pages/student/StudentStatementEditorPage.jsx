@@ -1,6 +1,7 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { FileText, Save, Clock, CheckCircle, AlertTriangle, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
+import { PageShell } from '../../components/common/PageShell';
 
 const CHAR_LIMIT = 4500;
 
@@ -161,34 +162,11 @@ export function StudentStatementEditorPage() {
   }
 
   return (
-    <div className="animate-in">
-      {/* Header */}
-      <div style={{
-        background: 'var(--gold-bg)',
-        border: '1px solid var(--gold-border)',
-        borderRadius: 'var(--r-xl)',
-        padding: '24px 28px',
-        marginBottom: 20,
-      }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 8 }}>
-          <FileText size={20} style={{ color: 'var(--gold)' }} />
-          <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase', color: 'var(--gold-dim)' }}>
-            Personal Statement Editor
-          </div>
-        </div>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 6 }}>
-          Write & Refine Your Personal Statement
-        </div>
-        <div style={{ fontSize: 13, color: 'var(--text-lo)', lineHeight: 1.6 }}>
-          AADSAS personal statements have a <strong>4,500 character limit</strong> (including spaces).
-          Grammarly will check your writing automatically if you have the{' '}
-          <a href="https://www.grammarly.com/browser" target="_blank" rel="noopener noreferrer"
-            style={{ color: 'var(--gold)', textDecoration: 'underline' }}>
-            Grammarly browser extension
-          </a>{' '}installed.
-        </div>
-      </div>
-
+    <PageShell
+      icon={FileText}
+      title="Write & Refine Your Personal Statement"
+      subtitle="AADSAS personal statements have a 4,500 character limit (including spaces). Grammarly will check your writing automatically if you have the Grammarly browser extension installed."
+    >
       <div className="resp-grid-2col" style={{ gap: 16 }}>
         {/* Main Editor */}
         <div className="panel" style={{ minHeight: 500 }}>
@@ -491,6 +469,6 @@ Tips:
           </div>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

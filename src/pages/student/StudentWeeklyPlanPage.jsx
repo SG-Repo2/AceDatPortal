@@ -1,5 +1,7 @@
 import { useMemo, useState } from 'react';
+import { CalendarDays } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { PageShell } from '../../components/common/PageShell';
 import { DAT_SECTIONS, MQL_ERROR_TYPES, WEEKDAY_META, createEmptySectionScores } from '../../data/manualWorkflow';
 import { calculateStudyAllocation } from '../../features/schedules/utils';
 
@@ -112,13 +114,11 @@ export function StudentWeeklyPlanPage() {
   }
 
   return (
-    <div className="animate-in">
-      <div className="section-header" style={{ marginBottom: 24 }}>
-        <div>
-          <div className="section-header-title">Weekly Plan</div>
-          <div className="section-header-sub">{weeklyPlan.weekLabel}</div>
-        </div>
-      </div>
+    <PageShell
+      icon={CalendarDays}
+      title="Weekly Plan"
+      subtitle={weeklyPlan.weekLabel}
+    >
 
       <div className="panel" style={{ marginBottom: 18 }}>
         <div className="panel-header">
@@ -256,6 +256,6 @@ export function StudentWeeklyPlanPage() {
           </div>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

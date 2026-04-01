@@ -4,6 +4,15 @@ import { DashboardSkeleton } from '../../components/LoadingSkeleton';
 import { PracticeTestTrendChart } from '../../components/charts/PracticeTestTrendChart';
 import { WelcomeModal } from '../../components/WelcomeModal';
 import { getMqlStatsBySection, getMqlStatsBySectionAndErrorType, getStudentTrendSeries } from '../../utils/selectors';
+import { PageShell } from '../../components/common/PageShell';
+
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
+
 export function StudentDashboardPage() {
   const {
     currentStudent,
@@ -24,42 +33,38 @@ export function StudentDashboardPage() {
   const mqlBySection = getMqlStatsBySection(mqlEntries, currentStudent.id);
   const mqlBySectionAndErrorType = getMqlStatsBySectionAndErrorType(mqlEntries, currentStudent.id);
 
-  return (
-    <div className="animate-in">
-      <WelcomeModal studentName={currentStudent?.name} />
-      <div style={{
-        background: 'var(--gold-bg)',
-        border: '1px solid var(--gold-border)',
-        borderRadius: 'var(--r-xl)',
-        padding: '28px 32px',
-        marginBottom: 24,
-      }}
-      >
-        <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase', color: 'var(--gold-dim)', marginBottom: 12 }}>
-          Student Dashboard
-        </div>
-        <div style={{ fontFamily: 'var(--font-display)', fontSize: 28, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 8 }}>
-          {currentStudent.name}
-        </div>
-        <div style={{ fontSize: 14, color: 'var(--text-lo)', lineHeight: 1.7 }}>
-          Track your DAT progress with real practice tests, MQL patterns, your current plan, and your manual payment status.
-        </div>
-      </div>
+  const greeting = getGreeting();
+  const weeklyPct = allTasks.length > 0 ? Math.round((completedTasks / allTasks.length) * 100) : 0;
 
+  return (
+    <PageShell
+      variant="dashboard"
+      eyebrow="Student Dashboard"
+      title={`${greeting}, ${currentStudent.name}`}
+      subtitle={completedTasks > 0
+        ? `You've completed ${completedTasks} of ${allTasks.length} tasks this week — ${weeklyPct >= 70 ? 'keep the momentum going!' : 'keep pushing!'}`
+        : 'Track your DAT progress with practice tests, MQL patterns, and your weekly plan.'}
+    >
+      <WelcomeModal studentName={currentStudent?.name} />
+
+      {/* Coach Note */}
       {currentStudent.coachNote && (
-        <div className="coach-card" style={{ marginBottom: 18 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
-            <div className="coach-avatar">T</div>
-            <div>
-              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)' }}>Coach Note</div>
-              <div style={{ fontSize: 11, color: 'var(--text-lo)' }}>From your coach</div>
+        <div className="coach-card">
+          <div className="flex-between mb-sm">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div className="coach-avatar">T</div>
+              <div>
+                <div style={{ fontSize: 'var(--text-sm, 13px)', fontWeight: 700, color: 'var(--gold)' }}>Coach Note</div>
+                <div style={{ fontSize: 11, color: 'var(--text-lo)' }}>From your coach</div>
+              </div>
             </div>
           </div>
           <div className="coach-note-text">{currentStudent.coachNote}</div>
         </div>
       )}
 
-      <div className="stat-grid stat-grid-4" style={{ marginBottom: 18 }}>
+      {/* Stats */}
+      <div className="stat-grid stat-grid-4 mb-md">
         <div className="stat-card">
           <div className="stat-card-label">Plan Progress</div>
           <div className="stat-card-value" style={{ color: 'var(--gold)' }}>{completedTasks}/{allTasks.length}</div>
@@ -67,7 +72,7 @@ export function StudentDashboardPage() {
         </div>
         <div className="stat-card">
           <div className="stat-card-label">Practice Tests</div>
-          <div className="stat-card-value" style={{ color: 'var(--text-hi)' }}>{studentTests.length}</div>
+          <div className="stat-card-value">{studentTests.length}</div>
           <div className="stat-card-sub">{studentTests.length ? `latest PT ${studentTests[studentTests.length - 1].testNumber}` : 'no tests yet'}</div>
         </div>
         <div className="stat-card">
@@ -84,20 +89,22 @@ export function StudentDashboardPage() {
         </div>
       </div>
 
-      <div className="panel" style={{ marginBottom: 18 }}>
+      {/* Practice Test Trends */}
+      <div className="panel mb-md">
         <div className="panel-header">
           <span className="panel-title">Practice Test Trends</span>
           <Link className="btn btn-gold" to="/student/practice-tests">Log Practice Test</Link>
         </div>
         <PracticeTestTrendChart tests={studentTests} />
         {studentTestSeries.length > 0 && (
-          <div style={{ marginTop: 12, fontSize: 12, color: 'var(--text-lo)' }}>
+          <p style={{ marginTop: 12, fontSize: 12, color: 'var(--text-lo)' }}>
             Line chart plots BIO, GCH, OCH, PAT, RCT, and QRT trends across saved practice tests.
-          </div>
+          </p>
         )}
       </div>
 
-      <div className="dashboard-grid">
+      {/* Bottom Grid */}
+      <div className="resp-grid-2col">
         <div className="panel">
           <div className="panel-header">
             <span className="panel-title">MQL Summary</span>
@@ -105,13 +112,13 @@ export function StudentDashboardPage() {
           </div>
           <div style={{ display: 'grid', gap: 12 }}>
             {Object.keys(mqlBySectionAndErrorType).length > 0 ? Object.entries(mqlBySectionAndErrorType).map(([section, counts]) => (
-              <div key={section} style={{ padding: '12px 14px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-panel-hover)' }}>
+              <div key={section} className="card-interactive" style={{ padding: '12px 14px', cursor: 'default' }}>
                 <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 8 }}>
                   {section} ({mqlBySection[section] || 0})
                 </div>
                 <div style={{ display: 'grid', gap: 6, fontSize: 12, color: 'var(--text-lo)' }}>
                   {Object.entries(counts).map(([errorType, count]) => (
-                    <div key={errorType} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                    <div key={errorType} className="flex-between">
                       <span>{errorType}</span>
                       <strong style={{ color: 'var(--text-hi)' }}>{count}</strong>
                     </div>
@@ -136,6 +143,6 @@ export function StudentDashboardPage() {
           </div>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

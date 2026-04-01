@@ -537,11 +537,16 @@ function getStudentPaymentSummaryDelta(payment) {
 
 function applyStudentPaymentSummary(student, payment, direction = 1) {
   const { amountPaidDelta, remainingBalanceDelta } = getStudentPaymentSummaryDelta(payment);
+  const nextAmountPaid = (Number(student?.amountPaid) || 0) + (amountPaidDelta * direction);
+  const nextRemainingBalance = Math.max(
+    0,
+    (Number(student?.remainingBalance ?? student?.amountOwed) || 0) + (remainingBalanceDelta * direction),
+  );
   return normalizeStudent({
     ...student,
-    amountPaid: (Number(student?.amountPaid) || 0) + (amountPaidDelta * direction),
-    remainingBalance: (Number(student?.remainingBalance ?? student?.amountOwed) || 0) + (remainingBalanceDelta * direction),
-    amountDue: (Number(student?.amountDue ?? student?.remainingBalance ?? student?.amountOwed) || 0) + (remainingBalanceDelta * direction),
+    amountPaid: nextAmountPaid,
+    remainingBalance: nextRemainingBalance,
+    amountDue: nextRemainingBalance,
   });
 }
 
@@ -1144,12 +1149,15 @@ export function PortalProvider({ children }) {
   }, [updateStudent]);
 
   const updateStudentPaymentSummary = useCallback((studentId, summary) => {
-    updateStudent(studentId, {
-      amountPaid: Number(summary.amountPaid) || 0,
-      remainingBalance: Number(summary.remainingBalance) || 0,
-      amountDue: Number(summary.remainingBalance) || 0,
-      nextPaymentDate: summary.nextPaymentDate || '',
-    });
+    const updates = {};
+    if (summary.packagePrice !== undefined) updates.packagePrice = Number(summary.packagePrice) || 0;
+    if (summary.amountPaid !== undefined) updates.amountPaid = Number(summary.amountPaid) || 0;
+    if (summary.remainingBalance !== undefined) {
+      updates.remainingBalance = Number(summary.remainingBalance) || 0;
+      updates.amountDue = Number(summary.remainingBalance) || 0;
+    }
+    if (summary.nextPaymentDate !== undefined) updates.nextPaymentDate = summary.nextPaymentDate || '';
+    updateStudent(studentId, updates);
   }, [updateStudent]);
 
   const saveSession = useCallback(async (sessionInput) => {
@@ -1556,7 +1564,6 @@ export function PortalProvider({ children }) {
       studentId,
     });
     if (!normalizedPayment) return null;
-    let updatedStudent = null;
 
     if (USE_AIRTABLE) {
       try {
@@ -1584,41 +1591,37 @@ export function PortalProvider({ children }) {
     setStudents((previousStudents) => {
       const nextStudents = previousStudents.map((student) => {
         if (student.id !== studentId) return student;
-        updatedStudent = applyStudentPaymentSummary(student, normalizedPayment);
-        return updatedStudent;
+        return applyStudentPaymentSummary(student, normalizedPayment);
       }).filter(Boolean);
       writeLS(LS_STUDENTS, nextStudents);
       return nextStudents;
     });
 
-    if (USE_AIRTABLE && updatedStudent?._id) {
-      ATStudents.update(updatedStudent._id, {
-        amountPaid: updatedStudent.amountPaid,
-        remainingBalance: updatedStudent.remainingBalance,
-        amountDue: updatedStudent.amountDue,
-        nextPaymentDate: updatedStudent.nextPaymentDate,
-      }).catch((err) => {
-        console.error('[AceTheDAT] Airtable update student payment summary failed:', err);
-        setError(`Failed to sync payment summary for ${updatedStudent.name || studentId}. Retrying...`);
-        enqueueRetry(
-          `Update payment summary for ${updatedStudent.name || studentId}`,
-          () => ATStudents.update(updatedStudent._id, {
-            amountPaid: updatedStudent.amountPaid,
-            remainingBalance: updatedStudent.remainingBalance,
-            amountDue: updatedStudent.amountDue,
-            nextPaymentDate: updatedStudent.nextPaymentDate,
-          }),
+    if (USE_AIRTABLE) {
+      const currentStudentRecord = students.find((student) => student.id === studentId);
+      if (currentStudentRecord?._id) {
+        const paymentSummary = getStudentPaymentSummary(
+          currentStudentRecord,
+          [
+            ...studentPayments.filter((existingPayment) => existingPayment.id !== normalizedPayment.id),
+            normalizedPayment,
+          ],
         );
-      });
+        ATStudents.update(currentStudentRecord._id, {
+          amountPaid: paymentSummary.amountPaid,
+          remainingBalance: paymentSummary.remainingBalance,
+        }).catch((err) => {
+          console.error('[AceTheDAT] Airtable payment summary sync failed:', err);
+        });
+      }
     }
 
     return normalizedPayment;
-  }, []);
+  }, [studentPayments, students]);
 
   const deleteStudentPayment = useCallback(async (paymentId) => {
     let airtableId = null;
     let removedPayment = null;
-    let updatedStudent = null;
 
     setStudentPayments((previousPayments) => {
       const target = previousPayments.find((p) => p.id === paymentId);
@@ -1633,8 +1636,7 @@ export function PortalProvider({ children }) {
       setStudents((previousStudents) => {
         const nextStudents = previousStudents.map((student) => {
           if (student.id !== removedPayment.studentId) return student;
-          updatedStudent = applyStudentPaymentSummary(student, removedPayment, -1);
-          return updatedStudent;
+          return applyStudentPaymentSummary(student, removedPayment, -1);
         }).filter(Boolean);
         writeLS(LS_STUDENTS, nextStudents);
         return nextStudents;
@@ -1650,27 +1652,22 @@ export function PortalProvider({ children }) {
       }
     }
 
-    if (USE_AIRTABLE && updatedStudent?._id) {
-      ATStudents.update(updatedStudent._id, {
-        amountPaid: updatedStudent.amountPaid,
-        remainingBalance: updatedStudent.remainingBalance,
-        amountDue: updatedStudent.amountDue,
-        nextPaymentDate: updatedStudent.nextPaymentDate,
-      }).catch((err) => {
-        console.error('[AceTheDAT] Airtable revert student payment summary failed:', err);
-        setError(`Failed to sync payment summary for ${updatedStudent.name || updatedStudent.id}. Retrying...`);
-        enqueueRetry(
-          `Revert payment summary for ${updatedStudent.name || updatedStudent.id}`,
-          () => ATStudents.update(updatedStudent._id, {
-            amountPaid: updatedStudent.amountPaid,
-            remainingBalance: updatedStudent.remainingBalance,
-            amountDue: updatedStudent.amountDue,
-            nextPaymentDate: updatedStudent.nextPaymentDate,
-          }),
+    if (USE_AIRTABLE && removedPayment?.studentId) {
+      const currentStudentRecord = students.find((student) => student.id === removedPayment.studentId);
+      if (currentStudentRecord?._id) {
+        const paymentSummary = getStudentPaymentSummary(
+          currentStudentRecord,
+          studentPayments.filter((payment) => payment.id !== paymentId),
         );
-      });
+        ATStudents.update(currentStudentRecord._id, {
+          amountPaid: paymentSummary.amountPaid,
+          remainingBalance: paymentSummary.remainingBalance,
+        }).catch((err) => {
+          console.error('[AceTheDAT] Airtable payment summary sync failed:', err);
+        });
+      }
     }
-  }, []);
+  }, [studentPayments, students]);
 
   const saveTeamPayment = useCallback(async (payment) => {
     const normalizedPayment = normalizeTeamPayment(payment);
