@@ -1,8 +1,10 @@
 import { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { usePortal } from '../app/providers/PortalProvider';
-import { studentNavigation, coachNavigation, farwaNavigation } from '../config/navigation';
+import { studentNavigation, farwaStudentNavigation, coachNavigation, farwaNavigation } from '../config/navigation';
 import { LogOut, Menu, X, RefreshCw } from 'lucide-react';
+
+const FARWA_STUDENT_IDS = ['STU001', 'STU002', 'STU003'];
 
 export function PortalLayout() {
   const { currentProfile, logout, syncPending } = usePortal();
@@ -12,9 +14,10 @@ export function PortalLayout() {
   const isFarwaAccount = currentProfile?.role === 'coach' && currentProfile?.id === 'coach-farwa';
   const isOnFarwaPages = location.pathname.startsWith('/coach/farwa');
   const showFarwaNav = isFarwaAccount || isOnFarwaPages;
+  const isFarwaStudent = currentProfile?.role === 'student' && FARWA_STUDENT_IDS.includes(currentProfile?.studentId);
   const nav = currentProfile?.role === 'coach'
     ? (showFarwaNav ? farwaNavigation : coachNavigation)
-    : studentNavigation;
+    : (isFarwaStudent ? farwaStudentNavigation : studentNavigation);
 
   const handleLogout = () => { logout(); navigate('/login'); };
   const handleNavClick = (to) => { navigate(to); setMobileMenuOpen(false); };

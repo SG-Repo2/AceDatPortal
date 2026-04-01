@@ -23,6 +23,17 @@ export const studentNavigation = [
   { label: 'Settings', to: '/student/settings', icon: Settings },
 ];
 
+// Extended student nav for Farwa's application coaching students (STU001, STU002, STU003)
+export const farwaStudentNavigation = [
+  { label: 'Dashboard', to: '/student/dashboard', icon: LayoutDashboard },
+  { label: 'Weekly Plan', to: '/student/weekly-plan', icon: CalendarDays },
+  { label: 'Practice Tests', to: '/student/practice-tests', icon: LineChart },
+  { label: 'Personal Statement', to: '/student/personal-statement', icon: FileText },
+  { label: 'MQL', to: '/student/mql', icon: NotebookText },
+  { label: 'Payments', to: '/student/payments', icon: CreditCard },
+  { label: 'Settings', to: '/student/settings', icon: Settings },
+];
+
 export const coachNavigation = [
   { label: 'Dashboard', to: '/coach/dashboard', icon: LayoutDashboard },
   { label: 'Students', to: '/coach/students', icon: Users },
