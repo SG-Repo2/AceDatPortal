@@ -1102,6 +1102,164 @@ a:hover { color: var(--gold-light); }
 }
 .spin { animation: spin 1.2s linear infinite; }
 
+/* ── BADGE ── */
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 2px 10px; border-radius: 6px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.3px;
+}
+.badge--neutral { background: var(--bg-surface); color: var(--text-mid); }
+.badge--gold    { background: var(--gold-bg); color: var(--gold); }
+.badge--success { background: rgba(74,222,128,0.12); color: var(--success); }
+.badge--danger  { background: rgba(248,113,113,0.12); color: var(--danger); }
+.badge--warning { background: rgba(234,179,8,0.12); color: var(--warning); }
+.badge--info    { background: rgba(147,187,255,0.12); color: var(--info); }
+
+/* ── METRIC CARD ── */
+.metric-card {
+  border-radius: 14px; border: 1px solid var(--border);
+  background: var(--bg-panel); padding: 16px 18px;
+}
+.metric-card__label { font-size: 11px; color: var(--text-lo); text-transform: uppercase; letter-spacing: 0.5px; margin: 0 0 6px; }
+.metric-card__value { font-size: 26px; font-weight: 700; color: var(--text-hi); margin: 0; line-height: 1.1; }
+.metric-card__helper { font-size: 12px; color: var(--text-lo); margin: 4px 0 0; }
+.metric-card--gold .metric-card__value { color: var(--gold); }
+.metric-card--success .metric-card__value { color: var(--success); }
+.metric-card--danger .metric-card__value { color: var(--danger); }
+
+.metric-grid { display: grid; gap: 12px; }
+.metric-grid--three { grid-template-columns: repeat(3, 1fr); }
+.metric-grid--four  { grid-template-columns: repeat(4, 1fr); }
+
+/* ── PAGE INTRO ── */
+.page-intro {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  gap: 16px; margin-bottom: 24px; flex-wrap: wrap;
+}
+.page-intro__eyebrow { font-size: 11px; color: var(--gold); text-transform: uppercase; letter-spacing: 1px; margin: 0 0 4px; }
+.page-intro__title { font-size: 1.4rem; font-weight: 700; color: var(--text-hi); margin: 0; }
+.page-intro__description { font-size: 13px; color: var(--text-lo); margin: 6px 0 0; max-width: 520px; line-height: 1.5; }
+.page-intro__actions { display: flex; gap: 8px; flex-shrink: 0; }
+
+/* ── SECTION CARD ── */
+.section-card {
+  border-radius: 14px; border: 1px solid var(--border);
+  background: var(--bg-panel); overflow: hidden;
+}
+.section-card__header {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  padding: 16px 18px; border-bottom: 1px solid var(--border); gap: 12px;
+}
+.section-card__title { font-size: 15px; font-weight: 600; color: var(--text-hi); margin: 0; }
+.section-card__description { font-size: 12px; color: var(--text-lo); margin: 4px 0 0; }
+.section-card__actions { display: flex; gap: 6px; flex-shrink: 0; }
+
+/* ── ICON BUTTON ── */
+.icon-button {
+  width: 32px; height: 32px; border-radius: 8px;
+  border: 1px solid var(--border); background: transparent;
+  color: var(--text-mid); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center;
+  transition: all 0.15s ease;
+}
+.icon-button:hover { background: var(--bg-surface-hover); color: var(--text-hi); border-color: var(--gold-border); }
+.icon-button--danger:hover { color: var(--danger); border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.06); }
+
+/* ── INPUT (compact) ── */
+.input {
+  background: var(--bg-panel); border: 1px solid var(--border);
+  border-radius: 10px; padding: 10px 14px;
+  color: var(--text-hi); font-size: 13px; width: 100%;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.input:focus { border-color: var(--gold); box-shadow: 0 0 0 3px rgba(201,168,76,0.12); outline: none; }
+.input--sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+
+/* ── PLAN BOARD ── */
+.plan-board {
+  display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px;
+}
+.plan-board__day {
+  border-radius: 12px; border: 1px solid var(--border);
+  background: var(--bg-panel); overflow: hidden; min-width: 0;
+}
+.plan-board__day-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 12px; border-bottom: 1px solid var(--border);
+}
+.plan-board__day-label { font-size: 13px; font-weight: 700; color: var(--text-hi); margin: 0; }
+.plan-board__day-subtitle { font-size: 11px; color: var(--text-lo); margin: 2px 0 0; }
+.plan-board__list { padding: 8px; display: flex; flex-direction: column; gap: 6px; min-height: 60px; }
+.plan-board__empty { font-size: 11px; color: var(--text-muted); text-align: center; padding: 12px 4px; }
+
+/* ── PLAN ITEM ── */
+.plan-item {
+  border-radius: 10px; padding: 10px 12px;
+  border: 1px solid var(--plan-accent, var(--border));
+  background: var(--plan-surface, var(--bg-panel-hover));
+  cursor: pointer; transition: all 0.15s ease; text-align: left; width: 100%;
+}
+.plan-item:hover { border-color: var(--gold-border); }
+.plan-item--done { opacity: 0.55; }
+.plan-item--done .plan-item__checkbox { color: var(--success); }
+.plan-item--coach { cursor: default; }
+.plan-item__checkbox { font-size: 14px; font-weight: 700; color: var(--text-muted); margin-bottom: 4px; }
+.plan-item__section { font-size: 11px; font-weight: 600; color: var(--plan-accent, var(--gold)); margin: 0; text-transform: uppercase; letter-spacing: 0.5px; }
+.plan-item__topic { font-size: 12px; color: var(--text-hi); margin: 2px 0 0; }
+.plan-item__hours { font-size: 11px; color: var(--text-lo); margin: 3px 0 0; }
+.plan-item__coach-grid { display: grid; gap: 6px; }
+.plan-item__coach-row { display: flex; gap: 6px; align-items: center; }
+
+/* ── SEGMENTED CONTROL ── */
+.segmented-control {
+  display: inline-flex; border-radius: 10px;
+  border: 1px solid var(--border); background: var(--bg-panel);
+  padding: 3px; gap: 2px;
+}
+.segmented-control__item {
+  padding: 7px 16px; border-radius: 8px;
+  font-size: 12px; font-weight: 600; color: var(--text-lo);
+  background: transparent; border: none; cursor: pointer;
+  transition: all 0.15s ease;
+}
+.segmented-control__item:hover { color: var(--text-mid); }
+.segmented-control__item--active {
+  background: var(--gold-bg); color: var(--gold);
+  box-shadow: 0 1px 3px rgba(0,0,0,0.12);
+}
+
+/* ── PAGE STACK / TOOLBAR ── */
+.page-stack { display: flex; flex-direction: column; gap: 20px; }
+.toolbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+/* ── CHART SURFACE ── */
+.chart-surface {
+  border-radius: 14px; border: 1px solid var(--border);
+  background: var(--bg-panel); padding: 18px; overflow: hidden;
+}
+
+/* ── STUDENT CARD GRID ── */
+.student-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.student-card {
+  border-radius: 14px; border: 1px solid var(--border);
+  background: var(--bg-panel); overflow: hidden;
+  transition: all 0.2s ease; cursor: pointer;
+}
+.student-card:hover { border-color: var(--gold-border); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+.student-card__header { padding: 14px 16px; display: flex; justify-content: space-between; align-items: center; }
+.student-card__name { font-size: 14px; font-weight: 600; color: var(--text-hi); }
+.student-card__status { font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; }
+.student-card__body { padding: 0 16px 14px; }
+.student-card__meta { font-size: 12px; color: var(--text-lo); margin-bottom: 4px; }
+
+/* ── EMPTY STATE COMPACT ── */
+.empty-state--compact { padding: 24px 16px; min-height: auto; }
+
+/* ── INPUT SHELL (search wrapper) ── */
+.input-shell { position: relative; }
+.input-shell .input { padding-left: 36px; }
+.input-shell svg:first-child { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-muted); pointer-events: none; }
+
 /* ââ RESPONSIVE ââ */
 .mobile-overlay { display: none; }
 .nav-user-name { font-size: 11px; font-weight: 600; color: var(--text-lo); letter-spacing: 0.8px; text-transform: uppercase; }
@@ -1169,6 +1327,12 @@ a:hover { color: var(--gold-light); }
   /* Planning hub task cards — stack on mobile */
   .resp-grid-task { grid-template-columns: 1fr; gap: 8px; }
   .resp-grid-task > *:last-child { justify-self: start; }
+  /* Plan board — scroll horizontally on mobile */
+  .plan-board { grid-template-columns: repeat(7, minmax(140px, 1fr)); overflow-x: auto; }
+  /* Metric grid stacks */
+  .metric-grid--three, .metric-grid--four { grid-template-columns: repeat(2, 1fr); }
+  /* Student grid smaller cards */
+  .student-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
   /* Toast — full width on mobile */
   .toast-container { left: 12px; right: 12px; max-width: none; }
   /* Card interactions — no hover transform on touch */

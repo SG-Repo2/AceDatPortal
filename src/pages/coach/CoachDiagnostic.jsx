@@ -41,7 +41,7 @@ function ErrorCatBar({ errors }) {
 }
 
 export function CoachDiagnostic() {
-  const { mqlErrors, addMqlError, students = [] } = usePortalWithToast();
+  const { mqlEntries: mqlErrors, addMqlError, students = [] } = usePortalWithToast();
   const [activeStudent, setActiveStudent] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ section: 'Bio', category: '', reasoning: '', pattern: '', intervention: '' });

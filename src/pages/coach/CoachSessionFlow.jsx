@@ -122,7 +122,7 @@ function FeedbackBuilder({ student }) {
         <div style={{ fontSize: 11, color: 'var(--text-lo)', marginBottom: 12 }}>
           Based on logged failure modes. Click to load.
         </div>
-        {TEMPLATEQ.map((t, i) => (
+        {TEMPLATES.map((t, i) => (
           <div key={i} onClick={() => loadTemplate(t)} style={{
             padding: '12px 14px', borderRadius: 10,
             background: 'var(--bg-panel-hover)', border: '1px solid var(--border)',

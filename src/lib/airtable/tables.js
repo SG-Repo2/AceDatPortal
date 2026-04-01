@@ -833,6 +833,7 @@ function meetingNoteToAirtable(mn) {
   if (mn.actionItems !== undefined) fields['Action Items'] = mn.actionItems;
   if (mn.notes !== undefined) fields['Notes'] = mn.notes;
   if (mn.createdAt !== undefined) fields['Created At'] = mn.createdAt;
+  if (mn.updatedAt !== undefined) fields['Updated At'] = mn.updatedAt;
   return fields;
 }
 

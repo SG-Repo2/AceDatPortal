@@ -23,7 +23,7 @@ const HOW_TO_STEPS = [
   { icon: '⑤', text: '**Bring this completed log to every Thomas session.** This IS the session. The data here tells us exactly what to work on.' },
 ];
 
-const SECTIONS = ['Bio', 'GChem', 'OChem', 'PAT', 'QR', 'RC', 'SNS'];
+const SECTIONS = ['Bio', 'GChem', 'OChem', 'PAT', 'QR', 'RC'];
 
 const PATTERN_FLAGS = ['First time', 'Missed before', '3rd+ time — PRIORITY'];
 
