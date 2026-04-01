@@ -4,7 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useToast } from '../../components/Toast';
 import { EmptyState } from '../../components/EmptyState';
-import { sanitize, clampLength } from '../../utils/validation';
+import { sanitize, clampLength, generateLocalId } from '../../utils/validation';
 import './StudentMQLPage.css';
 
 const ERROR_TYPES = [
@@ -63,7 +63,7 @@ export function StudentMQLPage() {
             ...e,
             errorType,
             questionRef: e.questionReference || e.questionRef || '',
-            _localId: e.id || e._id || Math.random().toString(36).substr(2, 9),
+            _localId: e.id || e._id || generateLocalId(),
           };
         }));
       } else {
@@ -102,7 +102,7 @@ export function StudentMQLPage() {
   }, [hasUnsavedChanges]);
 
   const getEmptyEntry = () => ({
-    _localId: Math.random().toString(36).substr(2, 9),
+    _localId: generateLocalId(),
     section: '',
     questionRef: '',
     myAnswer: '',

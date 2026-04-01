@@ -36,5 +36,31 @@ describe('resolveAirtableMode', () => {
 
     expect(mode.airtableEnabled).toBe(true);
     expect(mode.proxyConfigured).toBe(true);
+    expect(mode.useProxy).toBe(true);
+  });
+
+  it('does not assume the proxy exists on a regular Vite localhost port', () => {
+    const mode = resolveAirtableMode({
+      portalDataSource: 'airtable',
+      apiKey: '',
+      baseId: '',
+      location: { hostname: 'localhost', port: '5173' },
+    });
+
+    expect(mode.proxyConfigured).toBe(false);
+    expect(mode.airtableEnabled).toBe(false);
+    expect(mode.useProxy).toBe(false);
+  });
+
+  it('keeps proxy mode disabled in demo mode', () => {
+    const mode = resolveAirtableMode({
+      portalDataSource: 'demo',
+      apiKey: '',
+      baseId: '',
+      location: { hostname: 'example.com', port: '' },
+    });
+
+    expect(mode.airtableEnabled).toBe(false);
+    expect(mode.useProxy).toBe(false);
   });
 });

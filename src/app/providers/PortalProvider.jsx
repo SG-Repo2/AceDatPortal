@@ -69,6 +69,7 @@ const LS_TEAM_PAYMENTS = 'acethedat.teamPayments';
 // Students with Coach = 'Farwa' in Airtable are application coaching students.
 // No more hardcoded IDs — just set the Coach field on the student record.
 const APP_COACHING_COACH_NAME = 'Farwa';
+const OFFICIAL_DAT_SCORE_KEYS = ['AA', 'TS', 'Bio', 'GChem', 'OChem', 'PAT', 'QR', 'RC'];
 
 const LEGACY_DEMO_EMAIL_SUFFIX = '.demo';
 const BOOTSTRAP_COACH_ACCOUNT = Object.freeze({
@@ -173,6 +174,16 @@ function normalizeStudent(student) {
     || student.nextPaymentDue
     || student.paymentSummary?.nextPaymentDate
     || '';
+  const datScores = OFFICIAL_DAT_SCORE_KEYS.reduce((collection, key) => {
+    const value = student.datScores?.[key];
+    if (value === '' || value === null || value === undefined) {
+      collection[key] = null;
+      return collection;
+    }
+    const numericValue = Number(value);
+    collection[key] = Number.isFinite(numericValue) ? numericValue : null;
+    return collection;
+  }, {});
 
   return {
     _id: student._id || null,
@@ -210,6 +221,8 @@ function normalizeStudent(student) {
     amountOwed: remainingBalance,
     nextPaymentDate,
     nextPaymentDue: nextPaymentDate,
+    datScores,
+    datDate: student.datDate || '',
   };
 }
 
@@ -374,9 +387,17 @@ function getPreferredStudentPlan(weeklyPlans, studentId) {
 function normalizeMqlEntry(entry) {
   if (!entry?.studentId) return null;
 
-  const errorType = MQL_ERROR_TYPES.includes(entry.errorType)
-    ? entry.errorType
-    : (MQL_ERROR_TYPES.find((type) => type.toLowerCase() === String(entry.category || '').toLowerCase()) || '');
+  const rawErrorType = typeof entry.errorType === 'string' ? entry.errorType.trim() : '';
+  const errorType = rawErrorType
+    || (typeof entry.errorType === 'number' && entry.errorType > 0 ? `Type ${entry.errorType}` : '')
+    || (MQL_ERROR_TYPES.find((type) => type.toLowerCase() === String(entry.category || '').toLowerCase()) || '');
+  const confidence = entry.confidence === '' || entry.confidence === null || entry.confidence === undefined
+    ? null
+    : Number(entry.confidence);
+  const questionReference = entry.questionReference
+    || entry.questionRef
+    || [entry.examNumber, entry.questionNumber].filter(Boolean).join(' #')
+    || '';
 
   return {
     id: entry.id || entry._id || `mql-${Date.now()}`,
@@ -386,14 +407,18 @@ function normalizeMqlEntry(entry) {
     createdAt: entry.createdAt || new Date().toISOString(),
     section: entry.section || '',
     errorType,
-    questionReference: entry.questionReference
-      || [entry.examNumber, entry.questionNumber].filter(Boolean).join(' #')
-      || '',
+    questionReference,
+    questionRef: questionReference,
     explanation: entry.explanation || entry.description || entry.whyMissed || entry.reasoning || '',
     description: entry.description || entry.explanation || entry.whyMissed || entry.reasoning || '',
     correctReasoning: entry.correctReasoning || entry.correction || entry.takeaway || '',
     correction: entry.correction || entry.correctReasoning || entry.takeaway || '',
     actionItem: entry.actionItem || entry.intervention || '',
+    myAnswer: entry.myAnswer || '',
+    correctAnswer: entry.correctAnswer || '',
+    concept: entry.concept || '',
+    patternFlag: entry.patternFlag || '',
+    confidence: Number.isFinite(confidence) ? confidence : null,
     resolved: entry.resolved || false,
   };
 }
@@ -1721,3 +1746,8 @@ export function usePortal() {
   }
   return context;
 }
+
+export const __testables = {
+  normalizeStudent,
+  normalizeMqlEntry,
+};
