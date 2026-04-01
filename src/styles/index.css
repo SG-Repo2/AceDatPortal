@@ -684,21 +684,22 @@ a:hover { color: var(--gold-light); }
 }
 
 /* ── ANIMATION UTILITIES ── */
-.animate-in          { animation: fadeInUp 0.4s ease-out both; }
-.animate-fade        { animation: fadeIn 0.3s ease-out both; }
+/* Route-level content should render immediately without a flash-in transition. */
+.animate-in          { animation: none; opacity: 1; transform: none; }
+.animate-fade        { animation: none; opacity: 1; transform: none; }
 .animate-scale       { animation: scaleIn 0.35s ease-out both; }
 .animate-slide-right { animation: slideInRight 0.4s ease-out both; }
 .animate-pulse-gold  { animation: pulseGold 2s ease-in-out infinite; }
 
-.stagger > * { animation: fadeInUp 0.4s ease-out both; }
-.stagger > *:nth-child(1) { animation-delay: 0.03s; }
-.stagger > *:nth-child(2) { animation-delay: 0.06s; }
-.stagger > *:nth-child(3) { animation-delay: 0.09s; }
-.stagger > *:nth-child(4) { animation-delay: 0.12s; }
-.stagger > *:nth-child(5) { animation-delay: 0.15s; }
-.stagger > *:nth-child(6) { animation-delay: 0.18s; }
-.stagger > *:nth-child(7) { animation-delay: 0.21s; }
-.stagger > *:nth-child(8) { animation-delay: 0.24s; }
+.stagger > * { animation: none; opacity: 1; transform: none; }
+.stagger > *:nth-child(1) { animation-delay: 0s; }
+.stagger > *:nth-child(2) { animation-delay: 0s; }
+.stagger > *:nth-child(3) { animation-delay: 0s; }
+.stagger > *:nth-child(4) { animation-delay: 0s; }
+.stagger > *:nth-child(5) { animation-delay: 0s; }
+.stagger > *:nth-child(6) { animation-delay: 0s; }
+.stagger > *:nth-child(7) { animation-delay: 0s; }
+.stagger > *:nth-child(8) { animation-delay: 0s; }
 
 /* ── ENHANCED BUTTON SYSTEM ── */
 .btn { position: relative; overflow: hidden; transition: all 0.2s ease; }
@@ -1357,8 +1358,8 @@ a:hover { color: var(--gold-light); }
   .toast-container { left: 12px; right: 12px; max-width: none; }
   /* Card interactions — no hover transform on touch */
   .card-interactive:hover { transform: none; }
-  /* Stagger faster on mobile */
-  .stagger > * { animation-duration: 0.25s; }
+  /* Stagger disabled globally */
+  .stagger > * { animation-duration: 0s; }
 }
 
 /* ── Responsive grid utilities ── */
