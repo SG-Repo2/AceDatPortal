@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Download, Plus, X, Check, AlertTriangle } from 'lucide-react';
-import { useNavigate } from 'react-router-dom';
-import { usePortalWithToast } from '../../hooks/usePortalWithToast';
+import { usePortal } from '../../app/providers/PortalProvider';
 import { useToast } from '../../components/Toast';
 import { EmptyState } from '../../components/EmptyState';
 import { sanitize, clampLength, generateLocalId } from '../../utils/validation';
@@ -34,45 +33,95 @@ function renderBoldText(text) {
   );
 }
 
+function parseStoredErrorType(errorType) {
+  if (typeof errorType === 'number') {
+    return errorType >= 1 && errorType <= ERROR_TYPES.length ? errorType : null;
+  }
+
+  if (typeof errorType === 'string' && errorType.startsWith('Type ')) {
+    const num = parseInt(errorType.replace(/^Type\s+/, ''), 10);
+    if (!isNaN(num) && num >= 1 && num <= ERROR_TYPES.length) return num;
+  }
+
+  return errorType || null;
+}
+
+function hydrateMqlEntry(entry) {
+  return {
+    ...entry,
+    errorType: parseStoredErrorType(entry.errorType),
+    questionRef: entry.questionReference || entry.questionRef || '',
+    _localId: entry._localId || entry.id || entry._id || generateLocalId(),
+  };
+}
+
+function createEmptyEntry() {
+  return {
+    _localId: generateLocalId(),
+    section: '',
+    questionRef: '',
+    myAnswer: '',
+    correctAnswer: '',
+    errorType: null,
+    concept: '',
+    explanation: '',
+    correctReasoning: '',
+    actionItem: '',
+    patternFlag: '',
+    confidence: null,
+  };
+}
+
+function formatErrorTypeForSave(errorType) {
+  if (typeof errorType === 'string' && errorType.trim()) {
+    return errorType.trim();
+  }
+
+  if (typeof errorType === 'number' && errorType >= 1 && errorType <= ERROR_TYPES.length) {
+    return `Type ${errorType} - ${ERROR_TYPES[errorType - 1].name}`;
+  }
+
+  return '';
+}
+
+function buildMqlSavePayload(entry, studentId) {
+  return {
+    studentId,
+    section: entry.section,
+    errorType: formatErrorTypeForSave(entry.errorType),
+    questionReference: entry.questionRef,
+    explanation: entry.explanation,
+    correctReasoning: entry.correctReasoning,
+    actionItem: entry.actionItem,
+    myAnswer: entry.myAnswer,
+    correctAnswer: entry.correctAnswer,
+    concept: entry.concept,
+    patternFlag: entry.patternFlag,
+    confidence: entry.confidence,
+  };
+}
+
 export function StudentMQLPage() {
-  const { currentStudent, getStudentMqlEntries, addMqlError } = usePortalWithToast();
+  const { currentStudent, getStudentMqlEntries, addMqlError, updateMqlError } = usePortal();
   const { showToast } = useToast();
-  const navigate = useNavigate();
   const [entries, setEntries] = useState([]);
   const [isSaving, setIsSaving] = useState(false);
   const [saveStatus, setSaveStatus] = useState('idle'); // idle | saving | saved
   const [searchQuery, setSearchQuery] = useState('');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
-  const [initialLoadDone, setInitialLoadDone] = useState(false);
-  const [expandedHow, setExpandedHow] = useState(true);
-  const autoSaveRef = useRef(null);
 
   useEffect(() => {
     const loadEntries = async () => {
       if (!currentStudent?.id) return;
       const existingEntries = await getStudentMqlEntries(currentStudent.id);
       if (existingEntries && existingEntries.length > 0) {
-        setEntries(existingEntries.map(e => {
-          // Parse error type string back to numeric id (e.g. "Type 2 – Mixed it up" → 2)
-          let errorType = e.errorType;
-          if (typeof errorType === 'string' && errorType.startsWith('Type ')) {
-            const num = parseInt(errorType.replace(/^Type\s+/, ''), 10);
-            if (!isNaN(num) && num >= 1 && num <= 5) errorType = num;
-          }
-          return {
-            ...e,
-            errorType,
-            questionRef: e.questionReference || e.questionRef || '',
-            _localId: e.id || e._id || generateLocalId(),
-          };
-        }));
+        setEntries(existingEntries.map(hydrateMqlEntry));
       } else {
-        setEntries([getEmptyEntry()]);
+        setEntries([createEmptyEntry()]);
       }
-      setInitialLoadDone(true);
     };
     loadEntries();
-  }, [currentStudent?.id]);
+  }, [currentStudent?.id, getStudentMqlEntries]);
 
   // Track unsaved changes before leaving page (browser close/refresh)
   useEffect(() => {
@@ -101,21 +150,6 @@ export function StudentMQLPage() {
     return () => document.removeEventListener('click', handleClick, true);
   }, [hasUnsavedChanges]);
 
-  const getEmptyEntry = () => ({
-    _localId: generateLocalId(),
-    section: '',
-    questionRef: '',
-    myAnswer: '',
-    correctAnswer: '',
-    errorType: null,
-    concept: '',
-    explanation: '',
-    correctReasoning: '',
-    actionItem: '',
-    patternFlag: '',
-    confidence: null,
-  });
-
   const handleUpdateEntry = (localId, field, value) => {
     if (typeof value === 'string') {
       value = sanitize(clampLength(value, field === 'explanation' || field === 'correctReasoning' || field === 'actionItem' ? 2000 : 500));
@@ -128,7 +162,7 @@ export function StudentMQLPage() {
   };
 
   const handleAddQuestion = () => {
-    const newEntry = getEmptyEntry();
+    const newEntry = createEmptyEntry();
     setEntries(prev => [...prev, newEntry]);
     // Scroll to new entry after render
     setTimeout(() => {
@@ -159,21 +193,20 @@ export function StudentMQLPage() {
       }
 
       for (const entry of validEntries) {
-        await addMqlError({
-          studentId: currentStudent.id,
-          section: entry.section,
-          errorType: entry.errorType ? `Type ${entry.errorType} – ${ERROR_TYPES[entry.errorType - 1].name}` : '',
-          questionReference: entry.questionRef,
-          explanation: entry.explanation,
-          correctReasoning: entry.correctReasoning,
-          actionItem: entry.actionItem,
-          myAnswer: entry.myAnswer,
-          correctAnswer: entry.correctAnswer,
-          concept: entry.concept,
-          patternFlag: entry.patternFlag,
-          confidence: entry.confidence,
-        });
+        const payload = buildMqlSavePayload(entry, currentStudent.id);
+        if (entry.id) {
+          await updateMqlError(entry.id, payload);
+        } else {
+          await addMqlError(payload);
+        }
       }
+
+      const refreshedEntries = await getStudentMqlEntries(currentStudent.id);
+      setEntries(
+        refreshedEntries && refreshedEntries.length > 0
+          ? refreshedEntries.map(hydrateMqlEntry)
+          : [createEmptyEntry()],
+      );
       showToast('All entries saved!', 'success');
       setHasUnsavedChanges(false);
       setSaveStatus('saved');
@@ -572,3 +605,10 @@ export function StudentMQLPage() {
     </div>
   );
 }
+
+export const __testables = {
+  buildMqlSavePayload,
+  formatErrorTypeForSave,
+  hydrateMqlEntry,
+  parseStoredErrorType,
+};

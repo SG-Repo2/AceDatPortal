@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { __testables } from './PortalProvider';
 
-const { normalizeStudent, normalizeMqlEntry } = __testables;
+const {
+  normalizeStudent,
+  normalizeMqlEntry,
+  getStudentPaymentSummaryDelta,
+  applyStudentPaymentSummary,
+} = __testables;
 
 describe('PortalProvider contract normalizers', () => {
   it('preserves official DAT score fields on normalized students', () => {
@@ -84,5 +89,40 @@ describe('PortalProvider contract normalizers', () => {
 
     expect(entry.errorType).toBe('Brain Fart');
     expect(entry.explanation).toBe('Rushed a familiar setup.');
+  });
+
+  it('computes payment deltas for collected and outstanding totals', () => {
+    expect(getStudentPaymentSummaryDelta({ amount: 800, kind: 'Payment' })).toEqual({
+      amountPaidDelta: 800,
+      remainingBalanceDelta: -800,
+    });
+
+    expect(getStudentPaymentSummaryDelta({ amount: 150, kind: 'Refund' })).toEqual({
+      amountPaidDelta: -150,
+      remainingBalanceDelta: 150,
+    });
+  });
+
+  it('applies payment deltas immutably to student summaries', () => {
+    const student = normalizeStudent({
+      id: 'S01',
+      name: 'Arianna',
+      amountPaid: 1200,
+      remainingBalance: 800,
+    });
+
+    const afterPayment = applyStudentPaymentSummary(student, { amount: 400, kind: 'Payment' });
+    expect(afterPayment).toMatchObject({
+      amountPaid: 1600,
+      remainingBalance: 400,
+      amountDue: 400,
+    });
+
+    const afterDelete = applyStudentPaymentSummary(afterPayment, { amount: 400, kind: 'Payment' }, -1);
+    expect(afterDelete).toMatchObject({
+      amountPaid: 1200,
+      remainingBalance: 800,
+      amountDue: 800,
+    });
   });
 });
