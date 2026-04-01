@@ -16,18 +16,8 @@ function isRateLimited(ip) {
   return entry.count > RATE_LIMIT_MAX;
 }
 
-export async function handler(event) {
-  const AIRTABLE_PAT = process.env.AIRTABLE_PAT;
-  const AIRTABLE_BASE_ID = process.env.AIRTABLE_BASE_ID;
-
-  console.log('[AceDatProxy] ENV check — PAT exists:', !!AIRTABLE_PAT, 'BASE_ID exists:', !!AIRTABLE_BASE_ID);
-  console.log('[AceDatProxy] All env keys:', Object.keys(process.env).filter(k => k.includes('AIRTABLE') || k.includes('VITE')).join(', '));
-
-  if (!AIRTABLE_PAT || !AIRTABLE_BASE_ID) {
-    return { statusCode: 500, body: JSON.stringify({ error: 'Server not configured', debug: { hasPat: !!AIRTABLE_PAT, hasBaseId: !!AIRTABLE_BASE_ID } }) };
-  }
-
-  // Origin-restricted CORS
+// Common headers for all responses (prevent CDN caching of errors)
+function getCorsHeaders(event) {
   const origin = event.headers?.origin || event.headers?.Origin || '';
   const allowedOrigins = [
     'https://acedatportal.netlify.app',
@@ -35,16 +25,31 @@ export async function handler(event) {
     'http://localhost:3000',
   ];
   const corsOrigin = allowedOrigins.includes(origin) ? origin : allowedOrigins[0];
-
-  const corsHeaders = {
+  return {
     'Access-Control-Allow-Origin': corsOrigin,
     'Access-Control-Allow-Headers': 'Content-Type',
     'Access-Control-Allow-Methods': 'GET, POST, PATCH, DELETE, OPTIONS',
     'Vary': 'Origin',
+    'Cache-Control': 'no-store, no-cache, must-revalidate',
   };
+}
+
+export async function handler(event) {
+  const AIRTABLE_PAT = process.env.AIRTABLE_PAT;
+  const AIRTABLE_BASE_ID = process.env.AIRTABLE_BASE_ID;
+  const headers = getCorsHeaders(event);
+
+  if (!AIRTABLE_PAT || !AIRTABLE_BASE_ID) {
+    console.error('[AceDatProxy] Missing env vars — PAT:', !!AIRTABLE_PAT, 'BASE_ID:', !!AIRTABLE_BASE_ID);
+    return {
+      statusCode: 500,
+      headers,
+      body: JSON.stringify({ error: 'Server not configured' }),
+    };
+  }
 
   if (event.httpMethod === 'OPTIONS') {
-    return { statusCode: 204, headers: corsHeaders, body: '' };
+    return { statusCode: 204, headers, body: '' };
   }
 
   // Rate limiting
@@ -52,7 +57,7 @@ export async function handler(event) {
   if (isRateLimited(clientIp)) {
     return {
       statusCode: 429,
-      headers: { ...corsHeaders, 'Retry-After': '10' },
+      headers: { ...headers, 'Retry-After': '10' },
       body: JSON.stringify({ error: 'Too many requests. Please wait and try again.' }),
     };
   }
@@ -82,14 +87,14 @@ export async function handler(event) {
 
     return {
       statusCode: response.status,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...headers, 'Content-Type': 'application/json' },
       body: data || '',
     };
   } catch (error) {
     console.error('[AceDatProxy] Request failed:', error.message);
     return {
       statusCode: 502,
-      headers: corsHeaders,
+      headers,
       body: JSON.stringify({ error: 'Proxy request failed. Please try again.' }),
     };
   }
