@@ -57,15 +57,15 @@ export function resolveAirtableMode({
   location = typeof window !== 'undefined' ? window.location : null,
 } = {}) {
   const dataSource = normalizeEnvValue(portalDataSource).toLowerCase();
+  const demoMode = dataSource === 'demo' || dataSource === 'local';
   const clientConfigured = hasRealClientCredentials(apiKey, baseId);
   const proxyConfigured = hasProxyRuntime(location);
-  const demoMode = dataSource === 'demo' || dataSource === 'local';
 
   return {
     dataSource: dataSource || 'auto',
     clientConfigured,
     proxyConfigured,
-    useProxy: !clientConfigured && Boolean(location),
+    useProxy: !demoMode && !clientConfigured && proxyConfigured,
     airtableEnabled: demoMode ? false : clientConfigured || proxyConfigured,
   };
 }
