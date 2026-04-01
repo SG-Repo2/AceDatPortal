@@ -31,6 +31,7 @@ function studentFromAirtable(r) {
     usedHours: Number(r['Used Hours']) || 0,
     remainingHours: Number(r['Remaining Hours']) || 0,
     status: r['Status'] || 'Active',
+    packageCost: Number(r['Package Cost']) || 0,
     amountPaid: Number(r['Amount Paid']) || 0,
     remainingBalance: Number(r['Balance Due']) || 0,
     nextPaymentDate: r['Next Payment Due'] || '',
@@ -66,6 +67,7 @@ function studentToAirtable(s) {
   if (s.usedHours !== undefined) fields['Used Hours'] = Number(s.usedHours) || 0;
   if (s.remainingHours !== undefined) fields['Remaining Hours'] = Number(s.remainingHours) || 0;
   if (s.status !== undefined) fields['Status'] = s.status;
+  if (s.packageCost !== undefined) fields['Package Cost'] = Number(s.packageCost) || 0;
   if (s.amountPaid !== undefined) fields['Amount Paid'] = Number(s.amountPaid) || 0;
   if (s.remainingBalance !== undefined) fields['Balance Due'] = Number(s.remainingBalance) || 0;
   if (s.nextPaymentDate !== undefined) fields['Next Payment Due'] = s.nextPaymentDate || null;

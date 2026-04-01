@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { BookOpen } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { PageShell } from '../../components/common/PageShell';
 
 const SESSION_STEPS = [
   { time: '5 min', icon: 'ð¬', title: 'Check-In', desc: "Emotional + performance state. What's their energy? Any anxiety spikes? Did they complete the assigned work?" },
@@ -244,11 +246,11 @@ export function CoachSessionFlow() {
   ];
 
   return (
-    <div className="animate-in">
-      <div className="section-header">
-        <div className="section-header-title">Session Tools</div>
-        <div className="section-header-sub">Standardized session structure, performance protocols, feedback builder, and enrollment evaluation.</div>
-      </div>
+    <PageShell
+      icon={BookOpen}
+      title="Session Tools"
+      subtitle="Standardized session structure, performance protocols, feedback builder, and enrollment evaluation."
+    >
 
       {/* Student Selector */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 16 }}>
@@ -379,6 +381,6 @@ export function CoachSessionFlow() {
 
       {/* Enrollment Filter */}
       {activeTab === 'enrollment' && <EnrollmentFilter />}
-    </div>
+    </PageShell>
   );
 }

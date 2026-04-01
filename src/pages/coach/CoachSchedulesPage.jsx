@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
+import { Calendar } from 'lucide-react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { EmptyState } from '../../components/common/EmptyState';
-import { PageIntro } from '../../components/common/PageIntro';
+import { PageShell } from '../../components/common/PageShell';
 import { SectionCard } from '../../components/common/SectionCard';
 import { WeekNavigator } from '../../components/common/WeekNavigator';
 import { getAssessmentStatusLabel, summarizeAssessment } from '../../features/assessments/utils';
@@ -109,17 +110,16 @@ export function CoachSchedulesPage() {
   };
 
   return (
-    <div className="page-stack">
-      <PageIntro
-        actions={
-          <Button onClick={resetDemoPlans} tone="neutral" variant="outline">
-            Reset demo plans
-          </Button>
-        }
-        description="Plans are editable in memory and persisted to local storage, with Airtable as the primary data store."
-        eyebrow="Coach Portal"
-        title="Schedules"
-      />
+    <PageShell
+      icon={Calendar}
+      title="Schedules"
+      subtitle="Plans are editable in memory and persisted to local storage, with Airtable as the primary data store."
+      actions={
+        <Button onClick={resetDemoPlans} tone="neutral" variant="outline">
+          Reset demo plans
+        </Button>
+      }
+    >
 
       <div className="schedule-layout">
         <SectionCard className="schedule-layout__sidebar" title="Student list">
@@ -276,6 +276,6 @@ export function CoachSchedulesPage() {
           </SectionCard>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

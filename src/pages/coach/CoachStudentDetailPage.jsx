@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
+import { User } from 'lucide-react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useToast } from '../../components/Toast';
+import { PageShell } from '../../components/common/PageShell';
 import { PracticeTestTrendChart } from '../../components/charts/PracticeTestTrendChart';
 import { DAT_SECTIONS, MQL_ERROR_TYPES, WEEKDAY_META } from '../../data/manualWorkflow';
 import { formatCurrency } from '../../utils/formatters';
@@ -75,53 +77,34 @@ export function CoachStudentDetailPage() {
   }
 
   return (
-    <div className="animate-in">
-      <div style={{
-        background: 'var(--gold-bg)',
-        border: '1px solid var(--gold-border)',
-        borderRadius: 'var(--r-xl)',
-        padding: '30px 34px',
-        marginBottom: 24,
-      }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 18, alignItems: 'flex-start', flexWrap: 'wrap' }}>
-          <div>
-            <div style={{ fontSize: 10, fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase', color: 'var(--gold-dim)', marginBottom: 12 }}>
-              Student Detail
-            </div>
-            <div style={{ fontFamily: 'var(--font-display)', fontSize: 30, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 8 }}>
-              {student.name}
-            </div>
-            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-              <span className="tag tag-muted">{student.id}</span>
-              <span className="tag tag-gold">{student.program || 'DAT Coaching'}</span>
-              <span className={`tag ${student.status === 'Active' ? 'tag-success' : 'tag-muted'}`}>{student.status}</span>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <Link className="btn btn-subtle" to={`/coach/planning-hub?student=${student.id}`}>
-              Open Planning Hub
-            </Link>
-            <Link className="btn btn-gold" to="/coach/payments">
-              Open Payments
-            </Link>
-            <button className="btn btn-subtle" onClick={handleResetPassword} disabled={resetting}>
-              <KeyRound size={14} />
-              {resetting ? 'Resetting...' : 'Reset Password'}
+    <PageShell
+      icon={User}
+      title={student.name}
+      subtitle={`${student.program || 'DAT Coaching'} • ${student.status}`}
+      actions={
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <Link className="btn btn-subtle" to={`/coach/planning-hub?student=${student.id}`}>
+            Open Planning Hub
+          </Link>
+          <Link className="btn btn-gold" to="/coach/payments">
+            Open Payments
+          </Link>
+          <button className="btn btn-subtle" onClick={handleResetPassword} disabled={resetting}>
+            <KeyRound size={14} />
+            {resetting ? 'Resetting...' : 'Reset Password'}
+          </button>
+          {!editing ? (
+            <button className="btn btn-subtle" onClick={() => { setEditing(true); setEditData({ name: student.name, email: student.email, phone: student.phone, testDate: student.testDate, program: student.program, phase: student.phase, status: student.status, coachNote: student.coachNote || '' }); }}>
+              <Pencil size={14} /> Edit Info
             </button>
-            {!editing ? (
-              <button className="btn btn-subtle" onClick={() => { setEditing(true); setEditData({ name: student.name, email: student.email, phone: student.phone, testDate: student.testDate, program: student.program, phase: student.phase, status: student.status, coachNote: student.coachNote || '' }); }}>
-                <Pencil size={14} /> Edit Info
-              </button>
-            ) : (
-              <button className="btn btn-gold" onClick={handleSaveEdit}>
-                <Check size={14} /> Save Changes
-              </button>
-            )}
-          </div>
+          ) : (
+            <button className="btn btn-gold" onClick={handleSaveEdit}>
+              <Check size={14} /> Save Changes
+            </button>
+          )}
         </div>
-      </div>
+      }
+    >
 
       {editing && (
         <div className="panel" style={{ marginBottom: 18 }}>
@@ -378,6 +361,6 @@ export function CoachStudentDetailPage() {
           </div>
         )}
       </div>
-    </div>
+    </PageShell>
   );
 }

@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Trash2 } from 'lucide-react';
+import { Plus, Trash2, Layout } from 'lucide-react';
+import { PageShell } from '../../components/common/PageShell';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { DAT_SECTIONS, WEEKDAY_META } from '../../data/manualWorkflow';
 import { calculateStudyAllocation } from '../../features/schedules/utils';
@@ -130,15 +131,12 @@ export function CoachPlanningHub() {
   }
 
   return (
-    <div className="animate-in">
-      <div className="section-header" style={{ marginBottom: 24 }}>
-        <div>
-          <div className="section-header-title">Planning Hub</div>
-          <div className="section-header-sub">
-            Build each student plan manually by day. No automated generation, no hourly scheduler, just editable weekly tasks.
-          </div>
-        </div>
-        {statusMessage && (
+    <PageShell
+      icon={Layout}
+      title="Planning Hub"
+      subtitle="Build each student plan manually by day. No automated generation, no hourly scheduler, just editable weekly tasks."
+      actions={
+        statusMessage && (
           <div style={{
             padding: '8px 12px',
             borderRadius: 999,
@@ -151,8 +149,9 @@ export function CoachPlanningHub() {
           >
             {statusMessage}
           </div>
-        )}
-      </div>
+        )
+      }
+    >
 
       <div className="panel" style={{ marginBottom: 18 }}>
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12, alignItems: 'end' }}>
@@ -376,7 +375,7 @@ export function CoachPlanningHub() {
           </div>
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }
 

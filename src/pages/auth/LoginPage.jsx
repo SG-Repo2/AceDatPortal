@@ -20,7 +20,6 @@ export function LoginPage() {
     e.preventDefault();
     setError('');
 
-    // Check for lockout
     if (lockoutUntil && Date.now() < lockoutUntil) {
       const remaining = Math.ceil((lockoutUntil - Date.now()) / 1000);
       setError(`Too many failed attempts. Try again in ${remaining} seconds.`);
@@ -37,39 +36,33 @@ export function LoginPage() {
     }
     setLoading(true);
     const cleanEmail = sanitize(email.trim());
-    try {
-      const result = await loginWithCredentials(cleanEmail, password);
-      if (result.success) {
+    const result = await loginWithCredentials(cleanEmail, password);
+    if (result.success) {
+      setFailedAttempts(0);
+      setLockoutUntil(null);
+      navigate(result.profile.homePath || '/');
+    } else {
+      const newAttempts = failedAttempts + 1;
+      setFailedAttempts(newAttempts);
+      if (newAttempts >= 10) {
+        setLockoutUntil(Date.now() + 15000); // 15 second lockout
         setFailedAttempts(0);
-        setLockoutUntil(null);
-        navigate(result.profile.homePath || '/');
+        setError('Too many failed attempts. Please wait 15 seconds.');
       } else {
-        const newAttempts = failedAttempts + 1;
-        setFailedAttempts(newAttempts);
-        if (newAttempts >= 10) {
-          setLockoutUntil(Date.now() + 15000); // 15 second lockout
-          setFailedAttempts(0);
-          setError('Too many failed attempts. Please wait 15 seconds.');
-        } else {
-          setError(result.error);
-        }
+        setError(result.error);
       }
-    } catch (err) {
-      console.error('[AceTheDAT] Login failed:', err);
-      setError('Unable to sign in right now. Check your local Airtable setup or switch to demo mode.');
-    } finally {
-      setLoading(false);
     }
+    setLoading(false);
   };
 
   return (
     <div className="login-page">
       <div className="login-container animate-in">
-        <div style={{ textAlign: 'center', marginBottom: 32 }}>
-          <div style={{ fontFamily: 'var(--font-display)', fontSize: 26, fontWeight: 700, color: 'var(--ivory)', marginBottom: 4, letterSpacing: '-0.3px' }}>
-            Ace The <em style={{ color: 'var(--gold)', fontStyle: 'italic' }}>DAT</em>
+        <div className="login-branding">
+          <div className="login-branding__title">
+            Ace The <em className="login-branding__accent">DAT</em>
           </div>
-          <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '2px', textTransform: 'uppercase', color: 'var(--text-lo)' }}>
+          <div className="login-branding__subtitle">
             Coaching Portal
           </div>
         </div>
@@ -77,10 +70,8 @@ export function LoginPage() {
         <div className="login-card">
           <form onSubmit={handleSubmit} aria-label="Login form">
             {/* Email */}
-            <div style={{ marginBottom: 16 }}>
-              <label style={{ display: 'block', fontSize: 10, fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase', color: 'var(--text-lo)', marginBottom: 6 }}>
-                Email
-              </label>
+            <div className="form-group">
+              <label className="form-label">Email</label>
               <input
                 type="email"
                 className="form-input"
@@ -89,35 +80,28 @@ export function LoginPage() {
                 onChange={(e) => { setEmail(e.target.value); setError(''); }}
                 autoComplete="email"
                 autoFocus
-                style={{ width: '100%', boxSizing: 'border-box' }}
                 aria-describedby={error ? 'login-error' : undefined}
               />
             </div>
 
             {/* Password */}
-            <div style={{ marginBottom: 20 }}>
-              <label style={{ display: 'block', fontSize: 10, fontWeight: 700, letterSpacing: '1.5px', textTransform: 'uppercase', color: 'var(--text-lo)', marginBottom: 6 }}>
-                Password
-              </label>
-              <div style={{ position: 'relative' }}>
+            <div className="form-group" style={{ marginBottom: 20 }}>
+              <label className="form-label">Password</label>
+              <div className="login-pw-wrap">
                 <input
                   type={showPw ? 'text' : 'password'}
                   className="form-input"
-                  placeholder="Enter your password"
+                  placeholder={'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'}
                   value={password}
                   onChange={(e) => { setPassword(e.target.value); setError(''); }}
                   autoComplete="current-password"
-                  style={{ width: '100%', boxSizing: 'border-box', paddingRight: 40 }}
+                  style={{ paddingRight: 40 }}
                   aria-describedby={error ? 'login-error' : undefined}
                 />
                 <button
                   type="button"
                   onClick={() => setShowPw(!showPw)}
-                  style={{
-                    position: 'absolute', right: 10, top: '50%', transform: 'translateY(-50%)',
-                    background: 'none', border: 'none', cursor: 'pointer', padding: 4,
-                    color: 'var(--text-muted)', display: 'flex'
-                  }}
+                  className="login-pw-toggle"
                 >
                   {showPw ? <EyeOff size={15} /> : <Eye size={15} />}
                 </button>
@@ -126,11 +110,7 @@ export function LoginPage() {
 
             {/* Error */}
             {error && (
-              <div style={{
-                padding: '10px 14px', borderRadius: 8, marginBottom: 16,
-                background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.25)',
-                fontSize: 12.5, color: '#ef4444', fontWeight: 500
-              }} id="login-error" aria-live="polite">
+              <div className="login-error" id="login-error" aria-live="polite">
                 {error}
               </div>
             )}
@@ -138,9 +118,8 @@ export function LoginPage() {
             {/* Submit */}
             <button
               type="submit"
-              className="btn btn-gold"
+              className="btn btn-gold login-submit"
               disabled={loading}
-              style={{ width: '100%', justifyContent: 'center', padding: '12px 0', fontSize: 13.5, fontWeight: 600, gap: 8 }}
             >
               {loading ? (
                 <span style={{ opacity: 0.7 }}>Signing in...</span>
@@ -153,26 +132,17 @@ export function LoginPage() {
             </button>
 
             {!showForgot ? (
-              <div style={{ textAlign: 'center', marginTop: 16 }}>
-                <button type="button" onClick={() => setShowForgot(true)} style={{
-                  background: 'none', border: 'none', color: 'var(--gold)', cursor: 'pointer',
-                  fontSize: 12.5, fontWeight: 500, textDecoration: 'underline',
-                }}>
+              <div className="login-forgot">
+                <button type="button" onClick={() => setShowForgot(true)} className="login-forgot__link">
                   Forgot your password?
                 </button>
               </div>
             ) : (
-              <div style={{
-                marginTop: 16, padding: '16px', borderRadius: 'var(--r-sm)',
-                background: 'var(--gold-bg)', border: '1px solid var(--gold-border)',
-                fontSize: 12.5, color: 'var(--text-mid)', lineHeight: 1.7,
-              }}>
+              <div className="login-forgot-panel">
                 <strong style={{ color: 'var(--gold)' }}>Password Reset</strong><br />
                 Contact your coach to reset your password. They can update it directly in your student profile.
-                <div style={{ marginTop: 8 }}>
-                  <button type="button" onClick={() => setShowForgot(false)} style={{
-                    background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: 11,
-                  }}>
+                <div className="mt-sm">
+                  <button type="button" onClick={() => setShowForgot(false)} className="login-forgot__back">
                     Back to login
                   </button>
                 </div>
@@ -181,7 +151,7 @@ export function LoginPage() {
           </form>
         </div>
 
-        <div style={{ textAlign: 'center', marginTop: 24, fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.7 }}>
+        <div className="login-footer">
           Don't have an account? Contact your coach.
         </div>
       </div>

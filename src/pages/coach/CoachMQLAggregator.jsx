@@ -1,6 +1,7 @@
 import React, { useState, useMemo } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
 import { BarChart3, Users, AlertTriangle, TrendingUp, Filter, ChevronDown, ChevronUp } from 'lucide-react';
+import { usePortal } from '../../app/providers/PortalProvider';
+import { PageShell } from '../../components/common/PageShell';
 
 const ERROR_TYPES = [
   { id: 1, label: 'Type 1', name: 'Never learned it', color: '#e74c3c', action: 'Content review — assign reading, flashcards, or video resources' },
@@ -105,13 +106,12 @@ export function CoachMQLAggregator() {
   const maxErrorCount = Math.max(...Object.values(stats.errorDist), 1);
 
   return (
-    <div className="animate-in" style={styles.container}>
-      <div style={styles.header}>
-        <div>
-          <h1 style={styles.title}>MQL Aggregator</h1>
-          <p style={styles.subtitle}>Cross-student error analysis for tutoring & scheduling decisions</p>
-        </div>
-      </div>
+    <PageShell
+      icon={BarChart3}
+      title="MQL Aggregator"
+      subtitle="Cross-student error analysis for tutoring & scheduling decisions"
+    >
+      <div style={styles.container}>
 
       {/* ─── Coach Guidance Panel ─── */}
       <div style={styles.guidancePanel}>
@@ -337,6 +337,7 @@ export function CoachMQLAggregator() {
         )}
       </div>
     </div>
+    </PageShell>
   );
 }
 
@@ -345,24 +346,7 @@ export function CoachMQLAggregator() {
    ══════════════════════════════════ */
 const styles = {
   container: {
-    padding: '1.5rem 2rem',
-    maxWidth: 1100,
-    margin: '0 auto',
     fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif',
-  },
-  header: {
-    marginBottom: '1.5rem',
-  },
-  title: {
-    fontSize: '1.5rem',
-    fontWeight: 700,
-    color: 'var(--text-hi)',
-    margin: 0,
-  },
-  subtitle: {
-    fontSize: '0.85rem',
-    color: 'var(--text-lo)',
-    margin: '0.25rem 0 0',
   },
 
   // Guidance

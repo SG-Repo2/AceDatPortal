@@ -1,9 +1,10 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, Edit2, Download } from 'lucide-react';
+import { Plus, Trash2, Edit2, Download, GraduationCap } from 'lucide-react';
 import { EmptyState } from '../../components/EmptyState';
 import { useToast } from '../../components/Toast';
+import { PageShell } from '../../components/common/PageShell';
 
 export function FarwaSchoolListPage() {
   const { students, schoolLists, farwaStudentIds, saveSchoolListEntry, updateSchoolListEntry, deleteSchoolListEntry } = usePortalWithToast();
@@ -132,23 +133,17 @@ export function FarwaSchoolListPage() {
   };
 
   return (
-    <div className="animate-in">
-      <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
-        <div>
-          <h1 className="section-header-title">School List</h1>
-          <p className="section-header-sub">Manage target dental schools</p>
-        </div>
-        <button
-          className="btn btn-gold"
-          onClick={handleImportFromBuilder}
-          disabled={importing || !selectedStudentId}
-          style={{ fontSize: '0.8125rem', display: 'flex', alignItems: 'center', gap: 6 }}
-        >
-          <Download size={14} />
-          {importing ? 'Importing...' : 'Import from Builder'}
-        </button>
-      </div>
-
+    <PageShell
+      icon={GraduationCap}
+      title="School List"
+      subtitle="Manage target dental schools"
+      headerAction={{
+        label: importing ? 'Importing...' : 'Import from Builder',
+        onClick: handleImportFromBuilder,
+        icon: Download,
+        disabled: importing || !selectedStudentId
+      }}
+    >
       <div style={{ marginBottom: '2rem' }}>
         <label className="form-label">Select Student</label>
         <select
@@ -332,6 +327,6 @@ export function FarwaSchoolListPage() {
           )}
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

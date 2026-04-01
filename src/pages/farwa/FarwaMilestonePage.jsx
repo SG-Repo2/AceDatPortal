@@ -1,8 +1,9 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, CheckCircle2, Circle, Trash2, Edit2 } from 'lucide-react';
+import { Plus, CheckCircle2, Circle, Trash2, Edit2, Target } from 'lucide-react';
 import { EmptyState } from '../../components/EmptyState';
+import { PageShell } from '../../components/common/PageShell';
 
 export function FarwaMilestonePage() {
   const { students, milestones, farwaStudentIds, saveMilestone, updateMilestone, deleteMilestone } = usePortalWithToast();
@@ -129,12 +130,7 @@ export function FarwaMilestonePage() {
   }, [studentMilestones]);
 
   return (
-    <div className="animate-in">
-      <div className="section-header">
-        <h1 className="section-header-title">Application Timeline</h1>
-        <p className="section-header-sub">Track key milestones in the application cycle</p>
-      </div>
-
+    <PageShell icon={Target} title="Application Timeline" subtitle="Track key milestones in the application cycle">
       <div style={{ marginBottom: '2rem' }}>
         <label className="form-label">Select Student</label>
         <select
@@ -370,6 +366,6 @@ export function FarwaMilestonePage() {
           </div>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

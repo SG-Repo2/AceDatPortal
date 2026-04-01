@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { Link } from 'react-router-dom';
 import { Calendar, FileText, Target, Clock } from 'lucide-react';
+import { PageShell } from '../../components/common/PageShell';
 
 export function FarwaDashboardPage() {
   const { students, applications, personalStatements, meetingNotes, farwaStudentIds } = usePortal();
@@ -47,11 +48,12 @@ export function FarwaDashboardPage() {
   }, [applications, personalStatements, meetingNotes, farwaStudentIds]);
 
   return (
-    <div className="animate-in">
-      <div className="section-header">
-        <h1 className="section-header-title">Farwa's Dashboard</h1>
-        <p className="section-header-sub">Post-DAT Application Coaching</p>
-      </div>
+    <PageShell
+      variant="dashboard"
+      eyebrow="Application Coaching"
+      title="Farwa's Dashboard"
+      subtitle="Post-DAT Application Coaching"
+    >
 
       {/* Stats Grid */}
       <div className="stat-grid stat-grid-4">
@@ -194,6 +196,6 @@ export function FarwaDashboardPage() {
           })}
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

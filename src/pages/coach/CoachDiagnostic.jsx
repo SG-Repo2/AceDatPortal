@@ -1,5 +1,7 @@
 import { useState } from 'react';
+import { Activity } from 'lucide-react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
+import { PageShell } from '../../components/common/PageShell';
 import { ERROR_CATEGORIES, SECTIONS } from '../../data/seedData';
 
 const GLOBAL_INSIGHTS = [
@@ -72,11 +74,11 @@ export function CoachDiagnostic() {
   const totalSessions = 0;
 
   return (
-    <div className="animate-in">
-      <div className="section-header">
-        <div className="section-header-title">Diagnostic Engine</div>
-        <div className="section-header-sub">Classify every miss. Know exactly why scores stall. Build your pattern database.</div>
-      </div>
+    <PageShell
+      icon={Activity}
+      title="Diagnostic Engine"
+      subtitle="Classify every miss. Know exactly why scores stall. Build your pattern database."
+    >
 
       {/* Student Selector */}
       <div style={{ display: 'flex', gap: 8, marginBottom: 20 }}>
@@ -306,6 +308,6 @@ export function CoachDiagnostic() {
           })}
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

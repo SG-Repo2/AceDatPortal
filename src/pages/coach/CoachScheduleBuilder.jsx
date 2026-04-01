@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { CalendarClock } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { PageShell } from '../../components/common/PageShell';
 
 export function CoachScheduleBuilder() {
   const { students } = usePortal() || {};
@@ -9,13 +11,11 @@ export function CoachScheduleBuilder() {
   const selectedStudentRecord = students?.find((student) => student.id === selectedStudent) || null;
 
   return (
-    <div style={{ padding: '2rem' }}>
-      <h1 style={{ fontSize: '1.5rem', fontWeight: '600', marginBottom: '1rem', color: 'var(--text-primary, #f1f5f9)' }}>
-        Schedule Builder
-      </h1>
-      <p style={{ color: 'var(--text-secondary, #94a3b8)', marginBottom: '2rem' }}>
-        Schedule Builder is now a legacy entry point. Manual day-by-day planning now happens in Planning Hub.
-      </p>
+    <PageShell
+      icon={CalendarClock}
+      title="Schedule Builder"
+      subtitle="Schedule Builder is now a legacy entry point. Manual day-by-day planning now happens in Planning Hub."
+    >
       {students && students.length > 0 && (
         <div style={{ display: 'grid', gap: '1rem', maxWidth: 520 }}>
           <select
@@ -48,7 +48,7 @@ export function CoachScheduleBuilder() {
           </div>
         </div>
       )}
-    </div>
+    </PageShell>
   );
 }
 

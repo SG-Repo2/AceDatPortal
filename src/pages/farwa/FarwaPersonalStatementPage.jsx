@@ -1,8 +1,9 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, ChevronDown, ChevronUp, MessageSquare, Trash2 } from 'lucide-react';
+import { Plus, ChevronDown, ChevronUp, MessageSquare, Trash2, FileText } from 'lucide-react';
 import { EmptyState } from '../../components/EmptyState';
+import { PageShell } from '../../components/common/PageShell';
 
 export function FarwaPersonalStatementPage() {
   const { students, personalStatements, farwaStudentIds, savePersonalStatement, updatePersonalStatement, deletePersonalStatement } = usePortalWithToast();
@@ -80,12 +81,7 @@ export function FarwaPersonalStatementPage() {
   };
 
   return (
-    <div className="animate-in">
-      <div className="section-header">
-        <h1 className="section-header-title">Personal Statements</h1>
-        <p className="section-header-sub">Track statement versions and feedback</p>
-      </div>
-
+    <PageShell icon={FileText} title="Personal Statements" subtitle="Track statement versions and feedback">
       <div style={{ marginBottom: '2rem' }}>
         <label className="form-label">Select Student</label>
         <select
@@ -290,6 +286,6 @@ export function FarwaPersonalStatementPage() {
           ))
         )}
       </div>
-    </div>
+    </PageShell>
   );
 }
