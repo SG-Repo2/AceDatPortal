@@ -16,6 +16,7 @@ import {
 import { SECTION_KEY_TO_CODE } from '../../features/schedules/utils';
 import { compareByDateDesc, getStartOfWeek, toISODate } from '../../utils/date';
 import { sessions as sessionSeeds } from '../../data/sessions';
+import { seedLocalPortalStorage } from '../../lib/localSeedStorage';
 
 // ── Airtable imports ────────────────────────────────────────────────
 import { isAirtableConfigured } from '../../lib/airtable/config';
@@ -658,6 +659,8 @@ export function PortalProvider({ children }) {
     }
 
     // ── LOCALSTORAGE PATH (fallback) ─────────────────────────────
+    seedLocalPortalStorage();
+
     const users = normalizeUsers(readLS(LS_USERS));
     writeLS(LS_USERS, users);
 

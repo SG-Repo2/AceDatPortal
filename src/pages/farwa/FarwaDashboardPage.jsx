@@ -54,34 +54,46 @@ export function FarwaDashboardPage() {
       </div>
 
       {/* Stats Grid */}
-      <div className="stat-grid stat-grid-3">
-        <div className="stat-card">
+      <div className="stat-grid stat-grid-4">
+        <Link to="/coach/farwa/applications" className="stat-card" style={{ textDecoration: 'none' }}>
           <div className="stat-card-label">Total Applications</div>
           <div className="stat-card-value" style={{ color: 'var(--gold)' }}>
             {stats.totalApplications}
           </div>
-        </div>
+          {stats.totalApplications === 0 && (
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-lo)', marginTop: 4 }}>Add applications to get started</div>
+          )}
+        </Link>
 
-        <div className="stat-card">
+        <Link to="/coach/farwa/personal-statements" className="stat-card" style={{ textDecoration: 'none' }}>
           <div className="stat-card-label">Statements In Progress</div>
           <div className="stat-card-value" style={{ color: 'var(--gold)' }}>
             {stats.statementsInProgress}
           </div>
-        </div>
+          {stats.statementsInProgress === 0 && (
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-lo)', marginTop: 4 }}>No drafts in progress</div>
+          )}
+        </Link>
 
         <div className="stat-card">
           <div className="stat-card-label">Upcoming Deadlines (2 weeks)</div>
           <div className="stat-card-value" style={{ color: 'var(--gold)' }}>
             {stats.upcomingDeadlines}
           </div>
+          {stats.upcomingDeadlines === 0 && (
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-lo)', marginTop: 4 }}>No upcoming deadlines</div>
+          )}
         </div>
 
-        <div className="stat-card">
+        <Link to="/coach/farwa/meeting-notes" className="stat-card" style={{ textDecoration: 'none' }}>
           <div className="stat-card-label">Meetings This Week</div>
           <div className="stat-card-value" style={{ color: 'var(--gold)' }}>
             {stats.meetingsThisWeek}
           </div>
-        </div>
+          {stats.meetingsThisWeek === 0 && (
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-lo)', marginTop: 4 }}>Log a meeting to track progress</div>
+          )}
+        </Link>
       </div>
 
       {/* Quick Links */}
@@ -89,7 +101,7 @@ export function FarwaDashboardPage() {
         <h2 className="section-header-title" style={{ fontSize: '1.2rem', marginBottom: '1rem' }}>
           Quick Links
         </h2>
-        <div className="resp-grid-2col">
+        <div className="dashboard-grid">
           <Link to="/coach/farwa/students" className="btn btn-gold">
             Manage Students
           </Link>
@@ -116,7 +128,7 @@ export function FarwaDashboardPage() {
         <h2 className="section-header-title" style={{ fontSize: '1.2rem', marginBottom: '1.5rem' }}>
           Students Overview
         </h2>
-        <div className="resp-grid-2col">
+        <div className="dashboard-grid">
           {farwaStudents.map(student => {
             const studentApps = applications.filter(a => a.studentId === student.id);
             const studentStatements = personalStatements.filter(ps => ps.studentId === student.id);
@@ -139,20 +151,20 @@ export function FarwaDashboardPage() {
                 </div>
 
                 <div style={{ marginBottom: '0.75rem', fontSize: '0.9rem' }}>
-                  <div style={{ color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
+                  <div style={{ color: 'var(--text-lo)', marginBottom: '0.25rem' }}>
                     Applications: <span style={{ color: 'var(--text-hi)' }}>{studentApps.length}</span>
                   </div>
                 </div>
 
                 <div style={{ marginBottom: '0.75rem', fontSize: '0.9rem' }}>
-                  <div style={{ color: 'var(--text-muted)', marginBottom: '0.25rem' }}>
+                  <div style={{ color: 'var(--text-lo)', marginBottom: '0.25rem' }}>
                     Statement Status: <span className="tag" style={{ marginLeft: '0.5rem' }}>{statementStatus}</span>
                   </div>
                 </div>
 
                 {nextDeadline && (
                   <div style={{ marginBottom: '0.75rem', fontSize: '0.9rem' }}>
-                    <div style={{ color: 'var(--text-muted)' }}>
+                    <div style={{ color: 'var(--text-lo)' }}>
                       Next Deadline: <span style={{ color: 'var(--text-hi)' }}>
                         {new Date(nextDeadline.deadline).toLocaleDateString()}
                       </span>
@@ -162,7 +174,7 @@ export function FarwaDashboardPage() {
 
                 {nextMeeting && (
                   <div style={{ fontSize: '0.9rem' }}>
-                    <div style={{ color: 'var(--text-muted)' }}>
+                    <div style={{ color: 'var(--text-lo)' }}>
                       Last Meeting: <span style={{ color: 'var(--text-hi)' }}>
                         {new Date(nextMeeting.date).toLocaleDateString()}
                       </span>

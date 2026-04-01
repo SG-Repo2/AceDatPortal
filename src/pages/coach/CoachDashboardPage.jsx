@@ -150,7 +150,7 @@ export function CoachDashboardPage() {
         ))}
       </div>
 
-      <div className="resp-grid-2col">
+      <div className="dashboard-grid">
         <div className="panel">
           <div className="panel-header">
             <span className="panel-title">Student Roster</span>

@@ -97,18 +97,39 @@ export function PortalLayout() {
           {/* Show back link when a non-app-coach is browsing Farwa's section */}
           {!isAppCoachAccount && isOnFarwaPages && (
             <div
-              className="nav-item"
               onClick={() => handleNavClick('/coach/dashboard')}
               role="button"
               tabIndex={0}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleNavClick('/coach/dashboard'); } }}
-              style={{ color: 'var(--gold)', fontWeight: 700, fontSize: 12, marginBottom: 8 }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 18px 10px',
+                marginBottom: 4,
+                borderBottom: '1px solid var(--border)',
+                color: 'var(--gold)',
+                fontWeight: 600,
+                fontSize: 12,
+                cursor: 'pointer',
+                transition: 'background 0.15s',
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.background = 'var(--gold-bg)'}
+              onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
             >
               <span style={{ fontSize: 14 }}>←</span>
               <span>Back to Coach Tools</span>
             </div>
           )}
-          {nav.map(item => {
+          {nav.map((item, index) => {
+            if (item.section) {
+              return (
+                <div key={`section-${item.section}`} className="portal-sidebar-label">
+                  {item.section}
+                </div>
+              );
+            }
+
             const Icon = item.icon;
             const active = !item.external && (location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
 

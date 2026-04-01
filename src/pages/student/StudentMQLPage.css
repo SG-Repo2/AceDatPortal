@@ -6,10 +6,12 @@
 .mql-container {
   min-height: 100vh;
   color: rgba(244, 237, 224, 0.82);
-  padding: 2rem 2.5rem;
+  padding: 0;
   font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
-  max-width: 960px;
-  margin: 0 auto;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  min-width: 0;
 }
 
 /* ─── Header ─── */
@@ -17,6 +19,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
   margin-bottom: 2rem;
 }
 
@@ -77,6 +81,7 @@
   display: flex;
   align-items: flex-start;
   gap: 0.75rem;
+  min-width: 0;
 }
 
 .mql-howto-icon {
@@ -91,6 +96,9 @@
   color: rgba(244, 237, 224, 0.6);
   line-height: 1.55;
   margin: 0;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .mql-howto-text strong {
@@ -110,7 +118,7 @@
 
 .mql-quick-ref {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 0.75rem;
   margin-bottom: 2.5rem;
 }
@@ -153,6 +161,7 @@
   display: flex;
   gap: 1rem;
   align-items: center;
+  flex-wrap: wrap;
   margin-bottom: 1.5rem;
 }
 
@@ -555,12 +564,12 @@
 
 .mql-summary-grid {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
   gap: 0.75rem;
 }
 
 .mql-summary-grid-5 {
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
 }
 
 .mql-summary-box {
@@ -629,7 +638,7 @@
    ══════════════════════════════════ */
 @media (max-width: 768px) {
   .mql-container {
-    padding: 0.75rem;
+    padding: 0;
   }
 
   .mql-header {
@@ -811,7 +820,7 @@
 
 @media (max-width: 480px) {
   .mql-container {
-    padding: 0.5rem;
+    padding: 0;
   }
 
   .mql-quick-ref {

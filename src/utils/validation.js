@@ -1,7 +1,7 @@
 // Simple sanitizer - strips HTML tags to prevent XSS
 export function sanitize(str) {
   if (typeof str !== 'string') return '';
-  return str.replace(/<[^>]*>/g, '');
+  return str.replace(/<[^>]*>/g, '').trim();
 }
 
 // Email validation

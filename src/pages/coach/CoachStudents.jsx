@@ -186,19 +186,19 @@ function AddStudentModal({ onClose, onSubmit, existingStudents = [] }) {
         <div style={{ display: 'grid', gap: 14 }}>
           <div>
             <label className="form-label">Name</label>
-            <input className="form-input" value={form.name} onChange={(event) => update('name', event.target.value)} />
+            <input className="form-input" autoComplete="off" value={form.name} onChange={(event) => update('name', event.target.value)} />
             {fieldErrors.name && <div style={{ fontSize: 12, color: '#ef4444', marginTop: 4 }}>{fieldErrors.name}</div>}
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label className="form-label">Email</label>
-              <input className="form-input" type="email" value={form.email} onChange={(event) => update('email', event.target.value)} />
+              <input className="form-input" type="email" autoComplete="off" value={form.email} onChange={(event) => update('email', event.target.value)} />
               {fieldErrors.email && <div style={{ fontSize: 12, color: '#ef4444', marginTop: 4 }}>{fieldErrors.email}</div>}
             </div>
             <div>
               <label className="form-label">Phone</label>
-              <input className="form-input" value={form.phone} onChange={(event) => update('phone', event.target.value)} />
+              <input className="form-input" autoComplete="off" value={form.phone} onChange={(event) => update('phone', event.target.value)} />
               {fieldErrors.phone && <div style={{ fontSize: 12, color: '#ef4444', marginTop: 4 }}>{fieldErrors.phone}</div>}
             </div>
           </div>

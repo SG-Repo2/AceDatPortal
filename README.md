@@ -74,6 +74,8 @@ Default app URL:
 http://localhost:5173
 ```
 
+For local-only login simulation, leave Airtable vars blank in [`.env.example`](/Users/seangroebe/Development/AceDatPortal/.env.example), keep `VITE_PORTAL_DATA_SOURCE=demo`, and sign in with `thomas@acethedat.com` / `Coach2024!`.
+
 ## Build
 
 ```bash

@@ -123,7 +123,7 @@ export async function createRecords(tableName, fieldsOrArray) {
 
     const data = await request(apiUrl(tableName), {
       method: 'POST',
-      body: JSON.stringify({ records: batch }),
+      body: JSON.stringify({ records: batch, typecast: true }),
     });
 
     if (data?.records) {
@@ -151,7 +151,7 @@ export async function updateRecords(tableName, fieldsOrArray) {
 
     const data = await request(apiUrl(tableName), {
       method: 'PATCH',
-      body: JSON.stringify({ records: batch }),
+      body: JSON.stringify({ records: batch, typecast: true }),
     });
 
     if (data?.records) {

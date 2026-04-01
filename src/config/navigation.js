@@ -39,12 +39,15 @@ export const farwaStudentNavigation = [
 
 export const coachNavigation = [
   { label: 'Dashboard', to: '/coach/dashboard', icon: LayoutDashboard },
+  { section: 'Students' },
   { label: 'Students', to: '/coach/students', icon: Users },
   { label: 'Add Student', to: '/coach/onboard-student', icon: UserPlus },
+  { section: 'DAT Prep' },
   { label: 'Planning Hub', to: '/coach/planning-hub', icon: CalendarDays },
   { label: 'MQL Aggregator', to: '/coach/mql-aggregator', icon: BarChart3 },
   { label: 'DAT Results', to: '/coach/dat-results', icon: Award },
   { label: 'Payments', to: '/coach/payments', icon: CreditCard },
+  { section: 'Post-DAT' },
   { label: 'App Coaching', to: '/coach/farwa/dashboard', icon: ClipboardList },
   { label: 'School List Builder', to: '/school-list.html', icon: School, external: true },
 ];

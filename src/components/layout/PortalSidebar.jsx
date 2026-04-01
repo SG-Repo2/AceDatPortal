@@ -12,7 +12,14 @@ export function PortalSidebar({ navigation, open, onClose, profile }) {
         </div>
 
         <nav className="portal-sidebar__nav">
-          {navigation.map((item) => {
+          {navigation.map((item, index) => {
+            if (item.section) {
+              return (
+                <div key={`section-${item.section}`} className="portal-sidebar-label">
+                  {item.section}
+                </div>
+              );
+            }
             const Icon = item.icon;
             return (
               <NavLink

@@ -37,21 +37,27 @@ export function LoginPage() {
     }
     setLoading(true);
     const cleanEmail = sanitize(email.trim());
-    const result = await loginWithCredentials(cleanEmail, password);
-    if (result.success) {
-      setFailedAttempts(0);
-      setLockoutUntil(null);
-      navigate(result.profile.homePath || '/');
-    } else {
-      const newAttempts = failedAttempts + 1;
-      setFailedAttempts(newAttempts);
-      if (newAttempts >= 5) {
-        setLockoutUntil(Date.now() + 30000); // 30 second lockout
+    try {
+      const result = await loginWithCredentials(cleanEmail, password);
+      if (result.success) {
         setFailedAttempts(0);
-        setError('Too many failed attempts. Please wait 30 seconds.');
+        setLockoutUntil(null);
+        navigate(result.profile.homePath || '/');
       } else {
-        setError(result.error);
+        const newAttempts = failedAttempts + 1;
+        setFailedAttempts(newAttempts);
+        if (newAttempts >= 10) {
+          setLockoutUntil(Date.now() + 15000); // 15 second lockout
+          setFailedAttempts(0);
+          setError('Too many failed attempts. Please wait 15 seconds.');
+        } else {
+          setError(result.error);
+        }
       }
+    } catch (err) {
+      console.error('[AceTheDAT] Login failed:', err);
+      setError('Unable to sign in right now. Check your local Airtable setup or switch to demo mode.');
+    } finally {
       setLoading(false);
     }
   };

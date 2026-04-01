@@ -361,7 +361,7 @@ const styles = {
   },
   subtitle: {
     fontSize: '0.85rem',
-    color: 'var(--text-muted)',
+    color: 'var(--text-lo)',
     margin: '0.25rem 0 0',
   },
 
@@ -398,7 +398,7 @@ const styles = {
   },
   guidanceText: {
     fontSize: '0.75rem',
-    color: 'var(--text-muted)',
+    color: 'var(--text-lo)',
     lineHeight: 1.45,
     margin: 0,
   },
@@ -451,7 +451,7 @@ const styles = {
   },
   summaryLabel: {
     fontSize: '0.72rem',
-    color: 'var(--text-muted)',
+    color: 'var(--text-lo)',
     letterSpacing: '0.5px',
   },
 
@@ -486,7 +486,7 @@ const styles = {
   },
   barLabel: {
     fontSize: '0.78rem',
-    color: 'var(--text-muted)',
+    color: 'var(--text-lo)',
     minWidth: 55,
     textAlign: 'right',
   },
@@ -523,7 +523,7 @@ const styles = {
   },
   sectionSubtitle: {
     fontSize: '0.8rem',
-    color: 'var(--text-muted)',
+    color: 'var(--text-lo)',
     margin: '0 0 1rem',
   },
   studentCard: {
@@ -575,7 +575,7 @@ const styles = {
     display: 'flex',
     alignItems: 'center',
     gap: '0.75rem',
-    color: 'var(--text-muted)',
+    color: 'var(--text-lo)',
   },
   dominantBadge: {
     fontSize: '0.7rem',
@@ -607,7 +607,7 @@ const styles = {
   },
   miniLabel: {
     fontSize: '0.65rem',
-    color: 'var(--text-muted)',
+    color: 'var(--text-lo)',
     marginTop: '0.15rem',
   },
   miniErrors: {
@@ -629,7 +629,7 @@ const styles = {
   },
   miniErrorName: {
     fontSize: '0.75rem',
-    color: 'var(--text-muted)',
+    color: 'var(--text-lo)',
   },
   miniErrorCount: {
     fontSize: '0.8rem',
@@ -667,7 +667,7 @@ const styles = {
     borderRadius: 4,
     fontSize: '0.7rem',
     fontWeight: 700,
-    color: 'var(--text-muted)',
+    color: 'var(--text-lo)',
     flexShrink: 0,
   },
   priorityConcept: {
@@ -676,13 +676,13 @@ const styles = {
   },
   priorityAction: {
     fontStyle: 'italic',
-    color: 'var(--text-muted)',
+    color: 'var(--text-lo)',
     fontSize: '0.75rem',
   },
   emptyState: {
     textAlign: 'center',
     padding: '3rem',
-    color: 'var(--text-muted)',
+    color: 'var(--text-lo)',
     fontSize: '0.9rem',
   },
 };

@@ -27,17 +27,54 @@ export const AIRTABLE_CONFIG = {
   },
 };
 
+function normalizeEnvValue(value) {
+  return typeof value === 'string' ? value.trim() : '';
+}
+
+function hasRealClientCredentials(apiKey, baseId) {
+  const normalizedApiKey = normalizeEnvValue(apiKey);
+  const normalizedBaseId = normalizeEnvValue(baseId);
+
+  if (!normalizedApiKey || !normalizedBaseId) return false;
+
+  // Ignore untouched example values copied from `.env.example`.
+  if (/^patX+$/i.test(normalizedApiKey)) return false;
+  if (/^appX+$/i.test(normalizedBaseId)) return false;
+
+  return true;
+}
+
+function hasProxyRuntime(location) {
+  if (!location) return false;
+  if (location.hostname !== 'localhost') return true;
+  return location.port === '8888';
+}
+
+export function resolveAirtableMode({
+  portalDataSource = import.meta.env.VITE_PORTAL_DATA_SOURCE,
+  apiKey = AIRTABLE_CONFIG.apiKey,
+  baseId = AIRTABLE_CONFIG.baseId,
+  location = typeof window !== 'undefined' ? window.location : null,
+} = {}) {
+  const dataSource = normalizeEnvValue(portalDataSource).toLowerCase();
+  const clientConfigured = hasRealClientCredentials(apiKey, baseId);
+  const proxyConfigured = hasProxyRuntime(location);
+  const demoMode = dataSource === 'demo' || dataSource === 'local';
+
+  return {
+    dataSource: dataSource || 'auto',
+    clientConfigured,
+    proxyConfigured,
+    useProxy: !clientConfigured && Boolean(location),
+    airtableEnabled: demoMode ? false : clientConfigured || proxyConfigured,
+  };
+}
+
 /**
  * Whether we should use the server-side proxy (production) or direct Airtable (local dev).
  */
-export const USE_PROXY = !AIRTABLE_CONFIG.apiKey && typeof window !== 'undefined';
+export const USE_PROXY = resolveAirtableMode().useProxy;
 
 export function isAirtableConfigured() {
-  // Configured if either direct keys exist OR we're in production (proxy mode)
-  if (AIRTABLE_CONFIG.apiKey && AIRTABLE_CONFIG.baseId) return true;
-  // In production without client keys, proxy is available
-  if (USE_PROXY && window.location.hostname !== 'localhost') return true;
-  // On localhost without keys, proxy may still be available via netlify dev
-  if (USE_PROXY && window.location.hostname === 'localhost') return true;
-  return false;
+  return resolveAirtableMode().airtableEnabled;
 }
