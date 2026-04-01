@@ -116,7 +116,7 @@ export function CoachSchedulesPage() {
             Reset demo plans
           </Button>
         }
-        description="Plans are editable in memory and persisted to local storage. Notion API integration will replace local storage."
+        description="Plans are editable in memory and persisted to local storage, with Airtable as the primary data store."
         eyebrow="Coach Portal"
         title="Schedules"
       />

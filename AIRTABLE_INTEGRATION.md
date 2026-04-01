@@ -245,7 +245,7 @@ These are lightweight, student-scoped, and not operationally critical. The coach
 ## 7. Remaining Risks & Future Work
 
 ### Must Address
-- **Auth is plaintext** — Passwords are stored as plain text in both localStorage and Airtable. For a 10-student coaching business this is acceptable short-term, but should be replaced with a real auth provider (Supabase Auth, Auth0, or Clerk) before scaling.
+- **Auth is plaintext** — Passwords are stored as plain text in both localStorage and Airtable. For a 10-student coaching business this is acceptable short-term, but should be replaced with a real auth provider (Auth0 or Clerk) before scaling.
 - **Practice tests not yet in Airtable** — Still localStorage only. The nested section-score JSON needs a flattened table design or a JSON field in Airtable.
 - **Airtable rate limits** — 5 requests/second. The client has retry logic, but heavy concurrent usage could still hit limits. Fine for 10 students.
 

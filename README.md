@@ -104,49 +104,13 @@ Real now:
 Placeholder for later:
 
 - Real authentication
-- Supabase reads/writes
 - Multi-user permissions
 - Live invoice generation
 - Real notifications / messaging
 
-## Repository Pattern
+## Data Architecture
 
-Current data flow:
-
-1. [`src/lib/api/createPortalApi.js`](/Users/seangroebe/Development/acethedat-portal-v2/src/lib/api/createPortalApi.js) chooses the active repository.
-2. [`src/lib/repositories/demoPortalRepository.js`](/Users/seangroebe/Development/acethedat-portal-v2/src/lib/repositories/demoPortalRepository.js) serves seed data and persists plan/session/self-assessment changes locally.
-3. [`src/app/providers/PortalProvider.jsx`](/Users/seangroebe/Development/acethedat-portal-v2/src/app/providers/PortalProvider.jsx) exposes shared portal state to the routed app.
-
-This keeps UI code independent from where data comes from.
-
-## Supabase Migration Readiness
-
-Local repositories can later be swapped at these exact seams:
-
-- Replace demo repository selection in [`src/lib/api/createPortalApi.js`](/Users/seangroebe/Development/acethedat-portal-v2/src/lib/api/createPortalApi.js).
-- Implement live methods in [`src/lib/repositories/supabasePortalRepository.js`](/Users/seangroebe/Development/acethedat-portal-v2/src/lib/repositories/supabasePortalRepository.js).
-- Keep [`src/app/providers/PortalProvider.jsx`](/Users/seangroebe/Development/acethedat-portal-v2/src/app/providers/PortalProvider.jsx) and the pages unchanged if the Supabase repository matches the same contract.
-- Move seed-derived selectors into SQL-backed fetches gradually while preserving the selector outputs expected by pages in [`src/utils/selectors.js`](/Users/seangroebe/Development/acethedat-portal-v2/src/utils/selectors.js).
-
-Likely Supabase tables later:
-
-- `auth.users`
-- `profiles`
-- `students`
-- `sessions`
-- `weekly_plans`
-- `payments`
-- `invoices`
-- `score_snapshots`
-- `error_logs`
-
-## Suggested Supabase Rollout
-
-1. Add Supabase auth and map coach/student profiles.
-2. Replace weekly plan persistence first, since that area already writes local state.
-3. Move students, sessions, and payments into read-only Supabase tables.
-4. Replace demo login with real auth guards.
-5. Add invoice/payment mutations last once business workflow is settled.
+Airtable serves as the primary data store, accessed via a Netlify serverless proxy function that keeps API credentials server-side. Local storage provides offline backup and caching.
 
 ## Netlify Deployment
 

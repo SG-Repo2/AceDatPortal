@@ -5,7 +5,7 @@ export function AuthLayout({ children }) {
         <p className="auth-layout__eyebrow">AceTheDAT Portal</p>
         <h1>Coaching operations portal</h1>
         <p>
-          Seed data and local storage power the current workflow. Notion API integration coming soon.
+          Airtable-powered coaching operations with local storage backup.
         </p>
       </div>
       <div className="auth-layout__panel">{children}</div>
