@@ -19,6 +19,11 @@ export const AIRTABLE_CONFIG = {
     practiceTests: 'Practice Tests',
     taskCompletion: 'Task Completion',
     studentNotes: 'Student Notes',
+    applications: 'Applications',
+    personalStatements: 'Personal Statements',
+    meetingNotes: 'Meeting Notes',
+    schoolLists: 'School Lists',
+    milestones: 'Milestones',
   },
 };
 

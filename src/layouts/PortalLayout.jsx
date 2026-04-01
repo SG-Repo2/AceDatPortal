@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { usePortal } from '../app/providers/PortalProvider';
-import { studentNavigation, coachNavigation } from '../config/navigation';
+import { studentNavigation, coachNavigation, farwaNavigation } from '../config/navigation';
 import { LogOut, Menu, X, RefreshCw } from 'lucide-react';
 
 export function PortalLayout() {
@@ -9,7 +9,12 @@ export function PortalLayout() {
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const nav = currentProfile?.role === 'coach' ? coachNavigation : studentNavigation;
+  const isFarwaAccount = currentProfile?.role === 'coach' && currentProfile?.id === 'coach-farwa';
+  const isOnFarwaPages = location.pathname.startsWith('/coach/farwa');
+  const showFarwaNav = isFarwaAccount || isOnFarwaPages;
+  const nav = currentProfile?.role === 'coach'
+    ? (showFarwaNav ? farwaNavigation : coachNavigation)
+    : studentNavigation;
 
   const handleLogout = () => { logout(); navigate('/login'); };
   const handleNavClick = (to) => { navigate(to); setMobileMenuOpen(false); };
@@ -84,8 +89,22 @@ export function PortalLayout() {
           aria-label="Main navigation"
         >
           <div className="portal-sidebar-label">
-            {currentProfile?.role === 'coach' ? 'Coach Tools' : 'Study Portal'}
+            {currentProfile?.role === 'coach' ? (showFarwaNav ? 'Application Coaching' : 'Coach Tools') : 'Study Portal'}
           </div>
+          {/* Show back link when Thomas is browsing Farwa's section */}
+          {!isFarwaAccount && isOnFarwaPages && (
+            <div
+              className="nav-item"
+              onClick={() => handleNavClick('/coach/dashboard')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleNavClick('/coach/dashboard'); } }}
+              style={{ color: 'var(--gold)', fontWeight: 700, fontSize: 12, marginBottom: 8 }}
+            >
+              <span style={{ fontSize: 14 }}>←</span>
+              <span>Back to Coach Tools</span>
+            </div>
+          )}
           {nav.map(item => {
             const Icon = item.icon;
             const active = location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);

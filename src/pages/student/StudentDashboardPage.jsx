@@ -4,8 +4,6 @@ import { DashboardSkeleton } from '../../components/LoadingSkeleton';
 import { PracticeTestTrendChart } from '../../components/charts/PracticeTestTrendChart';
 import { WelcomeModal } from '../../components/WelcomeModal';
 import { getMqlStatsBySection, getMqlStatsBySectionAndErrorType, getStudentTrendSeries } from '../../utils/selectors';
-import { formatCurrency } from '../../utils/formatters';
-
 export function StudentDashboardPage() {
   const {
     currentStudent,
@@ -13,7 +11,6 @@ export function StudentDashboardPage() {
     taskCompletion,
     practiceTests,
     mqlEntries,
-    paymentSummaries,
   } = usePortal();
 
   if (!currentStudent) {
@@ -26,11 +23,6 @@ export function StudentDashboardPage() {
   const studentTestSeries = getStudentTrendSeries(practiceTests, currentStudent.id);
   const mqlBySection = getMqlStatsBySection(mqlEntries, currentStudent.id);
   const mqlBySectionAndErrorType = getMqlStatsBySectionAndErrorType(mqlEntries, currentStudent.id);
-  const payment = paymentSummaries[currentStudent.id] || {
-    amountPaid: 0,
-    amountDue: 0,
-    nextPaymentDate: '',
-  };
 
   return (
     <div className="animate-in">
@@ -84,11 +76,11 @@ export function StudentDashboardPage() {
           <div className="stat-card-sub">manual missed question logs</div>
         </div>
         <div className="stat-card">
-          <div className="stat-card-label">Balance</div>
-          <div className="stat-card-value" style={{ color: payment.amountDue > 0 ? 'var(--danger)' : 'var(--success)' }}>
-            {formatCurrency(payment.amountDue)}
+          <div className="stat-card-label">Study Hours</div>
+          <div className="stat-card-value" style={{ color: 'var(--gold)' }}>
+            {currentStudent.remainingHours || 0}
           </div>
-          <div className="stat-card-sub">{payment.nextPaymentDate || 'no next payment date set'}</div>
+          <div className="stat-card-sub">{currentStudent.remainingHours > 0 ? `of ${currentStudent.totalPackageHours || 0} hours remaining` : 'hours tracked by coach'}</div>
         </div>
       </div>
 
