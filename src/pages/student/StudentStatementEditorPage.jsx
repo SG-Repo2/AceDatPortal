@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { FileText, Save, Clock, CheckCircle, AlertTriangle, ChevronDown, ChevronUp, Plus, Trash2 } from 'lucide-react';
 
 const CHAR_LIMIT = 4500;
@@ -45,7 +45,7 @@ export function StudentStatementEditorPage() {
     savePersonalStatement,
     updatePersonalStatement,
     deletePersonalStatement,
-  } = usePortal();
+  } = usePortalWithToast();
 
   const [content, setContent] = useState('');
   const [activeVersionId, setActiveVersionId] = useState(null);

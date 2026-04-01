@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { ERROR_CATEGORIES, SECTIONS } from '../../data/seedData';
 
 const GLOBAL_INSIGHTS = [
@@ -41,7 +41,7 @@ function ErrorCatBar({ errors }) {
 }
 
 export function CoachDiagnostic() {
-  const { mqlErrors, addMqlError, students = [] } = usePortal();
+  const { mqlErrors, addMqlError, students = [] } = usePortalWithToast();
   const [activeStudent, setActiveStudent] = useState(null);
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState({ section: 'Bio', category: '', reasoning: '', pattern: '', intervention: '' });

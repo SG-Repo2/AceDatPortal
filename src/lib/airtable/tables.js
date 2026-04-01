@@ -803,9 +803,15 @@ function meetingNoteFromAirtable(r) {
     id: r['Meeting ID'] || r._id,
     studentId: r['Student Portal ID'] || '',
     date: r['Date'] || '',
+    sessionType: r['Session Type'] || '',
+    sessionName: r['Session Name'] || '',
+    schedTime: r['Sched Time'] || '',
+    sentLink: !!r['Sent Link'],
+    sentEmail: !!r['Sent Email'],
+    followup: !!r['Followup'],
+    nextMeeting: r['Next Meeting'] || '',
     topics: r['Topics'] || '',
     actionItems: r['Action Items'] || '',
-    nextMeeting: r['Next Meeting'] || '',
     notes: r['Notes'] || '',
     createdAt: r['Created At'] || new Date().toISOString(),
   };
@@ -816,9 +822,15 @@ function meetingNoteToAirtable(mn) {
   if (mn.id !== undefined) fields['Meeting ID'] = mn.id;
   if (mn.studentId !== undefined) fields['Student Portal ID'] = mn.studentId;
   if (mn.date !== undefined) fields['Date'] = mn.date || null;
+  if (mn.sessionType !== undefined) fields['Session Type'] = mn.sessionType;
+  if (mn.sessionName !== undefined) fields['Session Name'] = mn.sessionName;
+  if (mn.schedTime !== undefined) fields['Sched Time'] = mn.schedTime;
+  if (mn.sentLink !== undefined) fields['Sent Link'] = mn.sentLink;
+  if (mn.sentEmail !== undefined) fields['Sent Email'] = mn.sentEmail;
+  if (mn.followup !== undefined) fields['Followup'] = mn.followup;
+  if (mn.nextMeeting !== undefined) fields['Next Meeting'] = mn.nextMeeting || null;
   if (mn.topics !== undefined) fields['Topics'] = mn.topics;
   if (mn.actionItems !== undefined) fields['Action Items'] = mn.actionItems;
-  if (mn.nextMeeting !== undefined) fields['Next Meeting'] = mn.nextMeeting || null;
   if (mn.notes !== undefined) fields['Notes'] = mn.notes;
   if (mn.createdAt !== undefined) fields['Created At'] = mn.createdAt;
   return fields;

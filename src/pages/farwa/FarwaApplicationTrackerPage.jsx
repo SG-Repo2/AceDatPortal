@@ -1,10 +1,11 @@
 import { useState, useMemo, useCallback } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, Trash2, Edit2 } from 'lucide-react';
+import { EmptyState } from '../../components/EmptyState';
 
 export function FarwaApplicationTrackerPage() {
-  const { students, applications, farwaStudentIds, saveApplication, updateApplication, deleteApplication } = usePortal();
+  const { students, applications, farwaStudentIds, saveApplication, updateApplication, deleteApplication } = usePortalWithToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const farwaStudents = useMemo(() => {
@@ -227,82 +228,82 @@ export function FarwaApplicationTrackerPage() {
             <span className="tag tag-muted">{studentApplications.length}</span>
           </div>
 
-          <div style={{ overflowX: 'auto' }}>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>School Name</th>
-                  <th>Status</th>
-                  <th>Deadline</th>
-                  <th>Submitted</th>
-                  <th>Priority</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {studentApplications.length === 0 ? (
-                  <tr>
-                    <td colSpan="6" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
-                      No applications yet
-                    </td>
-                  </tr>
-                ) : (
-                  studentApplications.map(app => (
-                    <tr key={app.id}>
-                      <td style={{ fontWeight: '500', color: 'var(--text-hi)' }}>
-                        {app.schoolName}
-                      </td>
-                      <td>
-                        <span
-                          className="tag"
-                          style={{
-                            backgroundColor: `${getStatusColor(app.status)}33`,
-                            color: getStatusColor(app.status)
-                          }}
-                        >
-                          {app.status}
-                        </span>
-                      </td>
-                      <td style={{ color: 'var(--text-lo)' }}>
-                        {app.deadline ? new Date(app.deadline).toLocaleDateString() : '—'}
-                      </td>
-                      <td style={{ color: 'var(--text-lo)' }}>
-                        {app.submittedDate ? new Date(app.submittedDate).toLocaleDateString() : '—'}
-                      </td>
-                      <td style={{ textAlign: 'center', fontWeight: '600', color: 'var(--gold)' }}>
-                        {app.priority}
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: '0.5rem' }}>
-                          <button
-                            onClick={() => handleEdit(app)}
-                            className="btn btn-subtle"
-                            style={{ padding: '0.5rem', minWidth: 'auto' }}
-                            title="Edit"
-                          >
-                            <Edit2 size={16} />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(app.id)}
-                            className="btn btn-subtle"
-                            style={{ padding: '0.5rem', minWidth: 'auto', color: 'var(--danger)' }}
-                            title="Delete"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      </td>
+          {studentApplications.length === 0 ? (
+            <EmptyState
+              title="No applications yet"
+              subtitle="Add a school application to start tracking."
+              action={{ label: 'Add Application', onClick: () => setIsEditing(true) }}
+            />
+          ) : (
+            <>
+              <div style={{ overflowX: 'auto' }}>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>School Name</th>
+                      <th>Status</th>
+                      <th>Deadline</th>
+                      <th>Submitted</th>
+                      <th>Priority</th>
+                      <th>Actions</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {studentApplications.map(app => (
+                      <tr key={app.id}>
+                        <td style={{ fontWeight: '500', color: 'var(--text-hi)' }}>
+                          {app.schoolName}
+                        </td>
+                        <td>
+                          <span
+                            className="tag"
+                            style={{
+                              backgroundColor: `${getStatusColor(app.status)}33`,
+                              color: getStatusColor(app.status)
+                            }}
+                          >
+                            {app.status}
+                          </span>
+                        </td>
+                        <td style={{ color: 'var(--text-lo)' }}>
+                          {app.deadline ? new Date(app.deadline).toLocaleDateString() : '—'}
+                        </td>
+                        <td style={{ color: 'var(--text-lo)' }}>
+                          {app.submittedDate ? new Date(app.submittedDate).toLocaleDateString() : '—'}
+                        </td>
+                        <td style={{ textAlign: 'center', fontWeight: '600', color: 'var(--gold)' }}>
+                          {app.priority}
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            <button
+                              onClick={() => handleEdit(app)}
+                              className="btn btn-subtle"
+                              style={{ padding: '0.5rem', minWidth: 'auto' }}
+                              title="Edit"
+                            >
+                              <Edit2 size={16} />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(app.id)}
+                              className="btn btn-subtle"
+                              style={{ padding: '0.5rem', minWidth: 'auto', color: 'var(--danger)' }}
+                              title="Delete"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-          {studentApplications.length > 0 && (
-            <div style={{ padding: '1rem', borderTop: `1px solid var(--border)`, color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-              Showing {studentApplications.length} application{studentApplications.length !== 1 ? 's' : ''}
-            </div>
+              <div style={{ padding: '1rem', borderTop: `1px solid var(--border)`, color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                Showing {studentApplications.length} application{studentApplications.length !== 1 ? 's' : ''}
+              </div>
+            </>
           )}
         </div>
       </div>

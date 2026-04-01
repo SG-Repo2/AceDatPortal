@@ -1,8 +1,9 @@
 import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, Download, Plus, X, Check, AlertTriangle } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useToast } from '../../components/Toast';
+import { EmptyState } from '../../components/EmptyState';
 import { sanitize, clampLength } from '../../utils/validation';
 import './StudentMQLPage.css';
 
@@ -34,7 +35,7 @@ function renderBoldText(text) {
 }
 
 export function StudentMQLPage() {
-  const { currentStudent, getStudentMqlEntries, addMqlError } = usePortal();
+  const { currentStudent, getStudentMqlEntries, addMqlError } = usePortalWithToast();
   const { showToast } = useToast();
   const navigate = useNavigate();
   const [entries, setEntries] = useState([]);
@@ -260,7 +261,7 @@ export function StudentMQLPage() {
   const errorCounts = countByErrorType();
 
   return (
-    <div className="mql-container">
+    <div className="animate-in mql-container">
       {/* ─── Header ─── */}
       <div className="mql-header">
         <div className="mql-header-left">
@@ -329,182 +330,190 @@ export function StudentMQLPage() {
 
       {/* ─── All Question Entries (scrollable list) ─── */}
       <div className="mql-entries-list">
-        {filteredEntries.map((entry, idx) => {
-          const globalIdx = entries.findIndex(e => e._localId === entry._localId);
-          const topicLabel = entry.concept || entry.section || '';
-          return (
-            <div
-              key={entry._localId}
-              id={`mql-entry-${entry._localId}`}
-              className="mql-entry"
-            >
-              {/* Card header */}
-              <div className="mql-entry-header">
-                <div className="mql-entry-header-left">
-                  <span className="mql-entry-qnum">Q{globalIdx + 1}</span>
-                  {topicLabel && <span className="mql-entry-topic">{topicLabel}</span>}
+        {entries.length === 0 ? (
+          <EmptyState
+            title="No missed questions logged"
+            subtitle="Start logging missed questions from your practice tests to track patterns."
+            action={{ label: 'Add Question', onClick: handleAddQuestion }}
+          />
+        ) : (
+          filteredEntries.map((entry, idx) => {
+            const globalIdx = entries.findIndex(e => e._localId === entry._localId);
+            const topicLabel = entry.concept || entry.section || '';
+            return (
+              <div
+                key={entry._localId}
+                id={`mql-entry-${entry._localId}`}
+                className="mql-entry"
+              >
+                {/* Card header */}
+                <div className="mql-entry-header">
+                  <div className="mql-entry-header-left">
+                    <span className="mql-entry-qnum">Q{globalIdx + 1}</span>
+                    {topicLabel && <span className="mql-entry-topic">{topicLabel}</span>}
+                  </div>
+                  <button
+                    className="mql-entry-close"
+                    onClick={() => handleRemoveEntry(entry._localId)}
+                    title="Remove this entry"
+                    aria-label="Remove entry"
+                  >
+                    <X size={18} />
+                  </button>
                 </div>
-                <button
-                  className="mql-entry-close"
-                  onClick={() => handleRemoveEntry(entry._localId)}
-                  title="Remove this entry"
-                  aria-label="Remove entry"
-                >
-                  <X size={18} />
-                </button>
-              </div>
 
-              {/* Section pills */}
-              <div className="mql-field-group">
-                <label className="mql-label">SECTION</label>
-                <div className="mql-pills">
-                  {SECTIONS.map(section => (
-                    <button
-                      key={section}
-                      className={`mql-pill ${entry.section === section ? 'active' : ''}`}
-                      onClick={() => handleUpdateEntry(entry._localId, 'section', section)}
-                    >
-                      {section}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Question ref + answers */}
-              <div className="mql-row-2col">
+                {/* Section pills */}
                 <div className="mql-field-group">
-                  <label className="mql-label">QUESTION # ON TEST</label>
+                  <label className="mql-label">SECTION</label>
+                  <div className="mql-pills">
+                    {SECTIONS.map(section => (
+                      <button
+                        key={section}
+                        className={`mql-pill ${entry.section === section ? 'active' : ''}`}
+                        onClick={() => handleUpdateEntry(entry._localId, 'section', section)}
+                      >
+                        {section}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Question ref + answers */}
+                <div className="mql-row-2col">
+                  <div className="mql-field-group">
+                    <label className="mql-label">QUESTION # ON TEST</label>
+                    <input
+                      className="mql-input"
+                      type="text"
+                      placeholder="e.g., Q5 on PT2"
+                      value={entry.questionRef || ''}
+                      onChange={e => handleUpdateEntry(entry._localId, 'questionRef', e.target.value)}
+                    />
+                  </div>
+                  <div className="mql-field-group">
+                    <label className="mql-label">MY ANSWER → CORRECT ANSWER</label>
+                    <div className="mql-answer-row">
+                      <input
+                        className="mql-input mql-answer-input"
+                        type="text"
+                        placeholder="A"
+                        value={entry.myAnswer || ''}
+                        onChange={e => handleUpdateEntry(entry._localId, 'myAnswer', e.target.value)}
+                      />
+                      <span className="mql-arrow">→</span>
+                      <input
+                        className="mql-input mql-answer-input"
+                        type="text"
+                        placeholder="C"
+                        value={entry.correctAnswer || ''}
+                        onChange={e => handleUpdateEntry(entry._localId, 'correctAnswer', e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Error type pills */}
+                <div className="mql-field-group">
+                  <label className="mql-label">ERROR TYPE</label>
+                  <div className="mql-pills mql-pills-error">
+                    {ERROR_TYPES.map(type => (
+                      <button
+                        key={type.id}
+                        className={`mql-pill mql-pill-error ${entry.errorType === type.id ? 'active' : ''}`}
+                        style={entry.errorType === type.id ? { background: type.color, borderColor: type.color } : {}}
+                        onClick={() => handleUpdateEntry(entry._localId, 'errorType', type.id)}
+                      >
+                        {type.name}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Concept */}
+                <div className="mql-field-group">
+                  <label className="mql-label">CONCEPT BEING TESTED</label>
                   <input
                     className="mql-input"
                     type="text"
-                    placeholder="e.g., Q5 on PT2"
-                    value={entry.questionRef || ''}
-                    onChange={e => handleUpdateEntry(entry._localId, 'questionRef', e.target.value)}
+                    placeholder="Enter the main concept tested by this question"
+                    value={entry.concept || ''}
+                    onChange={e => handleUpdateEntry(entry._localId, 'concept', e.target.value)}
                   />
                 </div>
+
+                {/* Why wrong */}
                 <div className="mql-field-group">
-                  <label className="mql-label">MY ANSWER → CORRECT ANSWER</label>
-                  <div className="mql-answer-row">
-                    <input
-                      className="mql-input mql-answer-input"
-                      type="text"
-                      placeholder="A"
-                      value={entry.myAnswer || ''}
-                      onChange={e => handleUpdateEntry(entry._localId, 'myAnswer', e.target.value)}
-                    />
-                    <span className="mql-arrow">→</span>
-                    <input
-                      className="mql-input mql-answer-input"
-                      type="text"
-                      placeholder="C"
-                      value={entry.correctAnswer || ''}
-                      onChange={e => handleUpdateEntry(entry._localId, 'correctAnswer', e.target.value)}
-                    />
+                  <label className="mql-label">WHY I GOT IT WRONG — IN MY OWN WORDS</label>
+                  <textarea
+                    className="mql-textarea"
+                    placeholder="Explain what went wrong from your perspective..."
+                    value={entry.explanation || ''}
+                    onChange={e => handleUpdateEntry(entry._localId, 'explanation', e.target.value)}
+                  />
+                </div>
+
+                {/* Correct reasoning */}
+                <div className="mql-field-group">
+                  <label className="mql-label">CORRECT REASONING — WRITE THE FULL LOGIC AS IF EXPLAINING IT TO SOMEONE ELSE</label>
+                  <textarea
+                    className="mql-textarea mql-textarea-lg"
+                    placeholder="Walk through the complete logic and reasoning..."
+                    value={entry.correctReasoning || ''}
+                    onChange={e => handleUpdateEntry(entry._localId, 'correctReasoning', e.target.value)}
+                  />
+                </div>
+
+                {/* Action item */}
+                <div className="mql-field-group">
+                  <label className="mql-label">MY ACTION ITEM — WHAT EXACTLY WILL I DO?</label>
+                  <textarea
+                    className="mql-textarea"
+                    placeholder="e.g., Re-read Ch.12 section on meiosis, make 10 Anki cards on this topic..."
+                    value={entry.actionItem || ''}
+                    onChange={e => handleUpdateEntry(entry._localId, 'actionItem', e.target.value)}
+                  />
+                </div>
+
+                {/* Pattern flag + Confidence row */}
+                <div className="mql-bottom-row">
+                  <div className="mql-field-group mql-field-inline">
+                    <label className="mql-label">PATTERN FLAG</label>
+                    <div className="mql-pills">
+                      {PATTERN_FLAGS.map(flag => (
+                        <button
+                          key={flag}
+                          className={`mql-pill mql-pill-sm ${entry.patternFlag === flag ? 'active' : ''} ${flag.includes('PRIORITY') ? 'mql-pill-priority' : ''}`}
+                          onClick={() => handleUpdateEntry(entry._localId, 'patternFlag', flag)}
+                        >
+                          {flag}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                  <div className="mql-field-group mql-field-inline">
+                    <label className="mql-label">CONFIDENCE AFTER REVIEW (1–5)</label>
+                    <div className="mql-confidence-row">
+                      {[1, 2, 3, 4, 5].map(num => (
+                        <button
+                          key={num}
+                          className={`mql-conf-btn ${entry.confidence === num ? 'active' : ''}`}
+                          onClick={() => handleUpdateEntry(entry._localId, 'confidence', num)}
+                        >
+                          {num}
+                        </button>
+                      ))}
+                      {saveStatus === 'saved' && (
+                        <span className="mql-save-indicator">
+                          <Check size={14} /> Saved
+                        </span>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
-
-              {/* Error type pills */}
-              <div className="mql-field-group">
-                <label className="mql-label">ERROR TYPE</label>
-                <div className="mql-pills mql-pills-error">
-                  {ERROR_TYPES.map(type => (
-                    <button
-                      key={type.id}
-                      className={`mql-pill mql-pill-error ${entry.errorType === type.id ? 'active' : ''}`}
-                      style={entry.errorType === type.id ? { background: type.color, borderColor: type.color } : {}}
-                      onClick={() => handleUpdateEntry(entry._localId, 'errorType', type.id)}
-                    >
-                      {type.name}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Concept */}
-              <div className="mql-field-group">
-                <label className="mql-label">CONCEPT BEING TESTED</label>
-                <input
-                  className="mql-input"
-                  type="text"
-                  placeholder="Enter the main concept tested by this question"
-                  value={entry.concept || ''}
-                  onChange={e => handleUpdateEntry(entry._localId, 'concept', e.target.value)}
-                />
-              </div>
-
-              {/* Why wrong */}
-              <div className="mql-field-group">
-                <label className="mql-label">WHY I GOT IT WRONG — IN MY OWN WORDS</label>
-                <textarea
-                  className="mql-textarea"
-                  placeholder="Explain what went wrong from your perspective..."
-                  value={entry.explanation || ''}
-                  onChange={e => handleUpdateEntry(entry._localId, 'explanation', e.target.value)}
-                />
-              </div>
-
-              {/* Correct reasoning */}
-              <div className="mql-field-group">
-                <label className="mql-label">CORRECT REASONING — WRITE THE FULL LOGIC AS IF EXPLAINING IT TO SOMEONE ELSE</label>
-                <textarea
-                  className="mql-textarea mql-textarea-lg"
-                  placeholder="Walk through the complete logic and reasoning..."
-                  value={entry.correctReasoning || ''}
-                  onChange={e => handleUpdateEntry(entry._localId, 'correctReasoning', e.target.value)}
-                />
-              </div>
-
-              {/* Action item */}
-              <div className="mql-field-group">
-                <label className="mql-label">MY ACTION ITEM — WHAT EXACTLY WILL I DO?</label>
-                <textarea
-                  className="mql-textarea"
-                  placeholder="e.g., Re-read Ch.12 section on meiosis, make 10 Anki cards on this topic..."
-                  value={entry.actionItem || ''}
-                  onChange={e => handleUpdateEntry(entry._localId, 'actionItem', e.target.value)}
-                />
-              </div>
-
-              {/* Pattern flag + Confidence row */}
-              <div className="mql-bottom-row">
-                <div className="mql-field-group mql-field-inline">
-                  <label className="mql-label">PATTERN FLAG</label>
-                  <div className="mql-pills">
-                    {PATTERN_FLAGS.map(flag => (
-                      <button
-                        key={flag}
-                        className={`mql-pill mql-pill-sm ${entry.patternFlag === flag ? 'active' : ''} ${flag.includes('PRIORITY') ? 'mql-pill-priority' : ''}`}
-                        onClick={() => handleUpdateEntry(entry._localId, 'patternFlag', flag)}
-                      >
-                        {flag}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="mql-field-group mql-field-inline">
-                  <label className="mql-label">CONFIDENCE AFTER REVIEW (1–5)</label>
-                  <div className="mql-confidence-row">
-                    {[1, 2, 3, 4, 5].map(num => (
-                      <button
-                        key={num}
-                        className={`mql-conf-btn ${entry.confidence === num ? 'active' : ''}`}
-                        onClick={() => handleUpdateEntry(entry._localId, 'confidence', num)}
-                      >
-                        {num}
-                      </button>
-                    ))}
-                    {saveStatus === 'saved' && (
-                      <span className="mql-save-indicator">
-                        <Check size={14} /> Saved
-                      </span>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </div>
-          );
-        })}
+            );
+          })
+        )}
       </div>
 
       {/* Add question button */}

@@ -12,6 +12,7 @@ import {
   NotebookText,
   School,
   Settings,
+  UserPlus,
   Users,
 } from 'lucide-react';
 
@@ -38,6 +39,7 @@ export const farwaStudentNavigation = [
 export const coachNavigation = [
   { label: 'Dashboard', to: '/coach/dashboard', icon: LayoutDashboard },
   { label: 'Students', to: '/coach/students', icon: Users },
+  { label: 'Add Student', to: '/coach/onboard-student', icon: UserPlus },
   { label: 'Planning Hub', to: '/coach/planning-hub', icon: CalendarDays },
   { label: 'MQL Aggregator', to: '/coach/mql-aggregator', icon: BarChart3 },
   { label: 'Payments', to: '/coach/payments', icon: CreditCard },

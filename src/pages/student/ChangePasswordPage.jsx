@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useToast } from '../../components/Toast';
 import { Lock } from 'lucide-react';
 
 export function ChangePasswordPage() {
-  const { changePassword } = usePortal();
+  const { changePassword } = usePortalWithToast();
   const { showToast } = useToast();
   const [currentPw, setCurrentPw] = useState('');
   const [newPw, setNewPw] = useState('');

@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { formatCurrency } from '../../utils/formatters';
 
 function EmptyPaymentForm() {
@@ -31,7 +31,7 @@ export function CoachPaymentsPage() {
     deleteStudentPayment,
     saveTeamPayment,
     deleteTeamPayment,
-  } = usePortal();
+  } = usePortalWithToast();
 
   const [selectedStudentId, setSelectedStudentId] = useState(students[0]?.id || '');
   const [summaryForm, setSummaryForm] = useState({ amountPaid: '', remainingBalance: '', nextPaymentDate: '' });

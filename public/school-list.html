@@ -422,6 +422,7 @@ footer{background:var(--green);color:rgba(255,255,255,0.45);padding:1.25rem 2.5r
     </div>
     <div class="cart-footer">
       <button class="btn-strategy" onclick="window.open('https://acethedat.com/contact','_blank')">Book a Strategy Session →</button>
+      <button id="save-portal-btn" class="btn-export" onclick="saveToPortal()" style="background:var(--gold);color:var(--white);margin-right:0.5rem;">Save to Portal</button>
       <button class="btn-export" onclick="exportList()">Export My List (CSV)</button>
     </div>
   </div>
@@ -843,6 +844,36 @@ function setTab(tier,el){
   document.querySelectorAll('.tt').forEach(t=>t.classList.remove('active'));
   el.classList.add('active');
   render();
+}
+
+function saveToPortal(){
+  if(!myList.size){alert('Add schools to your list first.');return;}
+  const items=[...myList].map(n=>SCHOOLS.find(s=>s.name===n)).filter(Boolean);
+  const payload={
+    studentName: student.name||'',
+    dat: student.dat||'',
+    gpa: student.gpa||'',
+    state: student.state||'',
+    savedAt: new Date().toISOString(),
+    schools: items.map(s=>({
+      name: s.name,
+      state: s.state,
+      region: s.region,
+      tier: getTier(s),
+      avgDat: s.dat,
+      avgGpa: s.gpa,
+      acceptRate: s.accept,
+      oos4yr: s.oos4,
+      inState4yr: s.is4,
+      note: s.note||'',
+    })),
+  };
+  try{
+    localStorage.setItem('acethedat.schoolListExport', JSON.stringify(payload));
+    const btn=document.getElementById('save-portal-btn');
+    if(btn){btn.textContent='✓ Saved to Portal';btn.style.background='var(--green)';btn.style.color='var(--cream)';}
+    setTimeout(()=>{if(btn){btn.textContent='Save to Portal';btn.style.background='';btn.style.color='';}},2500);
+  }catch(e){alert('Failed to save. Please try exporting as CSV instead.');}
 }
 
 function exportList(){

@@ -18,7 +18,7 @@ export function StudentSessionsPage() {
   const progressSeries = getStudentProgressSeries(currentStudent).map((point) => ({ label: point.label, score: point.score }));
 
   return (
-    <div className="page-stack">
+    <div className="animate-in page-stack">
       <PageIntro
         description="Session history and score trajectory come from the same shared demo repository used across the coach portal."
         eyebrow="Student Portal"

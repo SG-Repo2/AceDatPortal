@@ -4,17 +4,15 @@ import { usePortal } from '../app/providers/PortalProvider';
 import { studentNavigation, farwaStudentNavigation, coachNavigation, farwaNavigation } from '../config/navigation';
 import { LogOut, Menu, X, RefreshCw } from 'lucide-react';
 
-const FARWA_STUDENT_IDS = ['STU001', 'STU002', 'STU003'];
-
 export function PortalLayout() {
-  const { currentProfile, logout, syncPending } = usePortal();
+  const { currentProfile, logout, syncPending, farwaStudentIds } = usePortal();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const isFarwaAccount = currentProfile?.role === 'coach' && currentProfile?.id === 'coach-farwa';
+  const isAppCoachAccount = currentProfile?.role === 'coach' && currentProfile?.homePath?.startsWith('/coach/farwa');
   const isOnFarwaPages = location.pathname.startsWith('/coach/farwa');
-  const showFarwaNav = isFarwaAccount || isOnFarwaPages;
-  const isFarwaStudent = currentProfile?.role === 'student' && FARWA_STUDENT_IDS.includes(currentProfile?.studentId);
+  const showFarwaNav = isAppCoachAccount || isOnFarwaPages;
+  const isFarwaStudent = currentProfile?.role === 'student' && farwaStudentIds.includes(currentProfile?.studentId);
   const nav = currentProfile?.role === 'coach'
     ? (showFarwaNav ? farwaNavigation : coachNavigation)
     : (isFarwaStudent ? farwaStudentNavigation : studentNavigation);
@@ -96,8 +94,8 @@ export function PortalLayout() {
               ? (showFarwaNav ? 'Application Coaching' : 'Coach Tools')
               : (isFarwaStudent ? 'Application Portal' : 'Study Portal')}
           </div>
-          {/* Show back link when Thomas is browsing Farwa's section */}
-          {!isFarwaAccount && isOnFarwaPages && (
+          {/* Show back link when a non-app-coach is browsing Farwa's section */}
+          {!isAppCoachAccount && isOnFarwaPages && (
             <div
               className="nav-item"
               onClick={() => handleNavClick('/coach/dashboard')}

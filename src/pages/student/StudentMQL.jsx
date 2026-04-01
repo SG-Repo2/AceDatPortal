@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { DAT_SECTIONS, MQL_ERROR_TYPES } from '../../data/manualWorkflow';
 
 function buildSectionPatterns(entries) {
@@ -18,7 +18,7 @@ function buildSectionPatterns(entries) {
 }
 
 export function StudentMQL() {
-  const { currentStudent, getStudentMqlEntries, addMqlError, deleteMqlError } = usePortal();
+  const { currentStudent, getStudentMqlEntries, addMqlError, deleteMqlError } = usePortalWithToast();
   const [form, setForm] = useState({
     section: 'Bio',
     errorType: MQL_ERROR_TYPES[0],

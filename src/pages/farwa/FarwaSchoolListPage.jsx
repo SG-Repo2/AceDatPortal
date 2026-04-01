@@ -1,10 +1,12 @@
 import { useState, useMemo, useCallback } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, Edit2 } from 'lucide-react';
+import { Plus, Trash2, Edit2, Download } from 'lucide-react';
+import { EmptyState } from '../../components/EmptyState';
+import { useToast } from '../../components/Toast';
 
 export function FarwaSchoolListPage() {
-  const { students, schoolLists, farwaStudentIds, saveSchoolListEntry, updateSchoolListEntry, deleteSchoolListEntry } = usePortal();
+  const { students, schoolLists, farwaStudentIds, saveSchoolListEntry, updateSchoolListEntry, deleteSchoolListEntry } = usePortalWithToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const farwaStudents = useMemo(() => {
@@ -78,6 +80,44 @@ export function FarwaSchoolListPage() {
     }
   }, [deleteSchoolListEntry]);
 
+  const { showToast } = useToast();
+  const [importing, setImporting] = useState(false);
+
+  const handleImportFromBuilder = useCallback(async () => {
+    if (!selectedStudentId) return;
+    try {
+      const raw = localStorage.getItem('acethedat.schoolListExport');
+      if (!raw) {
+        showToast('No saved list found. Open the School List Builder and click "Save to Portal" first.', 'warning');
+        return;
+      }
+      const data = JSON.parse(raw);
+      if (!data.schools || data.schools.length === 0) {
+        showToast('The saved list is empty.', 'warning');
+        return;
+      }
+      setImporting(true);
+      const existingNames = new Set(studentSchools.map(s => s.schoolName.toLowerCase()));
+      let added = 0;
+      for (const school of data.schools) {
+        if (existingNames.has(school.name.toLowerCase())) continue;
+        await saveSchoolListEntry(selectedStudentId, {
+          schoolName: school.name,
+          notes: `${school.tier} · DAT ${school.avgDat} · GPA ${school.avgGpa} · ${school.acceptRate}% accept${school.note ? ' · ' + school.note : ''}`,
+          priority: school.tier === 'Safety' ? 1 : school.tier === 'Target' ? 2 : 3,
+          requirementsStatus: 'not-started',
+        });
+        added++;
+      }
+      showToast(`Imported ${added} school${added !== 1 ? 's' : ''} from the builder${data.studentName ? ` (${data.studentName})` : ''}.`, 'success');
+      localStorage.removeItem('acethedat.schoolListExport');
+    } catch (err) {
+      showToast('Failed to import: ' + (err.message || 'Unknown error'), 'error');
+    } finally {
+      setImporting(false);
+    }
+  }, [selectedStudentId, studentSchools, saveSchoolListEntry, showToast]);
+
   const getStatusColor = (status) => {
     switch (status) {
       case 'not-started':
@@ -93,9 +133,20 @@ export function FarwaSchoolListPage() {
 
   return (
     <div className="animate-in">
-      <div className="section-header">
-        <h1 className="section-header-title">School List</h1>
-        <p className="section-header-sub">Manage target dental schools</p>
+      <div className="section-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '1rem' }}>
+        <div>
+          <h1 className="section-header-title">School List</h1>
+          <p className="section-header-sub">Manage target dental schools</p>
+        </div>
+        <button
+          className="btn btn-gold"
+          onClick={handleImportFromBuilder}
+          disabled={importing || !selectedStudentId}
+          style={{ fontSize: '0.8125rem', display: 'flex', alignItems: 'center', gap: 6 }}
+        >
+          <Download size={14} />
+          {importing ? 'Importing...' : 'Import from Builder'}
+        </button>
       </div>
 
       <div style={{ marginBottom: '2rem' }}>
@@ -206,78 +257,78 @@ export function FarwaSchoolListPage() {
             <span className="tag tag-muted">{studentSchools.length}</span>
           </div>
 
-          <div style={{ overflowX: 'auto' }}>
-            <table className="data-table">
-              <thead>
-                <tr>
-                  <th>School Name</th>
-                  <th>Deadline</th>
-                  <th>Requirements</th>
-                  <th>Priority</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {studentSchools.length === 0 ? (
-                  <tr>
-                    <td colSpan="5" style={{ textAlign: 'center', padding: '2rem', color: 'var(--text-muted)' }}>
-                      No schools on list yet
-                    </td>
-                  </tr>
-                ) : (
-                  studentSchools.map(school => (
-                    <tr key={school.id}>
-                      <td style={{ fontWeight: '500', color: 'var(--text-hi)' }}>
-                        {school.schoolName}
-                      </td>
-                      <td style={{ color: 'var(--text-lo)' }}>
-                        {school.deadline ? new Date(school.deadline).toLocaleDateString() : '—'}
-                      </td>
-                      <td>
-                        <span
-                          className="tag"
-                          style={{
-                            backgroundColor: `${getStatusColor(school.requirementsStatus)}33`,
-                            color: getStatusColor(school.requirementsStatus)
-                          }}
-                        >
-                          {school.requirementsStatus}
-                        </span>
-                      </td>
-                      <td style={{ textAlign: 'center', fontWeight: '600', color: 'var(--gold)' }}>
-                        {school.priority}
-                      </td>
-                      <td>
-                        <div style={{ display: 'flex', gap: '0.5rem' }}>
-                          <button
-                            onClick={() => handleEdit(school)}
-                            className="btn btn-subtle"
-                            style={{ padding: '0.5rem', minWidth: 'auto' }}
-                            title="Edit"
-                          >
-                            <Edit2 size={16} />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(school.id)}
-                            className="btn btn-subtle"
-                            style={{ padding: '0.5rem', minWidth: 'auto', color: 'var(--danger)' }}
-                            title="Delete"
-                          >
-                            <Trash2 size={16} />
-                          </button>
-                        </div>
-                      </td>
+          {studentSchools.length === 0 ? (
+            <EmptyState
+              title="No schools added"
+              subtitle="Add target schools for your students."
+              action={{ label: 'Add School', onClick: () => setIsEditing(true) }}
+            />
+          ) : (
+            <>
+              <div style={{ overflowX: 'auto' }}>
+                <table className="data-table">
+                  <thead>
+                    <tr>
+                      <th>School Name</th>
+                      <th>Deadline</th>
+                      <th>Requirements</th>
+                      <th>Priority</th>
+                      <th>Actions</th>
                     </tr>
-                  ))
-                )}
-              </tbody>
-            </table>
-          </div>
+                  </thead>
+                  <tbody>
+                    {studentSchools.map(school => (
+                      <tr key={school.id}>
+                        <td style={{ fontWeight: '500', color: 'var(--text-hi)' }}>
+                          {school.schoolName}
+                        </td>
+                        <td style={{ color: 'var(--text-lo)' }}>
+                          {school.deadline ? new Date(school.deadline).toLocaleDateString() : '—'}
+                        </td>
+                        <td>
+                          <span
+                            className="tag"
+                            style={{
+                              backgroundColor: `${getStatusColor(school.requirementsStatus)}33`,
+                              color: getStatusColor(school.requirementsStatus)
+                            }}
+                          >
+                            {school.requirementsStatus}
+                          </span>
+                        </td>
+                        <td style={{ textAlign: 'center', fontWeight: '600', color: 'var(--gold)' }}>
+                          {school.priority}
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: '0.5rem' }}>
+                            <button
+                              onClick={() => handleEdit(school)}
+                              className="btn btn-subtle"
+                              style={{ padding: '0.5rem', minWidth: 'auto' }}
+                              title="Edit"
+                            >
+                              <Edit2 size={16} />
+                            </button>
+                            <button
+                              onClick={() => handleDelete(school.id)}
+                              className="btn btn-subtle"
+                              style={{ padding: '0.5rem', minWidth: 'auto', color: 'var(--danger)' }}
+                              title="Delete"
+                            >
+                              <Trash2 size={16} />
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
 
-          {studentSchools.length > 0 && (
-            <div style={{ padding: '1rem', borderTop: `1px solid var(--border)`, color: 'var(--text-muted)', fontSize: '0.85rem' }}>
-              Showing {studentSchools.length} school{studentSchools.length !== 1 ? 's' : ''} sorted by priority
-            </div>
+              <div style={{ padding: '1rem', borderTop: `1px solid var(--border)`, color: 'var(--text-muted)', fontSize: '0.85rem' }}>
+                Showing {studentSchools.length} school{studentSchools.length !== 1 ? 's' : ''} sorted by priority
+              </div>
+            </>
           )}
         </div>
       </div>

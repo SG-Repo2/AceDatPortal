@@ -227,7 +227,7 @@ export function StudentWeeklyPlanPage() {
               {DAT_SECTIONS.map((section) => (
                 <div key={section}>
                   <label className="form-label">{section}</label>
-                  <input className="form-input" type="number" min="0" max="30" value={practiceForm.sectionScores[section]} onChange={(event) => updatePracticeScore(section, event.target.value)} />
+                  <input className="form-input" type="number" min="200" max="600" step="10" value={practiceForm.sectionScores[section]} onChange={(event) => updatePracticeScore(section, event.target.value)} />
                 </div>
               ))}
             </div>

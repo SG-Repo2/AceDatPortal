@@ -49,7 +49,7 @@ export function PracticeTestTrendChart({ tests, height = 280 }) {
           <CartesianGrid stroke="rgba(255,255,255,0.08)" strokeDasharray="3 3" />
           <XAxis dataKey="label" stroke="var(--text-muted)" tickLine={false} axisLine={false} />
           <YAxis
-            domain={[0, 30]}
+            domain={[200, 600]}
             allowDecimals={false}
             stroke="var(--text-muted)"
             tickLine={false}

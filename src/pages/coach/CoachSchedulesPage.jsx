@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { EmptyState } from '../../components/common/EmptyState';
@@ -14,7 +14,7 @@ import { addWeeks, getStartOfWeek, getWeekRangeLabel } from '../../utils/date';
 import { formatHours, formatPercent } from '../../utils/formatters';
 
 export function CoachSchedulesPage() {
-  const { students, weeklyPlans, selfAssessments, saveWeeklyPlan, updateWeeklyPlan, resetDemoPlans } = usePortal();
+  const { students, weeklyPlans, selfAssessments, saveWeeklyPlan, updateWeeklyPlan, resetDemoPlans } = usePortalWithToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedStudentId, setSelectedStudentId] = useState(searchParams.get('student') || students[0]?.id || '');
   const [weekOffset, setWeekOffset] = useState(0);

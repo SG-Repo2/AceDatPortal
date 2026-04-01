@@ -19,6 +19,7 @@ import { sessions as sessionSeeds } from '../../data/sessions';
 
 // ── Airtable imports ────────────────────────────────────────────────
 import { isAirtableConfigured } from '../../lib/airtable/config';
+import { createFarwaCrud } from '../../hooks/useFarwaData';
 import { enqueueRetry, onQueueChange, getQueueState } from '../../lib/airtable/retryQueue';
 import {
   Students as ATStudents,
@@ -63,8 +64,10 @@ const LS_PRACTICE_TESTS = 'acethedat.practiceTests';
 const LS_STUDENT_PAYMENTS = 'acethedat.studentPayments';
 const LS_TEAM_PAYMENTS = 'acethedat.teamPayments';
 
-// ── Farwa's application coaching student IDs ─────────────────────
-const FARWA_STUDENT_IDS = Object.freeze(['STU001', 'STU002', 'STU003']);
+// ── Coach name used to filter application coaching students ──────
+// Students with Coach = 'Farwa' in Airtable are application coaching students.
+// No more hardcoded IDs — just set the Coach field on the student record.
+const APP_COACHING_COACH_NAME = 'Farwa';
 
 const LEGACY_DEMO_EMAIL_SUFFIX = '.demo';
 const BOOTSTRAP_COACH_ACCOUNT = Object.freeze({
@@ -504,10 +507,12 @@ export function PortalProvider({ children }) {
   }, []);
 
   // ── Load all data from Airtable or localStorage ─────────────────
-  const loadAllData = useCallback(async () => {
+  // sessionHint: { role, studentId } — used to scope queries for students
+  const loadAllData = useCallback(async (sessionHint) => {
     if (USE_AIRTABLE) {
       // ── AIRTABLE PATH ──────────────────────────────────────────
       try {
+        const isStudentLogin = sessionHint?.role === 'student' && sessionHint?.studentId;
         const [
           atStudents,
           atMqlEntries,
@@ -516,7 +521,8 @@ export function PortalProvider({ children }) {
           atPlans,
         ] = await Promise.all([
           ATStudents.list(),
-          ATMQLEntries.list(),
+          // Students only need their own MQL data — coaches get everything
+          isStudentLogin ? ATMQLEntries.listForStudent(sessionHint.studentId) : ATMQLEntries.list(),
           ATPayments.listStudentPayments(),
           ATPayments.listTeamPayments(),
           ATWeeklyPlans.list(),
@@ -708,7 +714,7 @@ export function PortalProvider({ children }) {
   useEffect(() => {
     (async () => {
       const storedSession = readLS(LS_SESSION);
-      const { students: loadedStudents } = await loadAllData();
+      const { students: loadedStudents } = await loadAllData(storedSession);
 
       if (storedSession?.role) {
         // Check session expiration (24 hours)
@@ -807,7 +813,7 @@ export function PortalProvider({ children }) {
     };
     setCurrentProfile(profile);
 
-    const { students: loadedStudents } = await loadAllData();
+    const { students: loadedStudents } = await loadAllData({ role: credential.role, studentId: credential.studentId });
     if (credential.studentId) {
       const foundStudent = (loadedStudents || []).find((student) => student.id === credential.studentId) || null;
       if (!foundStudent) {
@@ -933,14 +939,19 @@ export function PortalProvider({ children }) {
     }
 
     const id = getNextStudentId(students);
+    const coachName = studentData.coach || 'Thomas';
     const studentPayload = {
       id,
       name: studentData.name,
       email,
       phone: studentData.phone || '',
+      coach: coachName,
       program: studentData.program || 'DAT Coaching',
       phase: studentData.phase || 'Foundation',
       testDate: studentData.testDate || '',
+      totalPackageHours: studentData.totalPackageHours || 0,
+      usedHours: 0,
+      remainingHours: studentData.totalPackageHours || 0,
       weeklyCommitmentHours: studentData.weeklyCommitmentHours || 15,
       status: 'Active',
       coachNote: '',
@@ -1512,226 +1523,17 @@ export function PortalProvider({ children }) {
       .sort((left, right) => compareByDateDesc(left.date, right.date))
   ), [studentPayments]);
 
-  // ── Farwa CRUD: Applications ───────────────────────────────────
-  const saveApplication = useCallback(async (studentId, data) => {
-    const entry = { ...data, studentId, createdAt: data.createdAt || new Date().toISOString() };
-    if (USE_AIRTABLE) {
-      try {
-        const created = await ATApplications.create(entry);
-        entry.id = created.id || created._id;
-        entry._id = created._id;
-      } catch (err) {
-        console.error('[AceTheDAT] Airtable create application failed:', err);
-        setError(`Failed to save application: ${err.message || 'Unknown error'}`);
-      }
-    }
-    if (!entry.id) entry.id = `app-${Date.now()}`;
-    setApplications((prev) => [...prev, entry]);
-    return entry;
-  }, []);
-
-  const updateApplication = useCallback(async (entryId, updates) => {
-    let airtableId = null;
-    setApplications((prev) => prev.map((a) => {
-      if (a.id !== entryId && a._id !== entryId) return a;
-      airtableId = a._id;
-      return { ...a, ...updates };
-    }));
-    if (USE_AIRTABLE && airtableId) {
-      try { await ATApplications.update(airtableId, updates); }
-      catch (err) { console.error('[AceTheDAT] Airtable update application failed:', err); }
-    }
-  }, []);
-
-  const deleteApplication = useCallback(async (entryId) => {
-    let airtableId = null;
-    setApplications((prev) => {
-      const target = prev.find((a) => a.id === entryId || a._id === entryId);
-      airtableId = target?._id;
-      return prev.filter((a) => a.id !== entryId && a._id !== entryId);
-    });
-    if (USE_AIRTABLE && airtableId) {
-      try { await ATApplications.delete(airtableId); }
-      catch (err) { console.error('[AceTheDAT] Airtable delete application failed:', err); }
-    }
-  }, []);
-
-  // ── Farwa CRUD: Personal Statements ──────────────────────────
-  const savePersonalStatement = useCallback(async (studentId, data) => {
-    const entry = { ...data, studentId, createdAt: data.createdAt || new Date().toISOString(), updatedAt: new Date().toISOString() };
-    if (USE_AIRTABLE) {
-      try {
-        const created = await ATPersonalStatements.create(entry);
-        entry.id = created.id || created._id;
-        entry._id = created._id;
-      } catch (err) {
-        console.error('[AceTheDAT] Airtable create personal statement failed:', err);
-        setError(`Failed to save personal statement: ${err.message || 'Unknown error'}`);
-      }
-    }
-    if (!entry.id) entry.id = `ps-${Date.now()}`;
-    setPersonalStatements((prev) => [...prev, entry]);
-    return entry;
-  }, []);
-
-  const updatePersonalStatement = useCallback(async (entryId, updates) => {
-    let airtableId = null;
-    const updatedData = { ...updates, updatedAt: new Date().toISOString() };
-    setPersonalStatements((prev) => prev.map((s) => {
-      if (s.id !== entryId && s._id !== entryId) return s;
-      airtableId = s._id;
-      return { ...s, ...updatedData };
-    }));
-    if (USE_AIRTABLE && airtableId) {
-      try { await ATPersonalStatements.update(airtableId, updatedData); }
-      catch (err) { console.error('[AceTheDAT] Airtable update personal statement failed:', err); }
-    }
-  }, []);
-
-  const deletePersonalStatement = useCallback(async (entryId) => {
-    let airtableId = null;
-    setPersonalStatements((prev) => {
-      const target = prev.find((s) => s.id === entryId || s._id === entryId);
-      airtableId = target?._id;
-      return prev.filter((s) => s.id !== entryId && s._id !== entryId);
-    });
-    if (USE_AIRTABLE && airtableId) {
-      try { await ATPersonalStatements.delete(airtableId); }
-      catch (err) { console.error('[AceTheDAT] Airtable delete personal statement failed:', err); }
-    }
-  }, []);
-
-  // ── Farwa CRUD: Meeting Notes ────────────────────────────────
-  const saveMeetingNote = useCallback(async (studentId, data) => {
-    const entry = { ...data, studentId, createdAt: data.createdAt || new Date().toISOString() };
-    if (USE_AIRTABLE) {
-      try {
-        const created = await ATMeetingNotes.create(entry);
-        entry.id = created.id || created._id;
-        entry._id = created._id;
-      } catch (err) {
-        console.error('[AceTheDAT] Airtable create meeting note failed:', err);
-        setError(`Failed to save meeting note: ${err.message || 'Unknown error'}`);
-      }
-    }
-    if (!entry.id) entry.id = `mtg-${Date.now()}`;
-    setMeetingNotes((prev) => [...prev, entry]);
-    return entry;
-  }, []);
-
-  const updateMeetingNote = useCallback(async (entryId, updates) => {
-    let airtableId = null;
-    setMeetingNotes((prev) => prev.map((m) => {
-      if (m.id !== entryId && m._id !== entryId) return m;
-      airtableId = m._id;
-      return { ...m, ...updates };
-    }));
-    if (USE_AIRTABLE && airtableId) {
-      try { await ATMeetingNotes.update(airtableId, updates); }
-      catch (err) { console.error('[AceTheDAT] Airtable update meeting note failed:', err); }
-    }
-  }, []);
-
-  const deleteMeetingNote = useCallback(async (entryId) => {
-    let airtableId = null;
-    setMeetingNotes((prev) => {
-      const target = prev.find((m) => m.id === entryId || m._id === entryId);
-      airtableId = target?._id;
-      return prev.filter((m) => m.id !== entryId && m._id !== entryId);
-    });
-    if (USE_AIRTABLE && airtableId) {
-      try { await ATMeetingNotes.delete(airtableId); }
-      catch (err) { console.error('[AceTheDAT] Airtable delete meeting note failed:', err); }
-    }
-  }, []);
-
-  // ── Farwa CRUD: School Lists ─────────────────────────────────
-  const saveSchoolListEntry = useCallback(async (studentId, data) => {
-    const entry = { ...data, studentId, createdAt: data.createdAt || new Date().toISOString() };
-    if (USE_AIRTABLE) {
-      try {
-        const created = await ATSchoolLists.create(entry);
-        entry.id = created.id || created._id;
-        entry._id = created._id;
-      } catch (err) {
-        console.error('[AceTheDAT] Airtable create school list entry failed:', err);
-        setError(`Failed to save school list entry: ${err.message || 'Unknown error'}`);
-      }
-    }
-    if (!entry.id) entry.id = `sl-${Date.now()}`;
-    setSchoolLists((prev) => [...prev, entry]);
-    return entry;
-  }, []);
-
-  const updateSchoolListEntry = useCallback(async (entryId, updates) => {
-    let airtableId = null;
-    setSchoolLists((prev) => prev.map((s) => {
-      if (s.id !== entryId && s._id !== entryId) return s;
-      airtableId = s._id;
-      return { ...s, ...updates };
-    }));
-    if (USE_AIRTABLE && airtableId) {
-      try { await ATSchoolLists.update(airtableId, updates); }
-      catch (err) { console.error('[AceTheDAT] Airtable update school list entry failed:', err); }
-    }
-  }, []);
-
-  const deleteSchoolListEntry = useCallback(async (entryId) => {
-    let airtableId = null;
-    setSchoolLists((prev) => {
-      const target = prev.find((s) => s.id === entryId || s._id === entryId);
-      airtableId = target?._id;
-      return prev.filter((s) => s.id !== entryId && s._id !== entryId);
-    });
-    if (USE_AIRTABLE && airtableId) {
-      try { await ATSchoolLists.delete(airtableId); }
-      catch (err) { console.error('[AceTheDAT] Airtable delete school list entry failed:', err); }
-    }
-  }, []);
-
-  // ── Farwa CRUD: Milestones ───────────────────────────────────
-  const saveMilestone = useCallback(async (studentId, data) => {
-    const entry = { ...data, studentId, createdAt: data.createdAt || new Date().toISOString() };
-    if (USE_AIRTABLE) {
-      try {
-        const created = await ATMilestones.create(entry);
-        entry.id = created.id || created._id;
-        entry._id = created._id;
-      } catch (err) {
-        console.error('[AceTheDAT] Airtable create milestone failed:', err);
-        setError(`Failed to save milestone: ${err.message || 'Unknown error'}`);
-      }
-    }
-    if (!entry.id) entry.id = `ms-${Date.now()}`;
-    setMilestones((prev) => [...prev, entry]);
-    return entry;
-  }, []);
-
-  const updateMilestone = useCallback(async (entryId, updates) => {
-    let airtableId = null;
-    setMilestones((prev) => prev.map((m) => {
-      if (m.id !== entryId && m._id !== entryId) return m;
-      airtableId = m._id;
-      return { ...m, ...updates };
-    }));
-    if (USE_AIRTABLE && airtableId) {
-      try { await ATMilestones.update(airtableId, updates); }
-      catch (err) { console.error('[AceTheDAT] Airtable update milestone failed:', err); }
-    }
-  }, []);
-
-  const deleteMilestone = useCallback(async (entryId) => {
-    let airtableId = null;
-    setMilestones((prev) => {
-      const target = prev.find((m) => m.id === entryId || m._id === entryId);
-      airtableId = target?._id;
-      return prev.filter((m) => m.id !== entryId && m._id !== entryId);
-    });
-    if (USE_AIRTABLE && airtableId) {
-      try { await ATMilestones.delete(airtableId); }
-      catch (err) { console.error('[AceTheDAT] Airtable delete milestone failed:', err); }
-    }
-  }, []);
+  // ── Farwa CRUD (extracted to useFarwaData.js) ──────────────────
+  const farwaCrud = useMemo(() => createFarwaCrud({
+    setApplications, setPersonalStatements, setMeetingNotes, setSchoolLists, setMilestones, setError,
+  }), []);
+  const {
+    saveApplication, updateApplication, deleteApplication,
+    savePersonalStatement, updatePersonalStatement, deletePersonalStatement,
+    saveMeetingNote, updateMeetingNote, deleteMeetingNote,
+    saveSchoolListEntry, updateSchoolListEntry, deleteSchoolListEntry,
+    saveMilestone, updateMilestone, deleteMilestone,
+  } = farwaCrud;
 
   // ── Derived state ─────────────────────────────────────────────
   const weeklyPlan = useMemo(() => {
@@ -1774,7 +1576,7 @@ export function PortalProvider({ children }) {
     studentPayments,
     teamPayments,
     // ── Farwa application coaching data ──
-    farwaStudentIds: FARWA_STUDENT_IDS,
+    farwaStudentIds: students.filter(s => s.coach === APP_COACHING_COACH_NAME).map(s => s.id),
     applications,
     personalStatements,
     meetingNotes,

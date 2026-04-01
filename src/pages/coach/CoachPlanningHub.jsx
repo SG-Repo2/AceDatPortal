@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, Trash2 } from 'lucide-react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { DAT_SECTIONS, WEEKDAY_META } from '../../data/manualWorkflow';
 import { calculateStudyAllocation } from '../../features/schedules/utils';
 import { getStartOfWeek, toISODate } from '../../utils/date';
@@ -26,7 +26,7 @@ export function CoachPlanningHub() {
     saveWeeklyPlan,
     practiceTests,
     mqlEntries,
-  } = usePortal();
+  } = usePortalWithToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedStudentId, setSelectedStudentId] = useState(searchParams.get('student') || '');
   const [weekStart, setWeekStart] = useState(searchParams.get('week') || toISODate(getStartOfWeek()));

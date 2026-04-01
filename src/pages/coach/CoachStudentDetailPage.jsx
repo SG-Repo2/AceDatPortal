@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useToast } from '../../components/Toast';
 import { PracticeTestTrendChart } from '../../components/charts/PracticeTestTrendChart';
 import { DAT_SECTIONS, MQL_ERROR_TYPES, WEEKDAY_META } from '../../data/manualWorkflow';
@@ -33,7 +33,7 @@ export function CoachStudentDetailPage() {
     getStudentPayments,
     resetStudentPassword,
     updateStudent,
-  } = usePortal();
+  } = usePortalWithToast();
 
   const [resetting, setResetting] = useState(false);
   const [editing, setEditing] = useState(false);

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { PracticeTestTrendChart } from '../../components/charts/PracticeTestTrendChart';
 import { DAT_SECTIONS, createEmptySectionScores } from '../../data/manualWorkflow';
 
@@ -11,7 +11,7 @@ export function StudentSections() {
     getStudentPracticeTests,
     savePracticeTest,
     deletePracticeTest,
-  } = usePortal();
+  } = usePortalWithToast();
 
   const [form, setForm] = useState({
     testNumber: 1,

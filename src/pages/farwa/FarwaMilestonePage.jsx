@@ -1,10 +1,11 @@
 import { useState, useMemo, useCallback } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, CheckCircle2, Circle, Trash2, Edit2 } from 'lucide-react';
+import { EmptyState } from '../../components/EmptyState';
 
 export function FarwaMilestonePage() {
-  const { students, milestones, farwaStudentIds, saveMilestone, updateMilestone, deleteMilestone } = usePortal();
+  const { students, milestones, farwaStudentIds, saveMilestone, updateMilestone, deleteMilestone } = usePortalWithToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const farwaStudents = useMemo(() => {
@@ -244,9 +245,11 @@ export function FarwaMilestonePage() {
 
           <div style={{ padding: '1.5rem' }}>
             {studentMilestones.length === 0 ? (
-              <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '2rem 0' }}>
-                No milestones yet. Add one to get started.
-              </p>
+              <EmptyState
+                title="No milestones"
+                subtitle="Create milestones to track application progress."
+                action={{ label: 'Add Milestone', onClick: () => setIsEditing(true) }}
+              />
             ) : (
               <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
                 {Object.entries(groupedMilestones).map(([category, items]) => (

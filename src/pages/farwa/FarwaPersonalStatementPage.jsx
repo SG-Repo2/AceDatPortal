@@ -1,10 +1,11 @@
 import { useState, useMemo, useCallback } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useSearchParams } from 'react-router-dom';
 import { Plus, ChevronDown, ChevronUp, MessageSquare, Trash2 } from 'lucide-react';
+import { EmptyState } from '../../components/EmptyState';
 
 export function FarwaPersonalStatementPage() {
-  const { students, personalStatements, farwaStudentIds, savePersonalStatement, updatePersonalStatement, deletePersonalStatement } = usePortal();
+  const { students, personalStatements, farwaStudentIds, savePersonalStatement, updatePersonalStatement, deletePersonalStatement } = usePortalWithToast();
   const [searchParams, setSearchParams] = useSearchParams();
 
   const farwaStudents = useMemo(() => {
@@ -140,9 +141,11 @@ export function FarwaPersonalStatementPage() {
       {/* Statements Timeline */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: '1.5rem' }}>
         {studentStatements.length === 0 ? (
-          <div className="panel" style={{ padding: '2rem', textAlign: 'center' }}>
-            <p style={{ color: 'var(--text-muted)' }}>No statements yet. Add a version to get started.</p>
-          </div>
+          <EmptyState
+            title="No personal statements"
+            subtitle="Students will see their drafts here once they start writing."
+            action={{ label: 'New Version', onClick: () => setShowNewForm(true) }}
+          />
         ) : (
           studentStatements.map((statement) => (
             <div key={statement.id} className="panel">

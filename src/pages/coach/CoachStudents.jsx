@@ -2,8 +2,9 @@ import { useMemo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Plus, UserPlus } from 'lucide-react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { TableSkeleton } from '../../components/LoadingSkeleton';
+import { EmptyState } from '../../components/EmptyState';
 import { sanitize, isValidEmail, clampLength } from '../../utils/validation';
 
 const PROGRAMS = ['DAT Coaching', 'DAT Biology', 'DAT Chemistry', 'DAT Reading', 'DAT QR', 'Application Support'];
@@ -294,7 +295,7 @@ function AddStudentModal({ onClose, onSubmit, existingStudents = [] }) {
 }
 
 export function CoachStudents() {
-  const { students, addStudent, weeklyPlans, practiceTests, mqlEntries, loading } = usePortal();
+  const { students, addStudent, weeklyPlans, practiceTests, mqlEntries, loading } = usePortalWithToast();
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
 
@@ -321,80 +322,75 @@ export function CoachStudents() {
       </div>
 
       <div style={{ display: 'grid', gap: 12 }}>
-        {roster.map((student) => {
-          const studentPlans = Object.values(weeklyPlans || {}).filter((plan) => plan.studentId === student.id);
-          const studentTests = practiceTests.filter((test) => test.studentId === student.id);
-          const studentMql = mqlEntries.filter((entry) => entry.studentId === student.id);
+        {roster.length === 0 ? (
+          <EmptyState
+            title="No students yet"
+            subtitle="Use the Add Student page to onboard your first student."
+            action={{ label: 'Add Student', onClick: () => setShowModal(true) }}
+          />
+        ) : (
+          roster.map((student) => {
+            const studentPlans = Object.values(weeklyPlans || {}).filter((plan) => plan.studentId === student.id);
+            const studentTests = practiceTests.filter((test) => test.studentId === student.id);
+            const studentMql = mqlEntries.filter((entry) => entry.studentId === student.id);
 
-          return (
-            <button
-              key={student.id}
-              type="button"
-              onClick={() => navigate(`/coach/students/${student.id}`)}
-              style={{
-                width: '100%',
-                padding: '18px 20px',
-                borderRadius: 16,
-                border: '1px solid var(--border)',
-                background: 'var(--bg-panel)',
-                textAlign: 'left',
-                cursor: 'pointer',
-              }}
-            >
-              <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: 16, alignItems: 'center' }}>
-                <div style={{
-                  width: 46,
-                  height: 46,
-                  borderRadius: '50%',
-                  background: `${student.color}20`,
-                  border: `1px solid ${student.color}50`,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  color: student.color,
-                  fontWeight: 700,
+            return (
+              <button
+                key={student.id}
+                type="button"
+                onClick={() => navigate(`/coach/students/${student.id}`)}
+                style={{
+                  width: '100%',
+                  padding: '18px 20px',
+                  borderRadius: 16,
+                  border: '1px solid var(--border)',
+                  background: 'var(--bg-panel)',
+                  textAlign: 'left',
+                  cursor: 'pointer',
                 }}
-                >
-                  {student.initials}
-                </div>
-
-                <div>
-                  <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 4 }}>
-                    {student.name}
+              >
+                <div style={{ display: 'grid', gridTemplateColumns: 'auto 1fr auto', gap: 16, alignItems: 'center' }}>
+                  <div style={{
+                    width: 46,
+                    height: 46,
+                    borderRadius: '50%',
+                    background: `${student.color}20`,
+                    border: `1px solid ${student.color}50`,
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    color: student.color,
+                    fontWeight: 700,
+                  }}
+                  >
+                    {student.initials}
                   </div>
-                  <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
-                    <span className="tag tag-muted">{student.id}</span>
-                    <span className="tag tag-gold">{student.program || 'DAT Coaching'}</span>
-                    <span className={`tag ${student.status === 'Active' ? 'tag-success' : 'tag-muted'}`}>{student.status}</span>
+
+                  <div>
+                    <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 4 }}>
+                      {student.name}
+                    </div>
+                    <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginBottom: 8 }}>
+                      <span className="tag tag-muted">{student.id}</span>
+                      <span className="tag tag-gold">{student.program || 'DAT Coaching'}</span>
+                      <span className={`tag ${student.status === 'Active' ? 'tag-success' : 'tag-muted'}`}>{student.status}</span>
+                    </div>
+                    <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', fontSize: 12, color: 'var(--text-lo)' }}>
+                      <span>{studentPlans.length} plans</span>
+                      <span>{studentTests.length} practice tests</span>
+                      <span>{studentMql.length} MQL entries</span>
+                      <span>Balance: ${Number(student.remainingBalance || 0).toFixed(2)}</span>
+                    </div>
                   </div>
-                  <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', fontSize: 12, color: 'var(--text-lo)' }}>
-                    <span>{studentPlans.length} plans</span>
-                    <span>{studentTests.length} practice tests</span>
-                    <span>{studentMql.length} MQL entries</span>
-                    <span>Balance: ${Number(student.remainingBalance || 0).toFixed(2)}</span>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--gold)' }}>
+                    <Plus size={16} style={{ opacity: 0 }} />
+                    <span style={{ fontSize: 12, fontWeight: 700 }}>Open</span>
                   </div>
                 </div>
-
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10, color: 'var(--gold)' }}>
-                  <Plus size={16} style={{ opacity: 0 }} />
-                  <span style={{ fontSize: 12, fontWeight: 700 }}>Open</span>
-                </div>
-              </div>
-            </button>
-          );
-        })}
-
-        {roster.length === 0 && (
-          <div style={{
-            padding: '28px 20px',
-            borderRadius: 16,
-            border: '1px dashed var(--border)',
-            textAlign: 'center',
-            color: 'var(--text-muted)',
-          }}
-          >
-            No students yet. Create a student to begin the manual workflow.
-          </div>
+              </button>
+            );
+          })
         )}
       </div>
 

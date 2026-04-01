@@ -22,7 +22,7 @@ export function CoachSessionsPage() {
   const scheduledSessions = sessions.filter((session) => session.status === 'Scheduled').length;
 
   return (
-    <div className="page-stack">
+    <div className="animate-in page-stack">
       <PageIntro
         description="Session history stays local and read-only for now, but the table shape mirrors what a real sessions repository would return."
         eyebrow="Coach Portal"

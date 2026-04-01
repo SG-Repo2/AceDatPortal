@@ -105,7 +105,7 @@ export function CoachMQLAggregator() {
   const maxErrorCount = Math.max(...Object.values(stats.errorDist), 1);
 
   return (
-    <div style={styles.container}>
+    <div className="animate-in" style={styles.container}>
       <div style={styles.header}>
         <div>
           <h1 style={styles.title}>MQL Aggregator</h1>
