@@ -124,7 +124,7 @@ export function StudentWeeklyPlanPage() {
         <div className="panel-header">
           <span className="panel-title">Suggested Study Hours This Week</span>
         </div>
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(80px, 1fr))', gap: 10 }}>
           {Object.entries(suggestedHours).map(([sectionCode, hours]) => (
             <div key={sectionCode} style={{ padding: '12px 14px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-panel-hover)' }}>
               <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>{sectionCode}</div>
@@ -134,7 +134,7 @@ export function StudentWeeklyPlanPage() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(7, minmax(0, 1fr))', gap: 8, marginBottom: 18 }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(42px, 1fr))', gap: 8, marginBottom: 18 }}>
         {weeklyPlan.days.map((day, index) => (
           <button
             key={day.id}
@@ -207,13 +207,13 @@ export function StudentWeeklyPlanPage() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)', gap: 18 }}>
+      <div className="resp-grid-form" style={{ gap: 18 }}>
         <div className="panel">
           <div className="panel-header">
             <span className="panel-title">Log Practice Test</span>
           </div>
           <div style={{ display: 'grid', gap: 12 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
               <div>
                 <label className="form-label">Practice Test #</label>
                 <input className="form-input" type="number" min="1" max="15" value={practiceForm.testNumber} onChange={(event) => setPracticeForm((current) => ({ ...current, testNumber: event.target.value }))} />
@@ -223,7 +223,7 @@ export function StudentWeeklyPlanPage() {
                 <input className="form-input" type="date" value={practiceForm.date} onChange={(event) => setPracticeForm((current) => ({ ...current, date: event.target.value }))} />
               </div>
             </div>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(100px, 1fr))', gap: 12 }}>
               {DAT_SECTIONS.map((section) => (
                 <div key={section}>
                   <label className="form-label">{section}</label>
@@ -241,7 +241,7 @@ export function StudentWeeklyPlanPage() {
             <span className="panel-title">Log MQL Entry</span>
           </div>
           <div style={{ display: 'grid', gap: 12 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
               <select className="form-select" value={mqlForm.section} onChange={(event) => setMqlForm((current) => ({ ...current, section: event.target.value }))}>
                 {['Bio', 'GChem', 'OChem', 'PAT', 'RC', 'QR'].map((section) => <option key={section} value={section}>{section}</option>)}
               </select>

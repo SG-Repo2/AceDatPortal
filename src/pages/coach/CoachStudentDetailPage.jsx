@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { useToast } from '../../components/Toast';
 import { PracticeTestTrendChart } from '../../components/charts/PracticeTestTrendChart';
 import { DAT_SECTIONS, MQL_ERROR_TYPES, WEEKDAY_META } from '../../data/manualWorkflow';
 import { formatCurrency } from '../../utils/formatters';
+import { KeyRound, Pencil, Check } from 'lucide-react';
 
 function buildMqlSummary(entries) {
   return DAT_SECTIONS.map((section) => {
@@ -22,13 +24,20 @@ function buildMqlSummary(entries) {
 
 export function CoachStudentDetailPage() {
   const { studentId } = useParams();
+  const { showToast } = useToast();
   const {
     students,
     getWeeklyPlan,
     getStudentPracticeTests,
     getStudentMqlEntries,
     getStudentPayments,
+    resetStudentPassword,
+    updateStudent,
   } = usePortal();
+
+  const [resetting, setResetting] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [editData, setEditData] = useState({});
 
   const student = students.find((entry) => entry.id === studentId) || null;
   const weeklyPlan = student ? getWeeklyPlan(student.id) : null;
@@ -38,6 +47,24 @@ export function CoachStudentDetailPage() {
 
   const mqlSummary = useMemo(() => buildMqlSummary(mqlEntries), [mqlEntries]);
   const totalPlanTasks = weeklyPlan?.days?.reduce((sum, day) => sum + day.tasks.length, 0) || 0;
+
+  const handleResetPassword = async () => {
+    if (!confirm(`Reset this student's password to the default?`)) return;
+    setResetting(true);
+    const result = await resetStudentPassword(student.email);
+    setResetting(false);
+    if (result?.success) {
+      showToast(`Password reset successfully. The student should use the default password to log in, then change it in Settings.`, 'success');
+    } else {
+      showToast(result?.error || 'Failed to reset password', 'error');
+    }
+  };
+
+  const handleSaveEdit = async () => {
+    await updateStudent(student.id, editData);
+    setEditing(false);
+    showToast('Student info updated!', 'success');
+  };
 
   if (!student) {
     return (
@@ -79,9 +106,51 @@ export function CoachStudentDetailPage() {
             <Link className="btn btn-gold" to="/coach/payments">
               Open Payments
             </Link>
+            <button className="btn btn-subtle" onClick={handleResetPassword} disabled={resetting}>
+              <KeyRound size={14} />
+              {resetting ? 'Resetting...' : 'Reset Password'}
+            </button>
+            {!editing ? (
+              <button className="btn btn-subtle" onClick={() => { setEditing(true); setEditData({ name: student.name, email: student.email, phone: student.phone, testDate: student.testDate, program: student.program, phase: student.phase, status: student.status, coachNote: student.coachNote || '' }); }}>
+                <Pencil size={14} /> Edit Info
+              </button>
+            ) : (
+              <button className="btn btn-gold" onClick={handleSaveEdit}>
+                <Check size={14} /> Save Changes
+              </button>
+            )}
           </div>
         </div>
       </div>
+
+      {editing && (
+        <div className="panel" style={{ marginBottom: 18 }}>
+          <div className="panel-header">
+            <span className="panel-title">Edit Student Info</span>
+            <button className="btn btn-subtle" onClick={() => setEditing(false)}>Cancel</button>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
+            {[
+              { label: 'Full Name', key: 'name' },
+              { label: 'Email', key: 'email' },
+              { label: 'Phone', key: 'phone' },
+              { label: 'Test Date', key: 'testDate', type: 'date' },
+              { label: 'Package', key: 'program' },
+              { label: 'Phase', key: 'phase' },
+              { label: 'Status', key: 'status' },
+            ].map(field => (
+              <div key={field.key}>
+                <label className="form-label">{field.label}</label>
+                <input className="form-input" type={field.type || 'text'} value={editData[field.key] || ''} onChange={e => setEditData(prev => ({ ...prev, [field.key]: e.target.value }))} />
+              </div>
+            ))}
+            <div style={{ gridColumn: '1 / -1' }}>
+              <label className="form-label">Coach Note</label>
+              <textarea className="form-textarea" rows={3} value={editData.coachNote || ''} onChange={e => setEditData(prev => ({ ...prev, coachNote: e.target.value }))} placeholder="Add a note visible to the student..." />
+            </div>
+          </div>
+        </div>
+      )}
 
       <div className="stat-grid stat-grid-4" style={{ marginBottom: 18 }}>
         <div className="stat-card">
@@ -108,7 +177,7 @@ export function CoachStudentDetailPage() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.4fr) minmax(320px, 1fr)', gap: 18, alignItems: 'start', marginBottom: 18 }}>
+      <div className="resp-grid-2col" style={{ marginBottom: 18 }}>
         <div className="panel">
           <div className="panel-header">
             <span className="panel-title">Current Weekly Plan</span>

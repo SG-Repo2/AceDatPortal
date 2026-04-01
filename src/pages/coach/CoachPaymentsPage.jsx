@@ -120,7 +120,7 @@ export function CoachPaymentsPage() {
         </div>
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.15fr) minmax(320px, 1fr)', gap: 18, alignItems: 'start' }}>
+      <div className="resp-grid-2col">
         <div style={{ display: 'grid', gap: 18 }}>
           <div className="panel">
             <div className="panel-header">
@@ -141,7 +141,7 @@ export function CoachPaymentsPage() {
 
               {selectedStudent && (
                 <>
-                  <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+                  <div style={{ display: 'grid', gap: 12 }}>
                     <div>
                       <label className="form-label">Amount Paid</label>
                       <input
@@ -188,7 +188,7 @@ export function CoachPaymentsPage() {
             </div>
             {selectedStudent ? (
               <div style={{ display: 'grid', gap: 12 }}>
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+                <div style={{ display: 'grid', gap: 12 }}>
                   <div>
                     <label className="form-label">Date</label>
                     <input

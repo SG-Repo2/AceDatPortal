@@ -1,9 +1,24 @@
 [build]
-  command = "npm run build"
   publish = "dist"
+  functions = "netlify/functions"
 
-# Handle client-side routing — all routes serve index.html
+# Proxy Airtable API requests to the serverless function (MUST be before catch-all)
+[[redirects]]
+  from = "/api/airtable/*"
+  to = "/.netlify/functions/airtable-proxy/:splat"
+  status = 200
+
+# Handle client-side routing — all other routes serve index.html
 [[redirects]]
   from = "/*"
   to = "/index.html"
   status = 200
+
+# Security headers
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Frame-Options = "DENY"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=()"

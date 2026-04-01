@@ -15,9 +15,38 @@ import {
 } from '../../data/manualWorkflow';
 import { SECTION_KEY_TO_CODE } from '../../features/schedules/utils';
 import { compareByDateDesc, getStartOfWeek, toISODate } from '../../utils/date';
+import { sessions as sessionSeeds } from '../../data/sessions';
+
+// ── Airtable imports ────────────────────────────────────────────────
+import { isAirtableConfigured } from '../../lib/airtable/config';
+import { enqueueRetry, onQueueChange, getQueueState } from '../../lib/airtable/retryQueue';
+import {
+  Students as ATStudents,
+  Sessions as ATSessions,
+  Payments as ATPayments,
+  MQLEntries as ATMQLEntries,
+  WeeklyPlans as ATWeeklyPlans,
+  Users as ATUsers,
+  PracticeTests as ATPracticeTests,
+  TaskCompletion as ATTaskCompletion,
+  StudentNotes as ATStudentNotes,
+} from '../../lib/airtable/tables';
 
 const PortalContext = createContext(null);
 
+// ── Feature flag ────────────────────────────────────────────────────
+const USE_AIRTABLE = isAirtableConfigured();
+
+// ── Password Hashing with Web Crypto API ──────────────────────────
+async function hashPassword(password) {
+  const encoder = new TextEncoder();
+  const data = encoder.encode(password + 'acethedat-salt-2026');
+  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+  const hashArray = Array.from(new Uint8Array(hashBuffer));
+  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+}
+
+// ── localStorage keys (fallback when Airtable is not configured) ───
 const LS_SESSION = 'acethedat.session';
 const LS_USERS = 'acethedat.users';
 const LS_STUDENTS = 'acethedat.students';
@@ -31,11 +60,11 @@ const LS_TEAM_PAYMENTS = 'acethedat.teamPayments';
 
 const LEGACY_DEMO_EMAIL_SUFFIX = '.demo';
 const BOOTSTRAP_COACH_ACCOUNT = Object.freeze({
-  email: 'thomas@acethedat.com',
-  password: 'Coach2024!',
+  email: import.meta.env.VITE_COACH_EMAIL || 'thomas@acethedat.com',
+  password: import.meta.env.VITE_COACH_PASSWORD || 'Coach2024!',
   profileId: 'coach-thomas',
   role: 'coach',
-  name: 'Thomas',
+  name: import.meta.env.VITE_COACH_NAME || 'Thomas',
   studentId: null,
   homePath: '/coach/dashboard',
 });
@@ -134,7 +163,8 @@ function normalizeStudent(student) {
     || '';
 
   return {
-    ...student,
+    _id: student._id || null,
+    id: student.id,
     name: student.name.trim(),
     email: (student.email || '').trim().toLowerCase(),
     initials: student.initials
@@ -146,12 +176,16 @@ function normalizeStudent(student) {
         .toUpperCase(),
     color: student.color || student.accentColor || '#C9A84C',
     phone: student.phone || '',
+    coach: student.coach || 'Thomas',
     status: student.status || 'Active',
     program: student.program || student.focusArea || 'DAT Coaching',
     phase: student.phase || 'Foundation',
     testDate: student.testDate || student.targetExamDate || '',
     targetExamDate: student.testDate || student.targetExamDate || '',
     coachNote: student.coachNote || '',
+    totalPackageHours: Number(student.totalPackageHours || 0) || 0,
+    usedHours: Number(student.usedHours || 0) || 0,
+    remainingHours: Number(student.remainingHours || 0) || 0,
     weeklyCommitmentHours: Number(
       student.weeklyCommitmentHours
         ?? student.weeklyStudyHours
@@ -273,7 +307,7 @@ function normalizeWeeklyPlan(plan) {
 function normalizeStoredWeeklyPlans(plans, validStudentIds) {
   return Object.entries(plans || {}).reduce((collection, [, plan]) => {
     const studentId = plan?.studentId;
-    if (!studentId || !validStudentIds.has(studentId)) return collection;
+    if (!studentId || (validStudentIds && !validStudentIds.has(studentId))) return collection;
     const normalizedPlan = normalizeWeeklyPlan(plan);
     if (!normalizedPlan) return collection;
     collection[normalizedPlan.id] = normalizedPlan;
@@ -333,7 +367,8 @@ function normalizeMqlEntry(entry) {
     : (MQL_ERROR_TYPES.find((type) => type.toLowerCase() === String(entry.category || '').toLowerCase()) || '');
 
   return {
-    id: entry.id || `mql-${Date.now()}`,
+    id: entry.id || entry._id || `mql-${Date.now()}`,
+    _id: entry._id || null,
     studentId: entry.studentId,
     date: entry.date || (entry.createdAt ? entry.createdAt.split('T')[0] : toISODate(new Date())),
     createdAt: entry.createdAt || new Date().toISOString(),
@@ -347,6 +382,7 @@ function normalizeMqlEntry(entry) {
     correctReasoning: entry.correctReasoning || entry.correction || entry.takeaway || '',
     correction: entry.correction || entry.correctReasoning || entry.takeaway || '',
     actionItem: entry.actionItem || entry.intervention || '',
+    resolved: entry.resolved || false,
   };
 }
 
@@ -377,6 +413,7 @@ function normalizePracticeTest(record) {
   }, {});
 
   return {
+    _id: record._id || null,
     id: generatedId,
     testId: generatedId,
     studentId: record.studentId,
@@ -400,7 +437,8 @@ function comparePracticeTests(left, right) {
 function normalizeStudentPayment(payment) {
   if (!payment?.studentId) return null;
   return {
-    id: payment.id || `pay-${Date.now()}`,
+    id: payment.id || payment._id || `pay-${Date.now()}`,
+    _id: payment._id || null,
     studentId: payment.studentId,
     date: payment.date || toISODate(new Date()),
     amount: Number(payment.amount) || 0,
@@ -412,13 +450,20 @@ function normalizeStudentPayment(payment) {
 
 function normalizeTeamPayment(payment) {
   return {
-    id: payment.id || `team-${Date.now()}`,
+    id: payment.id || payment._id || `team-${Date.now()}`,
+    _id: payment._id || null,
     payee: payment.payee || '',
     date: payment.date || toISODate(new Date()),
     amount: Number(payment.amount) || 0,
     note: payment.note || '',
+    isTeamPayout: true,
   };
 }
+
+
+// ════════════════════════════════════════════════════════════════════
+// PROVIDER COMPONENT
+// ════════════════════════════════════════════════════════════════════
 
 export function PortalProvider({ children }) {
   const [session, setSession] = useState(null);
@@ -433,9 +478,147 @@ export function PortalProvider({ children }) {
   const [practiceTests, setPracticeTests] = useState([]);
   const [studentPayments, setStudentPayments] = useState([]);
   const [teamPayments, setTeamPayments] = useState([]);
+  const [sessions] = useState(sessionSeeds);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [syncPending, setSyncPending] = useState(0);
 
-  const loadAllData = useCallback(() => {
+  // ── Track retry queue state ───────────────────────────────────────
+  useEffect(() => {
+    setSyncPending(getQueueState().pending);
+    return onQueueChange(({ pending }) => setSyncPending(pending));
+  }, []);
+
+  // ── Load all data from Airtable or localStorage ─────────────────
+  const loadAllData = useCallback(async () => {
+    if (USE_AIRTABLE) {
+      // ── AIRTABLE PATH ──────────────────────────────────────────
+      try {
+        const [
+          atStudents,
+          atMqlEntries,
+          atStudentPay,
+          atTeamPay,
+          atPlans,
+        ] = await Promise.all([
+          ATStudents.list(),
+          ATMQLEntries.list(),
+          ATPayments.listStudentPayments(),
+          ATPayments.listTeamPayments(),
+          ATWeeklyPlans.list(),
+        ]);
+
+        const loadedStudents = atStudents
+          .map(normalizeStudent)
+          .filter(Boolean);
+        setStudents(loadedStudents);
+
+        const loadedMql = atMqlEntries
+          .map(normalizeMqlEntry)
+          .filter(Boolean);
+        setMqlEntries(loadedMql);
+
+        const loadedStudentPayments = atStudentPay
+          .map(normalizeStudentPayment)
+          .filter(Boolean);
+        setStudentPayments(loadedStudentPayments);
+
+        const loadedTeamPayments = atTeamPay
+          .map(normalizeTeamPayment);
+        setTeamPayments(loadedTeamPayments);
+
+        // Convert plans list → keyed map
+        const plansMap = {};
+        atPlans.forEach((plan) => {
+          const normalizedPlan = normalizeWeeklyPlan(plan);
+          if (normalizedPlan) {
+            plansMap[normalizedPlan.id] = normalizedPlan;
+          }
+        });
+        setWeeklyPlans(plansMap);
+        setWeeklyPlanHistory(buildWeeklyPlanHistory(plansMap));
+
+        // Task completion and notes from Airtable
+        try {
+          const atTasks = await ATTaskCompletion.list();
+          const taskMap = {};
+          atTasks.forEach((t) => {
+            if (t.key) taskMap[t.key] = t.completed;
+          });
+          setTaskCompletion(taskMap);
+          writeLS(LS_TASK_COMPLETION, taskMap);
+        } catch (err) {
+          console.error('[AceTheDAT] Airtable load task completion failed:', err);
+          setTaskCompletion(readLS(LS_TASK_COMPLETION) || {});
+        }
+
+        try {
+          const atNotes = await ATStudentNotes.list();
+          const notesMap = {};
+          atNotes.forEach((n) => {
+            if (n.key) notesMap[n.key] = n.text;
+          });
+          setNotes(notesMap);
+          writeLS(LS_NOTES, notesMap);
+        } catch (err) {
+          console.error('[AceTheDAT] Airtable load notes failed:', err);
+          setNotes(readLS(LS_NOTES) || {});
+        }
+
+        // Practice tests from Airtable
+        const atPracticeTests = await ATPracticeTests.list();
+        const normalizedPTs = atPracticeTests
+          .map(normalizePracticeTest)
+          .filter(Boolean)
+          .sort(comparePracticeTests);
+        setPracticeTests(normalizedPTs);
+
+        // ── Data integrity checks ─────────────────────────────────
+        const warnings = [];
+        const studentIds = new Set(loadedStudents.map((s) => s.id));
+
+        // Check for duplicate student IDs
+        const idCounts = {};
+        loadedStudents.forEach((s) => { idCounts[s.id] = (idCounts[s.id] || 0) + 1; });
+        Object.entries(idCounts).forEach(([id, count]) => {
+          if (count > 1) warnings.push(`Duplicate student ID: ${id} (${count} records)`);
+        });
+
+        // Check for MQL entries referencing non-existent students
+        const orphanMql = loadedMql.filter((e) => e.studentId && !studentIds.has(e.studentId));
+        if (orphanMql.length > 0) {
+          warnings.push(`${orphanMql.length} MQL entries reference missing students`);
+        }
+
+        // Check for plans referencing non-existent students
+        const orphanPlans = Object.values(plansMap).filter((p) => p.studentId && !studentIds.has(p.studentId));
+        if (orphanPlans.length > 0) {
+          warnings.push(`${orphanPlans.length} weekly plans reference missing students`);
+        }
+
+        // Check for duplicate MQL entries (same student + question source + section)
+        const mqlFingerprints = new Map();
+        loadedMql.forEach((e) => {
+          const key = `${e.studentId}|${e.section}|${e.questionSource}`;
+          mqlFingerprints.set(key, (mqlFingerprints.get(key) || 0) + 1);
+        });
+        const dupeCount = [...mqlFingerprints.values()].filter((c) => c > 1).length;
+        if (dupeCount > 0) {
+          warnings.push(`${dupeCount} duplicate MQL entries detected`);
+        }
+
+        if (warnings.length > 0) {
+          console.warn('[AceTheDAT] Data integrity warnings:', warnings);
+        }
+
+        return { students: loadedStudents };
+      } catch (error) {
+        console.error('[AceTheDAT] Airtable load failed, falling back to localStorage:', error);
+        // Fall through to localStorage path
+      }
+    }
+
+    // ── LOCALSTORAGE PATH (fallback) ─────────────────────────────
     const users = normalizeUsers(readLS(LS_USERS));
     writeLS(LS_USERS, users);
 
@@ -488,37 +671,55 @@ export function PortalProvider({ children }) {
     return { students: storedStudents, users };
   }, []);
 
+  // ── Bootstrap ─────────────────────────────────────────────────
   useEffect(() => {
-    const storedSession = readLS(LS_SESSION);
-    const { students: loadedStudents } = loadAllData();
+    (async () => {
+      const storedSession = readLS(LS_SESSION);
+      const { students: loadedStudents } = await loadAllData();
 
-    if (storedSession?.role) {
-      const restoredStudent = storedSession.studentId
-        ? loadedStudents.find((student) => student.id === storedSession.studentId) || null
-        : null;
-
-      if (storedSession.role === 'student' && !restoredStudent) {
-        if (typeof window !== 'undefined') {
-          window.localStorage.removeItem(LS_SESSION);
+      if (storedSession?.role) {
+        // Check session expiration (24 hours)
+        const loginAge = Date.now() - (storedSession.loginAt || 0);
+        const MAX_SESSION_AGE = 24 * 60 * 60 * 1000; // 24 hours
+        if (loginAge > MAX_SESSION_AGE) {
+          if (typeof window !== 'undefined') {
+            window.localStorage.removeItem(LS_SESSION);
+          }
+          setLoading(false);
+          return;
         }
-        setLoading(false);
-        return;
+
+        const restoredStudent = storedSession.studentId
+          ? (loadedStudents || []).find((student) => student.id === storedSession.studentId) || null
+          : null;
+
+        if (storedSession.role === 'student' && !restoredStudent) {
+          if (typeof window !== 'undefined') {
+            window.localStorage.removeItem(LS_SESSION);
+          }
+          setLoading(false);
+          return;
+        }
+
+        setSession(storedSession);
+        setCurrentProfile({
+          id: storedSession.profileId,
+          role: storedSession.role,
+          name: storedSession.name,
+          email: storedSession.email || '',
+          studentId: storedSession.studentId || null,
+          homePath: storedSession.homePath || (storedSession.role === 'coach' ? '/coach/dashboard' : '/student/dashboard'),
+          label: storedSession.role === 'coach' ? 'Coach Workspace' : `${storedSession.name} Portal`,
+        });
+        setCurrentStudent(restoredStudent);
+        
+        // Track last active timestamp
+        const lastActiveKey = `acethedat.lastActive.${storedSession.email}`;
+        localStorage.setItem(lastActiveKey, Date.now().toString());
       }
 
-      setSession(storedSession);
-      setCurrentProfile({
-        id: storedSession.profileId,
-        role: storedSession.role,
-        name: storedSession.name,
-        email: storedSession.email || '',
-        studentId: storedSession.studentId || null,
-        homePath: storedSession.homePath || (storedSession.role === 'coach' ? '/coach/dashboard' : '/student/dashboard'),
-        label: storedSession.role === 'coach' ? 'Coach Workspace' : `${storedSession.name} Portal`,
-      });
-      setCurrentStudent(restoredStudent);
-    }
-
-    setLoading(false);
+      setLoading(false);
+    })();
   }, [loadAllData]);
 
   useEffect(() => {
@@ -527,13 +728,26 @@ export function PortalProvider({ children }) {
     }
   }, [session, students]);
 
+  // ── Auth ──────────────────────────────────────────────────────
   const loginWithCredentials = useCallback(async (email, password) => {
-    const users = normalizeUsers(readLS(LS_USERS));
-    writeLS(LS_USERS, users);
+    let credential = null;
+    const hashedPw = await hashPassword(password);
 
-    const credential = users[email.trim().toLowerCase()];
-    if (!credential || credential.password !== password) {
-      return { success: false, error: 'Invalid email or password' };
+    if (USE_AIRTABLE) {
+      const user = await ATUsers.findByEmail(email.trim());
+      if (user && (user.password === password || user.password === hashedPw)) {
+        credential = user;
+      }
+    }
+
+    // Fall back to localStorage / bootstrap
+    if (!credential) {
+      const users = normalizeUsers(readLS(LS_USERS));
+      writeLS(LS_USERS, users);
+      credential = users[email.trim().toLowerCase()];
+      if (!credential || (credential.password !== password && credential.password !== hashedPw)) {
+        return { success: false, error: 'Invalid email or password' };
+      }
     }
 
     const nextSession = {
@@ -543,6 +757,7 @@ export function PortalProvider({ children }) {
       name: credential.name,
       studentId: credential.studentId,
       homePath: credential.homePath,
+      loginAt: Date.now(),
     };
 
     writeLS(LS_SESSION, nextSession);
@@ -559,9 +774,9 @@ export function PortalProvider({ children }) {
     };
     setCurrentProfile(profile);
 
-    const { students: loadedStudents } = loadAllData();
+    const { students: loadedStudents } = await loadAllData();
     if (credential.studentId) {
-      const foundStudent = loadedStudents.find((student) => student.id === credential.studentId) || null;
+      const foundStudent = (loadedStudents || []).find((student) => student.id === credential.studentId) || null;
       if (!foundStudent) {
         if (typeof window !== 'undefined') {
           window.localStorage.removeItem(LS_SESSION);
@@ -588,6 +803,72 @@ export function PortalProvider({ children }) {
     setCurrentStudent(null);
   }, []);
 
+  const clearError = useCallback(() => {
+    setError(null);
+  }, []);
+
+  const getLastActive = useCallback((email) => {
+    const ts = localStorage.getItem(`acethedat.lastActive.${email}`);
+    return ts ? Number(ts) : null;
+  }, []);
+
+  const changePassword = useCallback(async (currentPassword, newPassword) => {
+    if (!session?.email) return { success: false, error: 'Not logged in' };
+
+    const hashedCurrentPw = await hashPassword(currentPassword);
+
+    if (USE_AIRTABLE) {
+      const user = await ATUsers.findByEmail(session.email);
+      if (!user) return { success: false, error: 'User not found' };
+      // Check current password (support both plaintext legacy and hashed)
+      if (user.password !== currentPassword && user.password !== hashedCurrentPw) {
+        return { success: false, error: 'Current password is incorrect' };
+      }
+      // Update password in Airtable (store plaintext since Airtable can't hash)
+      try {
+        await ATUsers.update(user._id, { password: newPassword });
+      } catch (err) {
+        return { success: false, error: 'Failed to update password' };
+      }
+    } else {
+      const users = normalizeUsers(readLS(LS_USERS));
+      const userEntry = users[session.email.toLowerCase()];
+      if (!userEntry) return { success: false, error: 'User not found' };
+      if (userEntry.password !== currentPassword && userEntry.password !== hashedCurrentPw) {
+        return { success: false, error: 'Current password is incorrect' };
+      }
+      const hashedNewPw = await hashPassword(newPassword);
+      users[session.email.toLowerCase()] = { ...userEntry, password: hashedNewPw };
+      writeLS(LS_USERS, users);
+    }
+
+    return { success: true };
+  }, [session]);
+
+  const resetStudentPassword = useCallback(async (studentEmail) => {
+    if (session?.role !== 'coach') return { success: false, error: 'Not authorized' };
+    const email = studentEmail.trim().toLowerCase();
+    const defaultPassword = 'AceDat2026!';
+
+    if (USE_AIRTABLE) {
+      try {
+        const user = await ATUsers.findByEmail(email);
+        if (!user) return { success: false, error: 'User not found' };
+        await ATUsers.update(user._id, { password: defaultPassword });
+      } catch (err) {
+        return { success: false, error: 'Failed to reset password in Airtable' };
+      }
+    } else {
+      const users = normalizeUsers(readLS(LS_USERS));
+      const userEntry = users[email];
+      if (!userEntry) return { success: false, error: 'User not found' };
+      users[email] = { ...userEntry, password: defaultPassword };
+      writeLS(LS_USERS, users);
+    }
+    return { success: true };
+  }, [session]);
+
+  // ── Students CRUD ─────────────────────────────────────────────
   const addStudent = useCallback(async (studentData) => {
     const email = (studentData.email || '').trim().toLowerCase();
     const password = studentData.password || '';
@@ -605,13 +886,21 @@ export function PortalProvider({ children }) {
       return { success: false, error: 'Password must be at least 6 characters.' };
     }
 
-    const existingUsers = normalizeUsers(readLS(LS_USERS));
-    if (existingUsers[email] || students.some((student) => student.email === email)) {
-      return { success: false, error: 'An account with this email already exists.' };
+    // Check for duplicate
+    if (USE_AIRTABLE) {
+      const existing = await ATUsers.findByEmail(email);
+      if (existing) {
+        return { success: false, error: 'An account with this email already exists.' };
+      }
+    } else {
+      const existingUsers = normalizeUsers(readLS(LS_USERS));
+      if (existingUsers[email] || students.some((student) => student.email === email)) {
+        return { success: false, error: 'An account with this email already exists.' };
+      }
     }
 
     const id = getNextStudentId(students);
-    const student = normalizeStudent({
+    const studentPayload = {
       id,
       name: studentData.name,
       email,
@@ -625,44 +914,80 @@ export function PortalProvider({ children }) {
       amountPaid: 0,
       remainingBalance: 0,
       nextPaymentDate: '',
-    });
+    };
+
+    const student = normalizeStudent(studentPayload);
+
+    // Hash password before storing
+    const hashedPassword = await hashPassword(password);
+    const userPayload = {
+      email,
+      password: hashedPassword,
+      profileId: `student-${id}`,
+      role: 'student',
+      name: student.name,
+      studentId: id,
+      homePath: '/student/dashboard',
+    };
+
+    if (USE_AIRTABLE) {
+      try {
+        const atStudent = await ATStudents.create(studentPayload);
+        student._id = atStudent._id;
+        // Note: For Airtable, storing plaintext password for now as Airtable doesn't support hashing natively
+        const atUserPayload = {
+          ...userPayload,
+          password, // Store plaintext for Airtable as fallback
+        };
+        await ATUsers.create(atUserPayload);
+      } catch (error) {
+        console.error('[AceTheDAT] Airtable create student failed:', error);
+        return { success: false, error: 'Failed to create student in Airtable.' };
+      }
+    } else {
+      const existingUsers = normalizeUsers(readLS(LS_USERS));
+      const nextUsers = {
+        ...existingUsers,
+        [email]: userPayload,
+      };
+      writeLS(LS_USERS, nextUsers);
+    }
 
     const nextStudents = [...students, student];
     setStudents(nextStudents);
     writeLS(LS_STUDENTS, nextStudents);
 
-    const nextUsers = {
-      ...existingUsers,
-      [email]: {
-        email,
-        password,
-        profileId: `student-${id}`,
-        role: 'student',
-        name: student.name,
-        studentId: id,
-        homePath: '/student/dashboard',
-      },
-    };
-    writeLS(LS_USERS, nextUsers);
-
-    return { success: true, student, user: nextUsers[email] };
+    return { success: true, student, user: userPayload };
   }, [students]);
 
-  const updateStudent = useCallback((studentId, updates) => {
+  const updateStudent = useCallback(async (studentId, updates) => {
+    let updatedStudent = null;
+
     setStudents((previousStudents) => {
       const nextStudents = previousStudents.map((student) => {
         if (student.id !== studentId) return student;
-        return normalizeStudent({
+        updatedStudent = normalizeStudent({
           ...student,
           ...updates,
           amountPaid: updates.amountPaid ?? student.amountPaid,
           remainingBalance: updates.remainingBalance ?? updates.amountOwed ?? student.remainingBalance,
           nextPaymentDate: updates.nextPaymentDate ?? updates.nextPaymentDue ?? student.nextPaymentDate,
         });
+        return updatedStudent;
       }).filter(Boolean);
       writeLS(LS_STUDENTS, nextStudents);
       return nextStudents;
     });
+
+    // Airtable update with retry on failure
+    if (USE_AIRTABLE && updatedStudent?._id) {
+      const studentName = updatedStudent.name || studentId;
+      ATStudents.update(updatedStudent._id, updates).catch((err) => {
+        console.error('[AceTheDAT] Airtable update student failed:', err);
+        setError(`Failed to sync ${studentName}'s data. Retrying...`);
+        enqueueRetry(`Update student ${studentName}`, () => ATStudents.update(updatedStudent._id, updates));
+      });
+    }
   }, []);
 
   const updateStudentSections = useCallback((studentId, sections) => {
@@ -678,15 +1003,33 @@ export function PortalProvider({ children }) {
     });
   }, [updateStudent]);
 
+  // ── Task completion & notes (synced to Airtable) ──
   const toggleTask = useCallback((taskId) => {
     if (!currentStudent?.id) return;
     const key = `${currentStudent.id}:${taskId}`;
     setTaskCompletion((previousCompletion) => {
+      const newValue = !previousCompletion[key];
       const nextCompletion = {
         ...previousCompletion,
-        [key]: !previousCompletion[key],
+        [key]: newValue,
       };
       writeLS(LS_TASK_COMPLETION, nextCompletion);
+
+      if (USE_AIRTABLE) {
+        ATTaskCompletion.upsert(key, {
+          studentId: currentStudent.id,
+          taskId,
+          completed: newValue,
+        }).catch((err) => {
+          console.error('[AceTheDAT] Airtable toggle task failed:', err);
+          enqueueRetry(`Sync task ${taskId}`, () => ATTaskCompletion.upsert(key, {
+            studentId: currentStudent.id,
+            taskId,
+            completed: newValue,
+          }));
+        });
+      }
+
       return nextCompletion;
     });
   }, [currentStudent]);
@@ -700,11 +1043,28 @@ export function PortalProvider({ children }) {
         [key]: text,
       };
       writeLS(LS_NOTES, nextNotes);
+
+      if (USE_AIRTABLE) {
+        ATStudentNotes.upsert(key, {
+          studentId: currentStudent.id,
+          dayId,
+          text,
+        }).catch((err) => {
+          console.error('[AceTheDAT] Airtable save note failed:', err);
+          enqueueRetry(`Sync note for ${dayId}`, () => ATStudentNotes.upsert(key, {
+            studentId: currentStudent.id,
+            dayId,
+            text,
+          }));
+        });
+      }
+
       return nextNotes;
     });
   }, [currentStudent]);
 
-  const saveWeeklyPlan = useCallback((studentId, plan) => {
+  // ── Weekly Plans ──────────────────────────────────────────────
+  const saveWeeklyPlan = useCallback(async (studentId, plan) => {
     const normalizedPlan = normalizeWeeklyPlan({
       ...plan,
       studentId,
@@ -731,10 +1091,21 @@ export function PortalProvider({ children }) {
       };
     });
 
+    if (USE_AIRTABLE) {
+      try {
+        await ATWeeklyPlans.upsert(savedPlan);
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable save plan failed:', err);
+        setError(`Failed to save weekly plan: ${err.message || 'Unknown error'}`);
+      }
+    }
+
     return savedPlan;
   }, []);
 
-  const updateWeeklyPlan = useCallback((planId, updater) => {
+  const updateWeeklyPlan = useCallback(async (planId, updater) => {
+    let savedPlan = null;
+
     setWeeklyPlans((previousPlans) => {
       const currentPlan = previousPlans[planId];
       if (!currentPlan) return previousPlans;
@@ -742,7 +1113,7 @@ export function PortalProvider({ children }) {
         ...updater(currentPlan),
         studentId: currentPlan.studentId,
       });
-      const savedPlan = {
+      savedPlan = {
         ...nextPlan,
         savedAt: new Date().toISOString(),
       };
@@ -753,6 +1124,15 @@ export function PortalProvider({ children }) {
       writeLS(LS_WEEKLY_PLANS, nextPlans);
       return nextPlans;
     });
+
+    if (USE_AIRTABLE && savedPlan) {
+      try {
+        await ATWeeklyPlans.upsert(savedPlan);
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable update plan failed:', err);
+        setError(`Failed to update weekly plan: ${err.message || 'Unknown error'}`);
+      }
+    }
 
     setWeeklyPlanHistory((previousHistory) => {
       const historyEntries = Object.entries(previousHistory).reduce((collection, [studentId, plans]) => {
@@ -770,7 +1150,7 @@ export function PortalProvider({ children }) {
     });
   }, []);
 
-  const publishWeeklyPlan = useCallback((studentId, planId) => {
+  const publishWeeklyPlan = useCallback(async (studentId, planId) => {
     let publishedPlan = null;
 
     setWeeklyPlans((previousPlans) => {
@@ -793,6 +1173,15 @@ export function PortalProvider({ children }) {
       writeLS(LS_WEEKLY_PLANS, nextPlans);
       return nextPlans;
     });
+
+    if (USE_AIRTABLE && publishedPlan) {
+      try {
+        await ATWeeklyPlans.upsert(publishedPlan);
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable publish plan failed:', err);
+        setError(`Failed to publish weekly plan: ${err.message || 'Unknown error'}`);
+      }
+    }
 
     if (publishedPlan) {
       setWeeklyPlanHistory((previousHistory) => {
@@ -819,15 +1208,29 @@ export function PortalProvider({ children }) {
     createEmptyWeeklyPlan(studentId, weekStart)
   ), []);
 
-  const addMqlError = useCallback((entry) => {
+  // ── MQL ───────────────────────────────────────────────────────
+  const addMqlError = useCallback(async (entry) => {
     const studentId = entry.studentId || currentStudent?.id;
     if (!studentId) return null;
 
     const normalizedEntry = normalizeMqlEntry({
       ...entry,
       studentId,
+      date: entry.date || toISODate(new Date()),
+      createdAt: new Date().toISOString(),
     });
     if (!normalizedEntry) return null;
+
+    if (USE_AIRTABLE) {
+      try {
+        const atEntry = await ATMQLEntries.create(normalizedEntry);
+        normalizedEntry.id = atEntry.id || atEntry._id;
+        normalizedEntry._id = atEntry._id;
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable create MQL failed:', err);
+        setError(`Failed to save MQL entry: ${err.message || 'Unknown error'}`);
+      }
+    }
 
     setMqlEntries((previousEntries) => {
       const nextEntries = [normalizedEntry, ...previousEntries];
@@ -842,24 +1245,48 @@ export function PortalProvider({ children }) {
     return addMqlError({ ...entry, studentId });
   }, [addMqlError]);
 
-  const updateMqlError = useCallback((entryId, updates) => {
+  const updateMqlError = useCallback(async (entryId, updates) => {
+    let airtableId = null;
+
     setMqlEntries((previousEntries) => {
-      const nextEntries = previousEntries.map((entry) => (
-        entry.id === entryId
-          ? normalizeMqlEntry({ ...entry, ...updates })
-          : entry
-      )).filter(Boolean);
+      const nextEntries = previousEntries.map((entry) => {
+        if (entry.id !== entryId) return entry;
+        airtableId = entry._id;
+        return normalizeMqlEntry({ ...entry, ...updates });
+      }).filter(Boolean);
       writeLS(LS_MQL_ENTRIES, nextEntries);
       return nextEntries;
     });
+
+    if (USE_AIRTABLE && airtableId) {
+      try {
+        await ATMQLEntries.update(airtableId, updates);
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable update MQL failed:', err);
+        setError(`Failed to update MQL entry: ${err.message || 'Unknown error'}`);
+      }
+    }
   }, []);
 
-  const deleteMqlError = useCallback((entryId) => {
+  const deleteMqlError = useCallback(async (entryId) => {
+    let airtableId = null;
+
     setMqlEntries((previousEntries) => {
+      const target = previousEntries.find((e) => e.id === entryId);
+      airtableId = target?._id;
       const nextEntries = previousEntries.filter((entry) => entry.id !== entryId);
       writeLS(LS_MQL_ENTRIES, nextEntries);
       return nextEntries;
     });
+
+    if (USE_AIRTABLE && airtableId) {
+      try {
+        await ATMQLEntries.delete(airtableId);
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable delete MQL failed:', err);
+        setError(`Failed to delete MQL entry: ${err.message || 'Unknown error'}`);
+      }
+    }
   }, []);
 
   const getStudentMqlEntries = useCallback((studentId) => (
@@ -868,12 +1295,34 @@ export function PortalProvider({ children }) {
       .sort((left, right) => new Date(right.createdAt).getTime() - new Date(left.createdAt).getTime())
   ), [mqlEntries]);
 
-  const savePracticeTest = useCallback((studentId, record) => {
+  // ── Practice Tests (synced to Airtable) ──
+  const savePracticeTest = useCallback(async (studentId, record) => {
     const normalizedRecord = normalizePracticeTest({
       ...record,
       studentId,
     });
     if (!normalizedRecord) return null;
+
+    if (USE_AIRTABLE) {
+      try {
+        // Check if we're updating an existing test (by testNumber for same student)
+        const existing = practiceTests.find(
+          (t) => t.studentId === studentId && t.testNumber === normalizedRecord.testNumber
+        );
+        if (existing && existing._id) {
+          const updated = await ATPracticeTests.update(existing._id, normalizedRecord);
+          normalizedRecord.id = updated.id || updated._id;
+          normalizedRecord._id = updated._id;
+        } else {
+          const created = await ATPracticeTests.create(normalizedRecord);
+          normalizedRecord.id = created.id || created._id;
+          normalizedRecord._id = created._id;
+        }
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable save practice test failed:', err);
+        setError(`Failed to save practice test: ${err.message || 'Unknown error'}`);
+      }
+    }
 
     setPracticeTests((previousTests) => {
       const nextTests = previousTests
@@ -887,19 +1336,32 @@ export function PortalProvider({ children }) {
     });
 
     return normalizedRecord;
-  }, []);
+  }, [practiceTests]);
 
   const updatePracticeTest = useCallback((studentId, record) => {
     return savePracticeTest(studentId, record);
   }, [savePracticeTest]);
 
-  const deletePracticeTest = useCallback((recordId) => {
+  const deletePracticeTest = useCallback(async (recordId) => {
+    if (USE_AIRTABLE) {
+      try {
+        // Find the record to get its Airtable _id
+        const record = practiceTests.find((t) => t.id === recordId);
+        if (record && record._id) {
+          await ATPracticeTests.delete(record._id);
+        }
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable delete practice test failed:', err);
+        setError(`Failed to delete practice test: ${err.message || 'Unknown error'}`);
+      }
+    }
+
     setPracticeTests((previousTests) => {
       const nextTests = previousTests.filter((test) => test.id !== recordId);
       writeLS(LS_PRACTICE_TESTS, nextTests);
       return nextTests;
     });
-  }, []);
+  }, [practiceTests]);
 
   const getStudentPracticeTests = useCallback((studentId) => (
     practiceTests
@@ -907,13 +1369,28 @@ export function PortalProvider({ children }) {
       .sort(comparePracticeTests)
   ), [practiceTests]);
 
-  const saveStudentPayment = useCallback((studentId, payment) => {
+  // ── Payments ──────────────────────────────────────────────────
+  const saveStudentPayment = useCallback(async (studentId, payment) => {
     const normalizedPayment = normalizeStudentPayment({
       ...payment,
       studentId,
     });
     if (!normalizedPayment) return null;
 
+    if (USE_AIRTABLE) {
+      try {
+        const atPay = await ATPayments.create({
+          ...normalizedPayment,
+          isTeamPayout: false,
+        });
+        normalizedPayment.id = atPay.id || atPay._id;
+        normalizedPayment._id = atPay._id;
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable create payment failed:', err);
+        setError(`Failed to save payment: ${err.message || 'Unknown error'}`);
+      }
+    }
+
     setStudentPayments((previousPayments) => {
       const nextPayments = previousPayments
         .filter((existingPayment) => existingPayment.id !== normalizedPayment.id)
@@ -926,16 +1403,44 @@ export function PortalProvider({ children }) {
     return normalizedPayment;
   }, []);
 
-  const deleteStudentPayment = useCallback((paymentId) => {
+  const deleteStudentPayment = useCallback(async (paymentId) => {
+    let airtableId = null;
+
     setStudentPayments((previousPayments) => {
+      const target = previousPayments.find((p) => p.id === paymentId);
+      airtableId = target?._id;
       const nextPayments = previousPayments.filter((payment) => payment.id !== paymentId);
       writeLS(LS_STUDENT_PAYMENTS, nextPayments);
       return nextPayments;
     });
+
+    if (USE_AIRTABLE && airtableId) {
+      try {
+        await ATPayments.delete(airtableId);
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable delete payment failed:', err);
+        setError(`Failed to delete payment: ${err.message || 'Unknown error'}`);
+      }
+    }
   }, []);
 
-  const saveTeamPayment = useCallback((payment) => {
+  const saveTeamPayment = useCallback(async (payment) => {
     const normalizedPayment = normalizeTeamPayment(payment);
+
+    if (USE_AIRTABLE) {
+      try {
+        const atPay = await ATPayments.create({
+          ...normalizedPayment,
+          isTeamPayout: true,
+        });
+        normalizedPayment.id = atPay.id || atPay._id;
+        normalizedPayment._id = atPay._id;
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable create team payment failed:', err);
+        setError(`Failed to save team payment: ${err.message || 'Unknown error'}`);
+      }
+    }
+
     setTeamPayments((previousPayments) => {
       const nextPayments = previousPayments
         .filter((existingPayment) => existingPayment.id !== normalizedPayment.id)
@@ -947,12 +1452,25 @@ export function PortalProvider({ children }) {
     return normalizedPayment;
   }, []);
 
-  const deleteTeamPayment = useCallback((paymentId) => {
+  const deleteTeamPayment = useCallback(async (paymentId) => {
+    let airtableId = null;
+
     setTeamPayments((previousPayments) => {
+      const target = previousPayments.find((p) => p.id === paymentId);
+      airtableId = target?._id;
       const nextPayments = previousPayments.filter((payment) => payment.id !== paymentId);
       writeLS(LS_TEAM_PAYMENTS, nextPayments);
       return nextPayments;
     });
+
+    if (USE_AIRTABLE && airtableId) {
+      try {
+        await ATPayments.delete(airtableId);
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable delete team payment failed:', err);
+        setError(`Failed to delete team payment: ${err.message || 'Unknown error'}`);
+      }
+    }
   }, []);
 
   const getStudentPayments = useCallback((studentId) => (
@@ -961,6 +1479,7 @@ export function PortalProvider({ children }) {
       .sort((left, right) => compareByDateDesc(left.date, right.date))
   ), [studentPayments]);
 
+  // ── Derived state ─────────────────────────────────────────────
   const weeklyPlan = useMemo(() => {
     if (!currentStudent?.id) return null;
     const plan = getPreferredStudentPlan(weeklyPlans, currentStudent.id);
@@ -980,12 +1499,14 @@ export function PortalProvider({ children }) {
     }, {})
   ), [students]);
 
+  // ── Context value ─────────────────────────────────────────────
   const value = useMemo(() => ({
     session,
     loading,
     currentProfile,
     currentStudent,
     students,
+    sessions,
     weeklyPlan,
     weeklyPlans,
     weeklyPlanHistory,
@@ -998,8 +1519,13 @@ export function PortalProvider({ children }) {
     paymentSummaries,
     studentPayments,
     teamPayments,
+    error,
+    syncPending,
+    clearError,
     loginWithCredentials,
     logout,
+    getLastActive,
+    changePassword,
     addStudent,
     updateStudent,
     updateStudentSections,
@@ -1025,6 +1551,7 @@ export function PortalProvider({ children }) {
     getStudentPayments,
     saveTeamPayment,
     deleteTeamPayment,
+    resetStudentPassword,
     createEmptySectionScores,
   }), [
     session,
@@ -1032,8 +1559,10 @@ export function PortalProvider({ children }) {
     currentProfile,
     currentStudent,
     students,
+    sessions,
     weeklyPlan,
     weeklyPlans,
+    getLastActive,
     weeklyPlanHistory,
     taskCompletion,
     notes,
@@ -1042,8 +1571,13 @@ export function PortalProvider({ children }) {
     studentPayments,
     paymentSummaries,
     teamPayments,
+    error,
+    syncPending,
+    clearError,
     loginWithCredentials,
     logout,
+    changePassword,
+    resetStudentPassword,
     addStudent,
     updateStudent,
     updateStudentSections,

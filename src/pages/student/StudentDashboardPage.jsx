@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { DashboardSkeleton } from '../../components/LoadingSkeleton';
 import { PracticeTestTrendChart } from '../../components/charts/PracticeTestTrendChart';
+import { WelcomeModal } from '../../components/WelcomeModal';
 import { getMqlStatsBySection, getMqlStatsBySectionAndErrorType, getStudentTrendSeries } from '../../utils/selectors';
 import { formatCurrency } from '../../utils/formatters';
 
@@ -15,7 +17,7 @@ export function StudentDashboardPage() {
   } = usePortal();
 
   if (!currentStudent) {
-    return <div style={{ padding: 30, color: 'var(--text-muted)' }}>Loading your dashboard...</div>;
+    return <DashboardSkeleton />;
   }
 
   const allTasks = weeklyPlan?.days?.flatMap((day) => day.tasks || []) || [];
@@ -32,6 +34,7 @@ export function StudentDashboardPage() {
 
   return (
     <div className="animate-in">
+      <WelcomeModal studentName={currentStudent?.name} />
       <div style={{
         background: 'var(--gold-bg)',
         border: '1px solid var(--gold-border)',
@@ -50,6 +53,19 @@ export function StudentDashboardPage() {
           Track your DAT progress with real practice tests, MQL patterns, your current plan, and your manual payment status.
         </div>
       </div>
+
+      {currentStudent.coachNote && (
+        <div className="coach-card" style={{ marginBottom: 18 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 12 }}>
+            <div className="coach-avatar">T</div>
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)' }}>Coach Note</div>
+              <div style={{ fontSize: 11, color: 'var(--text-lo)' }}>From your coach</div>
+            </div>
+          </div>
+          <div className="coach-note-text">{currentStudent.coachNote}</div>
+        </div>
+      )}
 
       <div className="stat-grid stat-grid-4" style={{ marginBottom: 18 }}>
         <div className="stat-card">
@@ -89,7 +105,7 @@ export function StudentDashboardPage() {
         )}
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1.1fr) minmax(0, 1fr)', gap: 18 }}>
+      <div className="resp-grid-2col">
         <div className="panel">
           <div className="panel-header">
             <span className="panel-title">MQL Summary</span>

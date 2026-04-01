@@ -1,0 +1,664 @@
+// ── Table-specific helpers (field mapping + domain CRUD) ────────────
+// Each table gets a thin wrapper that maps between the portal's internal
+// field names and Airtable column names. This keeps every other file in
+// the codebase unaware of Airtable naming conventions.
+
+import { AIRTABLE_CONFIG } from './config';
+import {
+  listRecords,
+  createRecords,
+  updateRecords,
+  deleteRecords,
+  findRecord,
+} from './client';
+
+// ════════════════════════════════════════════════════════════════════
+// STUDENTS
+// ════════════════════════════════════════════════════════════════════
+
+function studentFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r['Portal ID'] || '',
+    name: r['Full Name'] || '',
+    email: (r['Email'] || '').toLowerCase(),
+    phone: r['Phone'] || '',
+    coach: r['Coach'] || 'Thomas',
+    testDate: r['Test Date'] || '',
+    program: r['Package Type'] || 'DAT Coaching',
+    phase: r['Phase'] || 'Foundation',
+    totalPackageHours: Number(r['Total Package Hours']) || 0,
+    usedHours: Number(r['Used Hours']) || 0,
+    remainingHours: Number(r['Remaining Hours']) || 0,
+    status: r['Status'] || 'Active',
+    amountPaid: Number(r['Amount Paid']) || 0,
+    remainingBalance: Number(r['Balance Due']) || 0,
+    nextPaymentDate: r['Next Payment Due'] || '',
+    weeklyCommitmentHours: Number(r['Weekly Commitment Hours']) || 15,
+    coachNote: r['Notes'] || '',
+    color: r['Color'] || '#C9A84C',
+  };
+}
+
+function studentToAirtable(s) {
+  const fields = {};
+  if (s.id !== undefined) fields['Portal ID'] = s.id;
+  if (s.name !== undefined) fields['Full Name'] = s.name;
+  if (s.email !== undefined) fields['Email'] = s.email;
+  if (s.phone !== undefined) fields['Phone'] = s.phone;
+  if (s.coach !== undefined) fields['Coach'] = s.coach;
+  if (s.testDate !== undefined) fields['Test Date'] = s.testDate || null;
+  if (s.program !== undefined) fields['Package Type'] = s.program;
+  if (s.phase !== undefined) fields['Phase'] = s.phase;
+  if (s.totalPackageHours !== undefined) fields['Total Package Hours'] = Number(s.totalPackageHours) || 0;
+  if (s.usedHours !== undefined) fields['Used Hours'] = Number(s.usedHours) || 0;
+  if (s.remainingHours !== undefined) fields['Remaining Hours'] = Number(s.remainingHours) || 0;
+  if (s.status !== undefined) fields['Status'] = s.status;
+  if (s.amountPaid !== undefined) fields['Amount Paid'] = Number(s.amountPaid) || 0;
+  if (s.remainingBalance !== undefined) fields['Balance Due'] = Number(s.remainingBalance) || 0;
+  if (s.nextPaymentDate !== undefined) fields['Next Payment Due'] = s.nextPaymentDate || null;
+  if (s.weeklyCommitmentHours !== undefined) fields['Weekly Commitment Hours'] = Number(s.weeklyCommitmentHours) || 15;
+  if (s.coachNote !== undefined) fields['Notes'] = s.coachNote;
+  if (s.color !== undefined) fields['Color'] = s.color;
+  return fields;
+}
+
+export const Students = {
+  table: () => AIRTABLE_CONFIG.tables.students,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Full Name', direction: 'asc' }],
+    });
+    return records.map(studentFromAirtable);
+  },
+
+  async getByPortalId(portalId) {
+    const r = await findRecord(this.table(), `{Portal ID} = '${portalId}'`);
+    return r ? studentFromAirtable(r) : null;
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), studentToAirtable(data));
+    return studentFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...studentToAirtable(data) });
+    return studentFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// SESSIONS
+// ════════════════════════════════════════════════════════════════════
+
+function sessionFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r['Session ID'] || r._id,
+    studentId: r['Student Portal ID'] || '',
+    studentName: r['Student Name'] || '',
+    coach: r['Coach'] || 'Thomas',
+    date: r['Date'] || '',
+    hours: Number(r['Duration (hrs)']) || 0,
+    duration: Number(r['Duration (hrs)']) || 0,
+    topicSummary: r['Topic'] || '',
+    sessionType: r['Type'] || 'Tutoring',
+    homework: r['Homework'] || '',
+    note: r['Notes'] || '',
+    nextSteps: r['Next Steps'] || '',
+    status: r['Status'] || 'Completed',
+  };
+}
+
+function sessionToAirtable(s) {
+  const fields = {};
+  if (s.id !== undefined) fields['Session ID'] = s.id;
+  if (s.studentId !== undefined) fields['Student Portal ID'] = s.studentId;
+  if (s.studentName !== undefined) fields['Student Name'] = s.studentName;
+  if (s.coach !== undefined) fields['Coach'] = s.coach;
+  if (s.date !== undefined) fields['Date'] = s.date;
+  if (s.hours !== undefined) fields['Duration (hrs)'] = Number(s.hours) || 0;
+  if (s.duration !== undefined && s.hours === undefined) fields['Duration (hrs)'] = Number(s.duration) || 0;
+  if (s.topicSummary !== undefined) fields['Topic'] = s.topicSummary;
+  if (s.sessionType !== undefined) fields['Type'] = s.sessionType;
+  if (s.homework !== undefined) fields['Homework'] = s.homework;
+  if (s.note !== undefined) fields['Notes'] = s.note;
+  if (s.nextSteps !== undefined) fields['Next Steps'] = s.nextSteps;
+  if (s.status !== undefined) fields['Status'] = s.status;
+  return fields;
+}
+
+export const Sessions = {
+  table: () => AIRTABLE_CONFIG.tables.sessions,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Date', direction: 'desc' }],
+    });
+    return records.map(sessionFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      sort: [{ field: 'Date', direction: 'desc' }],
+    });
+    return records.map(sessionFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), sessionToAirtable(data));
+    return sessionFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...sessionToAirtable(data) });
+    return sessionFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// PAYMENTS
+// ════════════════════════════════════════════════════════════════════
+
+function paymentFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r._id,
+    studentId: r['Student Portal ID'] || '',
+    date: r['Date'] || '',
+    amount: Number(r['Amount']) || 0,
+    method: r['Method'] || 'Manual',
+    kind: r['Kind'] || 'Payment',
+    note: r['Note'] || '',
+    // Team payout fields
+    payee: r['Payee'] || '',
+    isTeamPayout: r['Is Team Payout'] || false,
+  };
+}
+
+function paymentToAirtable(p) {
+  const fields = {};
+  if (p.studentId !== undefined) fields['Student Portal ID'] = p.studentId;
+  if (p.date !== undefined) fields['Date'] = p.date;
+  if (p.amount !== undefined) fields['Amount'] = Number(p.amount) || 0;
+  if (p.method !== undefined) fields['Method'] = p.method;
+  if (p.kind !== undefined) fields['Kind'] = p.kind;
+  if (p.note !== undefined) fields['Note'] = p.note;
+  if (p.payee !== undefined) fields['Payee'] = p.payee;
+  if (p.isTeamPayout !== undefined) fields['Is Team Payout'] = p.isTeamPayout;
+  return fields;
+}
+
+export const Payments = {
+  table: () => AIRTABLE_CONFIG.tables.payments,
+
+  async listStudentPayments() {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `NOT({Is Team Payout})`,
+      sort: [{ field: 'Date', direction: 'desc' }],
+    });
+    return records.map(paymentFromAirtable);
+  },
+
+  async listTeamPayments() {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Is Team Payout} = TRUE()`,
+      sort: [{ field: 'Date', direction: 'desc' }],
+    });
+    return records.map(paymentFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `AND({Student Portal ID} = '${portalId}', NOT({Is Team Payout}))`,
+      sort: [{ field: 'Date', direction: 'desc' }],
+    });
+    return records.map(paymentFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), paymentToAirtable(data));
+    return paymentFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...paymentToAirtable(data) });
+    return paymentFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// MQL ENTRIES
+// ════════════════════════════════════════════════════════════════════
+
+function mqlFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r._id,
+    studentId: r['Student Portal ID'] || '',
+    date: r['Date'] || '',
+    createdAt: r['Created At'] || r['Date'] || new Date().toISOString(),
+    section: r['Section'] || '',
+    errorType: r['Error Type'] || '',
+    questionReference: r['Question Source'] || '',
+    explanation: r['Explanation'] || '',
+    description: r['Explanation'] || '',
+    correctReasoning: r['Correct Reasoning'] || '',
+    correction: r['Correct Reasoning'] || '',
+    actionItem: r['Action Item'] || '',
+    resolved: r['Resolved'] || false,
+    myAnswer: r['My Answer'] || '',
+    correctAnswer: r['Correct Answer'] || '',
+    concept: r['Concept'] || '',
+    patternFlag: r['Pattern Flag'] || '',
+    confidence: r['Confidence'] || 0,
+  };
+}
+
+function mqlToAirtable(m) {
+  const fields = {};
+  if (m.studentId !== undefined) fields['Student Portal ID'] = m.studentId;
+  if (m.date !== undefined) fields['Date'] = m.date;
+  if (m.createdAt !== undefined) fields['Created At'] = m.createdAt;
+  if (m.section !== undefined) fields['Section'] = m.section;
+  if (m.errorType !== undefined) fields['Error Type'] = m.errorType;
+  if (m.questionReference !== undefined) fields['Question Source'] = m.questionReference;
+  if (m.explanation !== undefined) fields['Explanation'] = m.explanation;
+  if (m.correctReasoning !== undefined) fields['Correct Reasoning'] = m.correctReasoning;
+  if (m.actionItem !== undefined) fields['Action Item'] = m.actionItem;
+  if (m.resolved !== undefined) fields['Resolved'] = m.resolved;
+  if (m.myAnswer !== undefined) fields['My Answer'] = m.myAnswer;
+  if (m.correctAnswer !== undefined) fields['Correct Answer'] = m.correctAnswer;
+  if (m.concept !== undefined) fields['Concept'] = m.concept;
+  if (m.patternFlag !== undefined) fields['Pattern Flag'] = m.patternFlag;
+  if (m.confidence !== undefined) fields['Confidence'] = m.confidence;
+  return fields;
+}
+
+export const MQLEntries = {
+  table: () => AIRTABLE_CONFIG.tables.mqlEntries,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Date', direction: 'desc' }],
+    });
+    return records.map(mqlFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      sort: [{ field: 'Date', direction: 'desc' }],
+    });
+    return records.map(mqlFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), mqlToAirtable(data));
+    return mqlFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...mqlToAirtable(data) });
+    return mqlFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// WEEKLY PLANS  (stored as JSON blob per student-week)
+// ════════════════════════════════════════════════════════════════════
+
+function planFromAirtable(r) {
+  let days = [];
+  try {
+    days = JSON.parse(r['Days JSON'] || '[]');
+  } catch {
+    days = [];
+  }
+
+  return {
+    _id: r._id,
+    id: r['Plan ID'] || r._id,
+    studentId: r['Student Portal ID'] || '',
+    weekStart: r['Week Start'] || '',
+    weekOf: r['Week Start'] || '',
+    status: r['Status'] || 'draft',
+    publishedAt: r['Published At'] || '',
+    savedAt: r['Saved At'] || '',
+    days,
+  };
+}
+
+function planToAirtable(p) {
+  const fields = {};
+  if (p.id !== undefined) fields['Plan ID'] = p.id;
+  if (p.studentId !== undefined) fields['Student Portal ID'] = p.studentId;
+  if (p.weekStart !== undefined) fields['Week Start'] = p.weekStart;
+  if (p.status !== undefined) fields['Status'] = p.status;
+  if (p.publishedAt !== undefined) fields['Published At'] = p.publishedAt;
+  if (p.savedAt !== undefined) fields['Saved At'] = p.savedAt || new Date().toISOString();
+  if (p.days !== undefined) fields['Days JSON'] = JSON.stringify(p.days);
+  return fields;
+}
+
+export const WeeklyPlans = {
+  table: () => AIRTABLE_CONFIG.tables.weeklyPlans,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Week Start', direction: 'desc' }],
+    });
+    return records.map(planFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      sort: [{ field: 'Week Start', direction: 'desc' }],
+    });
+    return records.map(planFromAirtable);
+  },
+
+  async findByPlanId(planId) {
+    const r = await findRecord(this.table(), `{Plan ID} = '${planId}'`);
+    return r ? planFromAirtable(r) : null;
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), planToAirtable(data));
+    return planFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...planToAirtable(data) });
+    return planFromAirtable(r);
+  },
+
+  async upsert(data) {
+    // Try to find existing plan by Plan ID
+    const existing = await this.findByPlanId(data.id);
+    if (existing) {
+      return this.update(existing._id, data);
+    }
+    return this.create(data);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// PRACTICE TESTS
+// ════════════════════════════════════════════════════════════════════
+
+function practiceTestFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r._id,
+    studentId: r['Student Portal ID'] || '',
+    testNumber: Number(r['Test Number']) || 1,
+    date: r['Date'] || '',
+    takenOn: r['Date'] || '',
+    sections: {
+      Bio: r['Bio'] != null ? Number(r['Bio']) : null,
+      GChem: r['GChem'] != null ? Number(r['GChem']) : null,
+      OChem: r['OChem'] != null ? Number(r['OChem']) : null,
+      PAT: r['PAT'] != null ? Number(r['PAT']) : null,
+      QR: r['QR'] != null ? Number(r['QR']) : null,
+      RC: r['RC'] != null ? Number(r['RC']) : null,
+    },
+    notes: r['Notes'] || '',
+    createdAt: r['Created At'] || '',
+  };
+}
+
+function practiceTestToAirtable(pt) {
+  const fields = {};
+  if (pt.studentId !== undefined) fields['Student Portal ID'] = pt.studentId;
+  if (pt.testNumber !== undefined) fields['Test Number'] = Number(pt.testNumber) || 1;
+  if (pt.date !== undefined || pt.takenOn !== undefined) fields['Date'] = pt.date || pt.takenOn || null;
+  if (pt.sections) {
+    if (pt.sections.Bio != null) fields['Bio'] = Number(pt.sections.Bio);
+    if (pt.sections.GChem != null) fields['GChem'] = Number(pt.sections.GChem);
+    if (pt.sections.OChem != null) fields['OChem'] = Number(pt.sections.OChem);
+    if (pt.sections.PAT != null) fields['PAT'] = Number(pt.sections.PAT);
+    if (pt.sections.QR != null) fields['QR'] = Number(pt.sections.QR);
+    if (pt.sections.RC != null) fields['RC'] = Number(pt.sections.RC);
+  }
+  if (pt.notes !== undefined) fields['Notes'] = pt.notes;
+  if (pt.createdAt !== undefined) fields['Created At'] = pt.createdAt;
+  return fields;
+}
+
+export const PracticeTests = {
+  table: () => AIRTABLE_CONFIG.tables.practiceTests,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Test Number', direction: 'asc' }],
+    });
+    return records.map(practiceTestFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      sort: [{ field: 'Test Number', direction: 'asc' }],
+    });
+    return records.map(practiceTestFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), practiceTestToAirtable(data));
+    return practiceTestFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...practiceTestToAirtable(data) });
+    return practiceTestFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// TASK COMPLETION
+// ════════════════════════════════════════════════════════════════════
+
+function taskCompletionFromAirtable(r) {
+  return {
+    _id: r._id,
+    key: r['Key'] || '',
+    studentId: r['Student Portal ID'] || '',
+    taskId: r['Task ID'] || '',
+    completed: r['Completed'] || false,
+  };
+}
+
+function taskCompletionToAirtable(tc) {
+  const fields = {};
+  if (tc.key !== undefined) fields['Key'] = tc.key;
+  if (tc.studentId !== undefined) fields['Student Portal ID'] = tc.studentId;
+  if (tc.taskId !== undefined) fields['Task ID'] = tc.taskId;
+  if (tc.completed !== undefined) fields['Completed'] = tc.completed;
+  return fields;
+}
+
+export const TaskCompletion = {
+  table: () => AIRTABLE_CONFIG.tables.taskCompletion,
+
+  async list() {
+    const records = await listRecords(this.table());
+    return records.map(taskCompletionFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+    });
+    return records.map(taskCompletionFromAirtable);
+  },
+
+  async findByKey(key) {
+    const r = await findRecord(this.table(), `{Key} = '${key}'`);
+    return r ? taskCompletionFromAirtable(r) : null;
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), taskCompletionToAirtable(data));
+    return taskCompletionFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...taskCompletionToAirtable(data) });
+    return taskCompletionFromAirtable(r);
+  },
+
+  async upsert(key, data) {
+    const existing = await this.findByKey(key);
+    if (existing) {
+      return this.update(existing._id, data);
+    }
+    return this.create({ ...data, key });
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// STUDENT NOTES
+// ════════════════════════════════════════════════════════════════════
+
+function studentNoteFromAirtable(r) {
+  return {
+    _id: r._id,
+    key: r['Key'] || '',
+    studentId: r['Student Portal ID'] || '',
+    dayId: r['Day ID'] || '',
+    text: r['Note Text'] || '',
+  };
+}
+
+function studentNoteToAirtable(n) {
+  const fields = {};
+  if (n.key !== undefined) fields['Key'] = n.key;
+  if (n.studentId !== undefined) fields['Student Portal ID'] = n.studentId;
+  if (n.dayId !== undefined) fields['Day ID'] = n.dayId;
+  if (n.text !== undefined) fields['Note Text'] = n.text;
+  return fields;
+}
+
+export const StudentNotes = {
+  table: () => AIRTABLE_CONFIG.tables.studentNotes,
+
+  async list() {
+    const records = await listRecords(this.table());
+    return records.map(studentNoteFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+    });
+    return records.map(studentNoteFromAirtable);
+  },
+
+  async findByKey(key) {
+    const r = await findRecord(this.table(), `{Key} = '${key}'`);
+    return r ? studentNoteFromAirtable(r) : null;
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), studentNoteToAirtable(data));
+    return studentNoteFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...studentNoteToAirtable(data) });
+    return studentNoteFromAirtable(r);
+  },
+
+  async upsert(key, data) {
+    const existing = await this.findByKey(key);
+    if (existing) {
+      return this.update(existing._id, data);
+    }
+    return this.create({ ...data, key });
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// USERS (login credentials — stored in Airtable for simplicity)
+// ════════════════════════════════════════════════════════════════════
+
+function userFromAirtable(r) {
+  return {
+    _id: r._id,
+    email: (r['Email'] || '').toLowerCase(),
+    password: r['Password'] || '',
+    profileId: r['Profile ID'] || '',
+    role: r['Role'] || 'student',
+    name: r['Name'] || '',
+    studentId: r['Student Portal ID'] || null,
+    homePath: r['Home Path'] || (r['Role'] === 'coach' ? '/coach/dashboard' : '/student/dashboard'),
+  };
+}
+
+function userToAirtable(u) {
+  const fields = {};
+  if (u.email !== undefined) fields['Email'] = u.email;
+  if (u.password !== undefined) fields['Password'] = u.password;
+  if (u.profileId !== undefined) fields['Profile ID'] = u.profileId;
+  if (u.role !== undefined) fields['Role'] = u.role;
+  if (u.name !== undefined) fields['Name'] = u.name;
+  if (u.studentId !== undefined) fields['Student Portal ID'] = u.studentId || '';
+  if (u.homePath !== undefined) fields['Home Path'] = u.homePath;
+  return fields;
+}
+
+export const Users = {
+  table: () => AIRTABLE_CONFIG.tables.users,
+
+  async findByEmail(email) {
+    const r = await findRecord(this.table(), `LOWER({Email}) = '${email.toLowerCase()}'`);
+    return r ? userFromAirtable(r) : null;
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), userToAirtable(data));
+    return userFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...userToAirtable(data) });
+    return userFromAirtable(r);
+  },
+};

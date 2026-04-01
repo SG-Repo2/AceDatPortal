@@ -1,13 +1,16 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, Plus, UserPlus } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { TableSkeleton } from '../../components/LoadingSkeleton';
+import { sanitize, isValidEmail, clampLength } from '../../utils/validation';
 
 const PROGRAMS = ['DAT Coaching', 'DAT Biology', 'DAT Chemistry', 'DAT Reading', 'DAT QR', 'Application Support'];
 const PHASES = ['Foundation', 'Practice', 'Peak', 'Test Week', 'Review'];
 
-function AddStudentModal({ onClose, onSubmit }) {
+function AddStudentModal({ onClose, onSubmit, existingStudents = [] }) {
+  const modalRef = useRef(null);
   const [form, setForm] = useState({
     name: '',
     email: '',
@@ -19,17 +22,123 @@ function AddStudentModal({ onClose, onSubmit }) {
     weeklyCommitmentHours: 15,
   });
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
+  // Focus trap effect
+  useEffect(() => {
+    const modal = modalRef.current;
+    if (!modal) return;
+
+    // Find all focusable elements
+    const focusableSelector = 'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
+    const focusableElements = Array.from(modal.querySelectorAll(focusableSelector));
+
+    if (focusableElements.length === 0) return;
+
+    // Auto-focus first focusable element
+    focusableElements[0].focus();
+
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+        return;
+      }
+
+      if (e.key !== 'Tab') return;
+
+      const activeElement = document.activeElement;
+      const focusedIndex = focusableElements.indexOf(activeElement);
+
+      if (e.shiftKey) {
+        // Shift + Tab: move focus backward
+        e.preventDefault();
+        const prevIndex = focusedIndex <= 0 ? focusableElements.length - 1 : focusedIndex - 1;
+        (focusableElements[prevIndex]).focus();
+      } else {
+        // Tab: move focus forward
+        e.preventDefault();
+        const nextIndex = focusedIndex >= focusableElements.length - 1 ? 0 : focusedIndex + 1;
+        (focusableElements[nextIndex]).focus();
+      }
+    };
+
+    modal.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      modal.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [onClose]);
+
   function update(field, value) {
     setForm((current) => ({ ...current, [field]: value }));
+    // Clear field error when user starts typing
+    if (fieldErrors[field]) {
+      setFieldErrors((current) => {
+        const updated = { ...current };
+        delete updated[field];
+        return updated;
+      });
+    }
+    setError('');
+  }
+
+  function validatePhone(phone) {
+    // Allow digits, dashes, spaces, and parentheses
+    return /^[\d\s\-()]*$/.test(phone) && phone.trim().length >= 10;
   }
 
   async function handleSubmit() {
     setSubmitting(true);
     setError('');
-    const result = await onSubmit(form);
+    setFieldErrors({});
+
+    const newErrors = {};
+
+    // Validate name
+    if (!form.name.trim()) {
+      newErrors.name = 'Name is required';
+    } else if (form.name.trim().length < 2) {
+      newErrors.name = 'Name must be at least 2 characters';
+    }
+
+    // Validate email
+    if (!form.email.trim()) {
+      newErrors.email = 'Email is required';
+    } else if (!isValidEmail(form.email.trim())) {
+      newErrors.email = 'Please enter a valid email address';
+    } else if (existingStudents.some((student) => student.email.toLowerCase() === form.email.trim().toLowerCase())) {
+      newErrors.email = 'A student with this email already exists';
+    }
+
+    // Validate phone
+    if (form.phone.trim() && !validatePhone(form.phone)) {
+      newErrors.phone = 'Phone must contain only digits, dashes, spaces, or parentheses (min 10 chars)';
+    }
+
+    // Validate password
+    if (!form.password) {
+      newErrors.password = 'Password is required';
+    } else if (form.password.length < 6) {
+      newErrors.password = 'Password must be at least 6 characters';
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setFieldErrors(newErrors);
+      setSubmitting(false);
+      return;
+    }
+
+    // Sanitize inputs before submission
+    const sanitizedForm = {
+      ...form,
+      name: sanitize(clampLength(form.name.trim(), 100)),
+      email: sanitize(form.email.trim()),
+      phone: sanitize(clampLength(form.phone.trim(), 20)),
+    };
+
+    const result = await onSubmit(sanitizedForm);
     setSubmitting(false);
     if (!result.success) {
       setError(result.error || 'Unable to create student.');
@@ -52,16 +161,21 @@ function AddStudentModal({ onClose, onSubmit }) {
         padding: 20,
       }}
     >
-      <div style={{
-        width: '100%',
-        maxWidth: 520,
-        borderRadius: 18,
-        background: 'var(--bg-panel)',
-        border: '1px solid var(--border)',
-        padding: 28,
-      }}
+      <div
+        ref={modalRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="add-student-modal-title"
+        style={{
+          width: '100%',
+          maxWidth: 520,
+          borderRadius: 18,
+          background: 'var(--bg-panel)',
+          border: '1px solid var(--border)',
+          padding: 28,
+        }}
       >
-        <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 6 }}>
+        <div id="add-student-modal-title" style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 6 }}>
           Create Student
         </div>
         <div style={{ fontSize: 13, color: 'var(--text-lo)', marginBottom: 20 }}>
@@ -72,16 +186,19 @@ function AddStudentModal({ onClose, onSubmit }) {
           <div>
             <label className="form-label">Name</label>
             <input className="form-input" value={form.name} onChange={(event) => update('name', event.target.value)} />
+            {fieldErrors.name && <div style={{ fontSize: 12, color: '#ef4444', marginTop: 4 }}>{fieldErrors.name}</div>}
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 12 }}>
             <div>
               <label className="form-label">Email</label>
               <input className="form-input" type="email" value={form.email} onChange={(event) => update('email', event.target.value)} />
+              {fieldErrors.email && <div style={{ fontSize: 12, color: '#ef4444', marginTop: 4 }}>{fieldErrors.email}</div>}
             </div>
             <div>
               <label className="form-label">Phone</label>
               <input className="form-input" value={form.phone} onChange={(event) => update('phone', event.target.value)} />
+              {fieldErrors.phone && <div style={{ fontSize: 12, color: '#ef4444', marginTop: 4 }}>{fieldErrors.phone}</div>}
             </div>
           </div>
 
@@ -112,9 +229,10 @@ function AddStudentModal({ onClose, onSubmit }) {
                 {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
               </button>
             </div>
+            {fieldErrors.password && <div style={{ fontSize: 12, color: '#ef4444', marginTop: 4 }}>{fieldErrors.password}</div>}
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
             <div>
               <label className="form-label">Test Date</label>
               <input className="form-input" type="date" value={form.testDate} onChange={(event) => update('testDate', event.target.value)} />
@@ -162,7 +280,7 @@ function AddStudentModal({ onClose, onSubmit }) {
         )}
 
         <div style={{ display: 'flex', gap: 10, marginTop: 20 }}>
-          <button className="btn btn-subtle" onClick={onClose} style={{ flex: 1 }}>
+          <button className="btn btn-subtle" onClick={onClose} style={{ flex: 1 }} aria-label="Close add student dialog">
             Cancel
           </button>
           <button className="btn btn-gold" onClick={handleSubmit} style={{ flex: 1 }} disabled={submitting}>
@@ -176,13 +294,17 @@ function AddStudentModal({ onClose, onSubmit }) {
 }
 
 export function CoachStudents() {
-  const { students, addStudent, weeklyPlans, practiceTests, mqlEntries } = usePortal();
+  const { students, addStudent, weeklyPlans, practiceTests, mqlEntries, loading } = usePortal();
   const navigate = useNavigate();
   const [showModal, setShowModal] = useState(false);
 
   const roster = useMemo(() => (
     [...students].sort((left, right) => left.name.localeCompare(right.name))
   ), [students]);
+
+  if (loading) {
+    return <TableSkeleton rows={4} />;
+  }
 
   return (
     <div className="animate-in">
@@ -280,6 +402,7 @@ export function CoachStudents() {
         <AddStudentModal
           onClose={() => setShowModal(false)}
           onSubmit={addStudent}
+          existingStudents={students}
         />
       )}
     </div>

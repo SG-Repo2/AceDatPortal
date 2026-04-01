@@ -1,34 +1,88 @@
+import { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { usePortal } from '../app/providers/PortalProvider';
 import { studentNavigation, coachNavigation } from '../config/navigation';
-import { LogOut } from 'lucide-react';
+import { LogOut, Menu, X, RefreshCw } from 'lucide-react';
 
 export function PortalLayout() {
-  const { currentProfile, logout } = usePortal();
+  const { currentProfile, logout, syncPending } = usePortal();
   const location = useLocation();
   const navigate = useNavigate();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const nav = currentProfile?.role === 'coach' ? coachNavigation : studentNavigation;
 
   const handleLogout = () => { logout(); navigate('/login'); };
+  const handleNavClick = (to) => { navigate(to); setMobileMenuOpen(false); };
+
+  // Close menu on route change (back button, programmatic nav, etc.)
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
+
+  // Close menu on Escape key
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
+
+  // Lock body scroll when mobile menu is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [mobileMenuOpen]);
 
   return (
     <>
-      <nav className="nav">
-        <div className="nav-logo">Ace The <em>DAT</em></div>
+      <a href="#main-content" className="skip-link">Skip to main content</a>
+      <nav className="nav" role="navigation" aria-label="Top navigation">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button
+            className="mobile-menu-btn"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+          <div className="nav-logo">Ace The <em>DAT</em></div>
+        </div>
         <div className="nav-right">
-          <span style={{ fontSize: 11, fontWeight: 600, color: 'var(--text-lo)', letterSpacing: '0.8px', textTransform: 'uppercase' }}>
+          <span className="nav-user-name">
             {currentProfile?.name}
           </span>
-          <span className="tag tag-muted" style={{ fontSize: 9 }}>
+          <span className="tag tag-muted nav-role-tag">
             {currentProfile?.role === 'coach' ? 'Coach' : 'Student'}
           </span>
+          {syncPending > 0 && (
+            <span className="sync-indicator" title={`${syncPending} change${syncPending > 1 ? 's' : ''} syncing...`}>
+              <RefreshCw size={13} className="spin" /> Syncing
+            </span>
+          )}
           <button onClick={handleLogout} className="btn btn-subtle" style={{ padding: '5px 12px', fontSize: 11 }}>
-            <LogOut size={13} /> Log out
+            <LogOut size={13} /> <span className="nav-logout-text">Log out</span>
           </button>
         </div>
       </nav>
       <div className="portal-shell">
-        <aside className="portal-sidebar">
+        {mobileMenuOpen && (
+          <div
+            className="mobile-overlay"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+        <aside
+          className={`portal-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}
+          aria-label="Main navigation"
+        >
           <div className="portal-sidebar-label">
             {currentProfile?.role === 'coach' ? 'Coach Tools' : 'Study Portal'}
           </div>
@@ -39,7 +93,11 @@ export function PortalLayout() {
               <div
                 key={item.to}
                 className={`nav-item ${active ? 'active' : ''}`}
-                onClick={() => navigate(item.to)}
+                onClick={() => handleNavClick(item.to)}
+                role="button"
+                tabIndex={0}
+                aria-current={active ? 'page' : undefined}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleNavClick(item.to); } }}
               >
                 <Icon size={16} />
                 <span>{item.label}</span>
@@ -47,7 +105,7 @@ export function PortalLayout() {
             );
           })}
         </aside>
-        <main className="portal-main">
+        <main className="portal-main" id="main-content" role="main">
           <Outlet />
         </main>
       </div>

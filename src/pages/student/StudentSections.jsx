@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { Trash2 } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { PracticeTestTrendChart } from '../../components/charts/PracticeTestTrendChart';
@@ -18,6 +19,9 @@ export function StudentSections() {
     sections: createEmptySectionScores(),
     notes: '',
   });
+  const [showMqlPrompt, setShowMqlPrompt] = useState(false);
+  const [lastSavedTest, setLastSavedTest] = useState(null);
+  const [scoreErrors, setScoreErrors] = useState({});
 
   const tests = useMemo(
     () => (currentStudent ? getStudentPracticeTests(currentStudent.id) : []),
@@ -36,13 +40,41 @@ export function StudentSections() {
         [section]: value,
       },
     }));
+
+    // Validate score
+    if (value === '') {
+      setScoreErrors((current) => {
+        const next = { ...current };
+        delete next[section];
+        return next;
+      });
+    } else {
+      const numValue = Number(value);
+      if (numValue < 0 || numValue > 600 || numValue % 10 !== 0) {
+        setScoreErrors((current) => ({
+          ...current,
+          [section]: 'Score must be 0-600 and a multiple of 10',
+        }));
+      } else {
+        setScoreErrors((current) => {
+          const next = { ...current };
+          delete next[section];
+          return next;
+        });
+      }
+    }
   }
 
-  function handleSubmit() {
-    const hasAnyScore = DAT_SECTIONS.some((section) => form.sections[section] !== '');
-    if (!hasAnyScore) return;
+  const [saving, setSaving] = useState(false);
 
-    savePracticeTest(currentStudent.id, {
+  async function handleSubmit() {
+    const hasAnyScore = DAT_SECTIONS.some((section) => form.sections[section] !== '');
+    if (!hasAnyScore || saving) return;
+
+    // Prevent submission if there are validation errors
+    if (Object.keys(scoreErrors).length > 0) return;
+
+    const savedTest = {
       ...form,
       testNumber: Number(form.testNumber) || 1,
       sections: DAT_SECTIONS.reduce((collection, section) => {
@@ -50,18 +82,50 @@ export function StudentSections() {
         collection[section] = rawValue === '' ? null : Number(rawValue);
         return collection;
       }, {}),
-    });
+    };
 
-    setForm({
-      testNumber: Math.min(15, Number(form.testNumber) + 1),
-      takenOn: new Date().toISOString().slice(0, 10),
-      sections: createEmptySectionScores(),
-      notes: '',
-    });
+    setSaving(true);
+    try {
+      await savePracticeTest(currentStudent.id, savedTest);
+      setShowMqlPrompt(true);
+      setLastSavedTest(savedTest);
+
+      setForm({
+        testNumber: Math.min(15, Number(form.testNumber) + 1),
+        takenOn: new Date().toISOString().slice(0, 10),
+        sections: createEmptySectionScores(),
+        notes: '',
+      });
+    } catch (err) {
+      console.error('Failed to save practice test:', err);
+    } finally {
+      setSaving(false);
+    }
   }
 
   return (
     <div className="animate-in">
+      {showMqlPrompt && (
+        <div style={{
+          padding: '16px 20px', borderRadius: 'var(--r-md)', marginBottom: 18,
+          background: 'var(--gold-bg)', border: '1px solid var(--gold-border)',
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12,
+          flexWrap: 'wrap',
+        }}>
+          <div>
+            <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', marginBottom: 4 }}>
+              Practice test saved!
+            </div>
+            <div style={{ fontSize: 12.5, color: 'var(--text-mid)' }}>
+              Ready to log your missed questions? The MQL is where real improvement happens.
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            <Link className="btn btn-gold" to="/student/mql">Open MQL</Link>
+            <button className="btn btn-subtle" onClick={() => setShowMqlPrompt(false)}>Dismiss</button>
+          </div>
+        </div>
+      )}
       <div className="section-header" style={{ marginBottom: 24 }}>
         <div>
           <div className="section-header-title">Practice Tests</div>
@@ -76,7 +140,7 @@ export function StudentSections() {
           <span className="panel-title">Add Practice Test</span>
         </div>
         <div style={{ display: 'grid', gap: 12 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: '160px 200px', gap: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
             <div>
               <label className="form-label">Practice Test #</label>
               <input
@@ -104,13 +168,23 @@ export function StudentSections() {
               <div key={section}>
                 <label className="form-label">{section}</label>
                 <input
-                  className="form-input"
+                  className={`form-input ${scoreErrors[section] ? 'error' : ''}`}
                   type="number"
                   min="0"
-                  max="30"
+                  max="600"
+                  step="10"
                   value={form.sections[section]}
                   onChange={(event) => updateSection(section, event.target.value)}
+                  style={scoreErrors[section] ? { borderColor: '#ef4444' } : {}}
                 />
+                {scoreErrors[section] && (
+                  <div style={{ fontSize: 12, color: '#ef4444', marginTop: 4 }}>
+                    {scoreErrors[section]}
+                  </div>
+                )}
+                <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 4 }}>
+                  Score range: 0-600
+                </div>
               </div>
             ))}
           </div>
@@ -125,8 +199,8 @@ export function StudentSections() {
             />
           </div>
 
-          <button className="btn btn-gold" onClick={handleSubmit}>
-            Save Practice Test
+          <button className="btn btn-gold" onClick={handleSubmit} disabled={saving}>
+            {saving ? 'Saving...' : 'Save Practice Test'}
           </button>
         </div>
       </div>
@@ -163,7 +237,7 @@ export function StudentSections() {
                   <td>
                     <button
                       type="button"
-                      onClick={() => deletePracticeTest(test.id)}
+                      onClick={async () => { try { await deletePracticeTest(test.id); } catch(e) { console.error(e); } }}
                       style={{ border: 'none', background: 'none', color: '#ef4444', cursor: 'pointer' }}
                     >
                       <Trash2 size={15} />

@@ -53,7 +53,7 @@ export function CoachSchedulesPage() {
       dailyHours: generatorState.dailyHours,
       targetExamDate: generatorState.targetExamDate,
       weakAreas: generatorState.weakAreas,
-      published: plan?.published || false,
+      status: plan?.status || 'draft',
     });
     saveWeeklyPlan(selectedStudent.id, nextPlan);
   };
@@ -95,7 +95,8 @@ export function CoachSchedulesPage() {
     if (!planId) return;
     updateWeeklyPlan(planId, (currentPlan) => ({
       ...currentPlan,
-      published: !currentPlan.published,
+      status: currentPlan.status === 'published' ? 'draft' : 'published',
+      publishedAt: currentPlan.status !== 'published' ? new Date().toISOString() : currentPlan.publishedAt,
     }));
   };
 
@@ -162,9 +163,9 @@ export function CoachSchedulesPage() {
 
               {plan ? (
                 <div className="schedule-toolbar__status">
-                  <Badge tone={plan.published ? 'success' : 'warning'}>{plan.published ? 'Published' : 'Draft'}</Badge>
+                  <Badge tone={plan.status === 'published' ? 'success' : 'warning'}>{plan.status === 'published' ? 'Published' : 'Draft'}</Badge>
                   <Button onClick={togglePublish} tone="neutral" variant="outline">
-                    {plan.published ? 'Move to draft' : 'Publish'}
+                    {plan.status === 'published' ? 'Move to draft' : 'Publish'}
                   </Button>
                 </div>
               ) : null}

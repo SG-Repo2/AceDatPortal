@@ -109,18 +109,24 @@ export function CoachPlanningHub() {
     }));
   }
 
-  function handleSave(nextStatus) {
+  async function handleSave(nextStatus) {
     if (!selectedStudent || !plan) return;
 
-    const savedPlan = saveWeeklyPlan(selectedStudent.id, {
-      ...plan,
-      status: nextStatus,
-      publishedAt: nextStatus === 'published' ? (plan.publishedAt || new Date().toISOString()) : plan.publishedAt,
-    });
+    try {
+      const savedPlan = await saveWeeklyPlan(selectedStudent.id, {
+        ...plan,
+        status: nextStatus,
+        publishedAt: nextStatus === 'published' ? (plan.publishedAt || new Date().toISOString()) : plan.publishedAt,
+      });
 
-    setPlan(savedPlan);
-    setStatusMessage(nextStatus === 'published' ? 'Plan published to student.' : 'Plan saved as draft.');
-    window.setTimeout(() => setStatusMessage(''), 2500);
+      setPlan(savedPlan);
+      setStatusMessage(nextStatus === 'published' ? 'Plan published to student.' : 'Plan saved as draft.');
+      window.setTimeout(() => setStatusMessage(''), 2500);
+    } catch (err) {
+      console.error('[AceTheDAT] handleSave failed:', err);
+      setStatusMessage('Failed to save plan. Please try again.');
+      window.setTimeout(() => setStatusMessage(''), 4000);
+    }
   }
 
   return (
@@ -149,7 +155,7 @@ export function CoachPlanningHub() {
       </div>
 
       <div className="panel" style={{ marginBottom: 18 }}>
-        <div style={{ display: 'grid', gridTemplateColumns: '1.2fr 1fr auto', gap: 12, alignItems: 'end' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12, alignItems: 'end' }}>
           <div>
             <label className="form-label">Student</label>
             <select className="form-select" value={selectedStudentId} onChange={(event) => setSelectedStudentId(event.target.value)}>
@@ -178,7 +184,7 @@ export function CoachPlanningHub() {
 
       {selectedStudent && (
         <div className="panel" style={{ marginBottom: 18 }}>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: 12, marginBottom: 12 }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: 12, marginBottom: 12 }}>
             <div>
               <div style={{ fontSize: 11, color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '1.3px' }}>Student</div>
               <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-hi)', marginTop: 6 }}>{selectedStudent.name}</div>
@@ -257,7 +263,7 @@ export function CoachPlanningHub() {
                         border: '1px solid var(--border)',
                         background: 'var(--bg-panel-hover)',
                         display: 'grid',
-                        gridTemplateColumns: '140px minmax(0, 1fr) 110px auto',
+                        gridTemplateColumns: 'repeat(auto-fit, minmax(120px, 1fr))',
                         gap: 12,
                         alignItems: 'start',
                       }}
