@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { UserPlus, ArrowLeft } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { useToast } from '../../components/Toast';
+import { STUDENT_PROGRAM_OPTIONS, normalizeStudentProgram } from '../../data/packageOptions';
 
 export function CoachOnboardStudentPage() {
   const navigate = useNavigate();
@@ -16,10 +17,11 @@ export function CoachOnboardStudentPage() {
     password: 'AceDat2026!',
     phone: '',
     coach: 'Thomas',
-    program: 'DAT Coaching',
+    program: 'DAT Complete',
     phase: 'Foundation',
     testDate: '',
     totalPackageHours: 20,
+    packagePrice: '',
     weeklyCommitmentHours: 15,
   });
 
@@ -39,6 +41,10 @@ export function CoachOnboardStudentPage() {
       showToast('Please fill in all required fields', 'error');
       return;
     }
+    if ((Number(formData.packagePrice) || 0) <= 0) {
+      showToast('Enter the student package total so remaining balance can be tracked.', 'error');
+      return;
+    }
 
     setLoading(true);
     try {
@@ -48,10 +54,11 @@ export function CoachOnboardStudentPage() {
         password: formData.password,
         phone: formData.phone || undefined,
         coach: formData.coach,
-        program: formData.program,
+        program: normalizeStudentProgram(formData.program),
         phase: formData.phase,
         testDate: formData.testDate || undefined,
         totalPackageHours: parseInt(formData.totalPackageHours, 10),
+        packagePrice: Number(formData.packagePrice) || 0,
         weeklyCommitmentHours: parseInt(formData.weeklyCommitmentHours, 10),
       });
 
@@ -66,10 +73,11 @@ export function CoachOnboardStudentPage() {
           password: 'AceDat2026!',
           phone: '',
           coach: 'Thomas',
-          program: 'DAT Coaching',
+          program: 'DAT Complete',
           phase: 'Foundation',
           testDate: '',
           totalPackageHours: 20,
+          packagePrice: '',
           weeklyCommitmentHours: 15,
         });
         // Navigate to students list
@@ -347,8 +355,9 @@ export function CoachOnboardStudentPage() {
                   cursor: 'pointer',
                 }}
               >
-                <option value="DAT Coaching">DAT Coaching</option>
-                <option value="Application Coaching">Application Coaching</option>
+                {STUDENT_PROGRAM_OPTIONS.map((option) => (
+                  <option key={option} value={option}>{option}</option>
+                ))}
               </select>
             </div>
           </div>
@@ -429,8 +438,8 @@ export function CoachOnboardStudentPage() {
             </div>
           </div>
 
-          {/* Package Hours & Weekly Hours Row */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '1.5rem', marginBottom: '2rem' }}>
+          {/* Package Hours, Total, and Weekly Hours Row */}
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '1.5rem', marginBottom: '2rem' }}>
             <div>
               <label
                 htmlFor="totalPackageHours"
@@ -453,6 +462,43 @@ export function CoachOnboardStudentPage() {
                 value={formData.totalPackageHours}
                 onChange={handleInputChange}
                 min="1"
+                style={{
+                  backgroundColor: 'var(--bg-dark)',
+                  color: 'var(--text-hi)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '0.5rem',
+                  padding: '0.75rem 1rem',
+                  width: '100%',
+                  fontSize: '0.875rem',
+                  fontFamily: 'inherit',
+                }}
+              />
+            </div>
+
+            <div>
+              <label
+                htmlFor="packagePrice"
+                style={{
+                  display: 'block',
+                  color: 'var(--text-lo)',
+                  fontSize: '0.75rem',
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  marginBottom: '0.5rem',
+                }}
+              >
+                Package Total <span style={{ color: 'var(--error)' }}>*</span>
+              </label>
+              <input
+                type="number"
+                id="packagePrice"
+                name="packagePrice"
+                value={formData.packagePrice}
+                onChange={handleInputChange}
+                min="0"
+                step="0.01"
+                placeholder="e.g. 2500"
                 style={{
                   backgroundColor: 'var(--bg-dark)',
                   color: 'var(--text-hi)',

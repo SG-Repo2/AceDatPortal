@@ -3,6 +3,7 @@ import { createLocalSeedState } from '../data/localPortalSeed';
 const LS_SESSION = 'acethedat.session';
 const LS_USERS = 'acethedat.users';
 const LS_STUDENTS = 'acethedat.students';
+const LS_SESSIONS = 'acethedat.sessions';
 const LS_WEEKLY_PLANS = 'acethedat.weeklyPlans';
 const LS_TASK_COMPLETION = 'acethedat.taskCompletion';
 const LS_NOTES = 'acethedat.notes';
@@ -55,6 +56,7 @@ export function seedLocalPortalStorage({ force = false } = {}) {
 
   writeJSON(LS_USERS, nextUsers);
   writeJSON(LS_STUDENTS, seed.students);
+  writeJSON(LS_SESSIONS, seed.sessions);
   writeJSON(LS_WEEKLY_PLANS, seed.weeklyPlans);
   writeJSON(LS_TASK_COMPLETION, seed.taskCompletion);
   writeJSON(LS_NOTES, seed.notes);

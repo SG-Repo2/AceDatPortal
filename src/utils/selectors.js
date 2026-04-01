@@ -20,6 +20,12 @@ export function getStudentPayments(payments, studentId) {
     .sort((left, right) => compareByDateDesc(left.date, right.date));
 }
 
+export function getStudentSessions(sessions, studentId) {
+  return (Array.isArray(sessions) ? sessions : [])
+    .filter((session) => session.studentId === studentId)
+    .sort((left, right) => compareByDateDesc(left.date, right.date));
+}
+
 export function getCurrentWeeklyPlan(weeklyPlans, studentId, weekStart = getStartOfWeek()) {
   if (!weeklyPlans || !studentId) return null;
   const key = getPlanId(studentId, typeof weekStart === 'string' ? weekStart : toISODate(weekStart));
@@ -85,6 +91,94 @@ export function getRevenueSeries(payments) {
   return Object.entries(grouped).map(([month, revenue]) => ({ month, revenue }));
 }
 
+function getNetPaymentAmount(payment) {
+  const amount = Number(payment?.amount) || 0;
+  if (!amount) return 0;
+  return payment?.kind === 'Refund' || payment?.kind === 'Adjustment' ? -amount : amount;
+}
+
+export function getStudentUsageSummary(student, sessions = []) {
+  const totalPackageHours = Number(student?.totalPackageHours) || 0;
+  const studentSessions = getStudentSessions(sessions, student?.id);
+
+  if (studentSessions.length === 0) {
+    const hoursUsed = Number(student?.usedHours) || 0;
+    const remainingHours = Number(student?.remainingHours) || Math.max(totalPackageHours - hoursUsed, 0);
+    return {
+      totalPackageHours,
+      hoursUsed,
+      usedHours: hoursUsed,
+      remainingHours,
+      sessionCount: 0,
+      latestSession: null,
+    };
+  }
+
+  const hoursUsed = studentSessions.reduce((sum, session) => (
+    sum + (Number(session.hours ?? session.duration) || 0)
+  ), 0);
+  const remainingHours = Math.max(totalPackageHours - hoursUsed, 0);
+
+  return {
+    totalPackageHours,
+    hoursUsed,
+    usedHours: hoursUsed,
+    remainingHours,
+    sessionCount: studentSessions.length,
+    latestSession: studentSessions[0] || null,
+  };
+}
+
+export function getStudentPaymentSummary(student, payments = []) {
+  const studentPayments = getStudentPayments(payments, student?.id);
+  const legacyAmountPaid = Number(student?.amountPaid) || 0;
+  const legacyOutstanding = Number(student?.remainingBalance ?? student?.amountOwed) || 0;
+  const basePackagePrice = Number(student?.packagePrice ?? (legacyAmountPaid + legacyOutstanding)) || 0;
+
+  if (studentPayments.length === 0) {
+    return {
+      packagePrice: basePackagePrice,
+      totalPaid: legacyAmountPaid,
+      amountPaid: legacyAmountPaid,
+      outstanding: legacyOutstanding,
+      remainingBalance: legacyOutstanding,
+      amountDue: legacyOutstanding,
+      amountOwed: legacyOutstanding,
+      paymentCount: 0,
+      latestPayment: null,
+    };
+  }
+
+  const totalPaid = studentPayments.reduce((sum, payment) => sum + getNetPaymentAmount(payment), 0);
+  // If package price is unknown for a student, never show a negative balance.
+  const packagePrice = Math.max(basePackagePrice, totalPaid);
+  const outstanding = Math.max(packagePrice - totalPaid, 0);
+
+  return {
+    packagePrice,
+    totalPaid,
+    amountPaid: totalPaid,
+    outstanding,
+    remainingBalance: outstanding,
+    amountDue: outstanding,
+    amountOwed: outstanding,
+    paymentCount: studentPayments.length,
+    latestPayment: studentPayments[0] || null,
+  };
+}
+
+export function getDerivedStudent(student, { sessions = [], payments = [] } = {}) {
+  const usageSummary = getStudentUsageSummary(student, sessions);
+  const paymentSummary = getStudentPaymentSummary(student, payments);
+
+  return {
+    ...student,
+    packagePrice: paymentSummary.packagePrice,
+    ...usageSummary,
+    ...paymentSummary,
+  };
+}
+
 export function getStudentInvoiceStatus(student) {
   if (!(student?.remainingBalance || student?.amountOwed) && (student?.amountPaid || 0) > 0) return 'Paid';
   if ((student?.amountPaid || 0) > 0 && (student?.remainingBalance || student?.amountOwed || 0) > 0) return 'Partial';
@@ -111,23 +205,24 @@ export function getMqlStatsBySectionAndErrorType(mqlEntries, studentId) {
     }, {});
 }
 
-export function getStudentDirectory(students, payments, weeklyPlans, practiceTests = [], mqlEntries = []) {
+export function getStudentDirectory(students, payments, weeklyPlans, practiceTests = [], mqlEntries = [], sessions = []) {
   return (Array.isArray(students) ? students : []).map((student) => {
+    const derivedStudent = getDerivedStudent(student, { sessions, payments });
     const studentPayments = getStudentPayments(payments, student.id);
     const currentPlan = getCurrentWeeklyPlan(weeklyPlans, student.id);
     const latestPracticeTest = getLastPracticeTest(practiceTests, student.id);
 
     return {
-      ...student,
+      ...derivedStudent,
       paymentCount: studentPayments.length,
       latestPayment: studentPayments[0] || null,
       latestPracticeTest,
-      invoiceStatus: getStudentInvoiceStatus(student),
+      invoiceStatus: getStudentInvoiceStatus(derivedStudent),
       currentPlan,
       currentPlanSummary: summarizeWeeklyPlan(currentPlan),
       mqlStats: getMqlStatsBySection(mqlEntries, student.id),
       studyAllocation: calculateStudyAllocation({
-        ...student,
+        ...derivedStudent,
         practiceTests: getStudentPracticeTests(practiceTests, student.id),
         mqlEntries: (Array.isArray(mqlEntries) ? mqlEntries : []).filter((entry) => entry.studentId === student.id),
       }),
@@ -135,17 +230,17 @@ export function getStudentDirectory(students, payments, weeklyPlans, practiceTes
   });
 }
 
-export function getCoachDashboardSnapshot({ students, payments, weeklyPlans, practiceTests = [], mqlEntries = [] }) {
-  const roster = getStudentDirectory(students, payments, weeklyPlans, practiceTests, mqlEntries);
-  const totalCollected = (Array.isArray(students) ? students : []).reduce((sum, student) => sum + (Number(student.amountPaid) || 0), 0);
-  const totalOutstanding = (Array.isArray(students) ? students : []).reduce((sum, student) => (
+export function getCoachDashboardSnapshot({ students, sessions = [], payments, weeklyPlans, practiceTests = [], mqlEntries = [] }) {
+  const roster = getStudentDirectory(students, payments, weeklyPlans, practiceTests, mqlEntries, sessions);
+  const totalCollected = roster.reduce((sum, student) => sum + (Number(student.amountPaid) || 0), 0);
+  const totalOutstanding = roster.reduce((sum, student) => (
     sum + (Number(student.remainingBalance || student.amountOwed) || 0)
   ), 0);
 
   return {
     metrics: [
-      { label: 'Student roster', value: roster.length, helper: 'manual student profiles' },
-      { label: 'Collected to date', value: totalCollected, helper: 'manual payment summaries' },
+      { label: 'Student roster', value: roster.length, helper: 'active student profiles' },
+      { label: 'Collected to date', value: totalCollected, helper: 'derived from payment records' },
       { label: 'Outstanding balance', value: totalOutstanding, helper: `${roster.filter((student) => (student.remainingBalance || student.amountOwed || 0) > 0).length} open balances` },
       { label: 'Practice tests logged', value: (Array.isArray(practiceTests) ? practiceTests.length : 0), helper: 'manual DAT test entries' },
     ],

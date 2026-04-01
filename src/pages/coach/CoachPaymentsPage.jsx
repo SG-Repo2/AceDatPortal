@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState, useCallback } from 'react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { formatCurrency } from '../../utils/formatters';
-import { DollarSign, Plus, Trash2, Users, CreditCard, AlertCircle, ChevronDown, ChevronUp } from 'lucide-react';
+import { DollarSign, Plus, Trash2, Users, CreditCard } from 'lucide-react';
 import { EmptyState } from '../../components/EmptyState';
 
 const PAYMENT_METHODS = ['Zelle', 'Venmo', 'Cash', 'Check', 'PayPal', 'Wire', 'Other'];
@@ -18,12 +18,11 @@ function emptyTeamForm() {
 export function CoachPaymentsPage() {
   const {
     students, studentPayments, teamPayments,
-    updateStudentPaymentSummary, saveStudentPayment, deleteStudentPayment,
+    saveStudentPayment, deleteStudentPayment,
     saveTeamPayment, deleteTeamPayment,
   } = usePortalWithToast();
 
   const [selectedStudentId, setSelectedStudentId] = useState('');
-  const [summaryForm, setSummaryForm] = useState({ amountPaid: '', remainingBalance: '', nextPaymentDate: '' });
   const [paymentForm, setPaymentForm] = useState(emptyPaymentForm());
   const [teamForm, setTeamForm] = useState(emptyTeamForm());
   const [showAddPayment, setShowAddPayment] = useState(false);
@@ -36,15 +35,6 @@ export function CoachPaymentsPage() {
     if (!selectedStudentId && students.length > 0) setSelectedStudentId(students[0].id);
   }, [selectedStudentId, students]);
 
-  useEffect(() => {
-    if (!selectedStudent) return;
-    setSummaryForm({
-      amountPaid: selectedStudent.amountPaid || 0,
-      remainingBalance: selectedStudent.remainingBalance || 0,
-      nextPaymentDate: selectedStudent.nextPaymentDate || '',
-    });
-  }, [selectedStudent]);
-
   const totalOutstanding = useMemo(() => students.reduce((sum, s) => sum + (Number(s.remainingBalance) || 0), 0), [students]);
   const totalCollected = useMemo(() => students.reduce((sum, s) => sum + (Number(s.amountPaid) || 0), 0), [students]);
   const totalTeamPaid = useMemo(() => teamPayments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0), [teamPayments]);
@@ -53,11 +43,6 @@ export function CoachPaymentsPage() {
     if (!selectedStudentId) return studentPayments;
     return studentPayments.filter(p => p.studentId === selectedStudentId);
   }, [studentPayments, selectedStudentId]);
-
-  const handleSaveSummary = useCallback(() => {
-    if (!selectedStudent) return;
-    updateStudentPaymentSummary(selectedStudent.id, summaryForm);
-  }, [selectedStudent, summaryForm, updateStudentPaymentSummary]);
 
   const handleAddPayment = useCallback(() => {
     if (!selectedStudent || !paymentForm.amount) return;
@@ -145,6 +130,7 @@ export function CoachPaymentsPage() {
                 {selectedStudent && (
                   <>
                     <div style={{ display: 'flex', gap: 16, fontSize: 13, color: 'var(--text-mid)', flexWrap: 'wrap' }}>
+                      <span>Package: <strong style={{ color: 'var(--text-hi)' }}>{formatCurrency(selectedStudent.packagePrice || 0)}</strong></span>
                       <span>Paid: <strong style={{ color: 'var(--success)' }}>{formatCurrency(selectedStudent.amountPaid || 0)}</strong></span>
                       <span>Balance: <strong style={{ color: selectedStudent.remainingBalance > 0 ? 'var(--danger)' : 'var(--success)' }}>{formatCurrency(selectedStudent.remainingBalance || 0)}</strong></span>
                       {selectedStudent.nextPaymentDate && (
@@ -205,32 +191,45 @@ export function CoachPaymentsPage() {
             </div>
           )}
 
-          {/* Edit Summary (collapsible) */}
+          {/* Derived Summary */}
           {selectedStudent && (
-            <details className="panel" style={{ marginBottom: 16 }}>
-              <summary style={{ cursor: 'pointer', padding: '12px 0 0', fontSize: 13, fontWeight: 600, color: 'var(--text-mid)', display: 'flex', alignItems: 'center', gap: 6, listStyle: 'none' }}>
-                <ChevronDown size={14} /> Edit Payment Summary for {selectedStudent.name}
-              </summary>
-              <div style={{ display: 'grid', gap: 12, paddingTop: 14 }}>
+            <div className="panel" style={{ marginBottom: 16 }}>
+              <div className="panel-header">
+                <span className="panel-title">Derived Payment Summary</span>
+              </div>
+              <div style={{ display: 'grid', gap: 12 }}>
+                <div style={{ fontSize: 13, color: 'var(--text-lo)', lineHeight: 1.6 }}>
+                  Amount paid and remaining balance are calculated automatically from the payment log below.
+                  To change these values, add or delete payment records instead of editing totals directly.
+                </div>
                 <div className="form-row">
                   <div>
-                    <label className="form-label">Amount Paid</label>
-                    <input className="form-input" type="number" min="0" step="0.01" value={summaryForm.amountPaid} onChange={e => setSummaryForm(f => ({ ...f, amountPaid: e.target.value }))} />
+                    <div className="form-label">Package Total</div>
+                    <div className="form-input" style={{ display: 'flex', alignItems: 'center', background: 'var(--bg-panel-hover)' }}>
+                      {formatCurrency(selectedStudent.packagePrice || 0)}
+                    </div>
                   </div>
                   <div>
-                    <label className="form-label">Remaining Balance</label>
-                    <input className="form-input" type="number" min="0" step="0.01" value={summaryForm.remainingBalance} onChange={e => setSummaryForm(f => ({ ...f, remainingBalance: e.target.value }))} />
+                    <div className="form-label">Amount Paid</div>
+                    <div className="form-input" style={{ display: 'flex', alignItems: 'center', background: 'var(--bg-panel-hover)' }}>
+                      {formatCurrency(selectedStudent.amountPaid || 0)}
+                    </div>
                   </div>
                   <div>
-                    <label className="form-label">Next Payment Date</label>
-                    <input className="form-input" type="date" value={summaryForm.nextPaymentDate} onChange={e => setSummaryForm(f => ({ ...f, nextPaymentDate: e.target.value }))} />
+                    <div className="form-label">Remaining Balance</div>
+                    <div className="form-input" style={{ display: 'flex', alignItems: 'center', background: 'var(--bg-panel-hover)' }}>
+                      {formatCurrency(selectedStudent.remainingBalance || 0)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="form-label">Next Payment Date</div>
+                    <div className="form-input" style={{ display: 'flex', alignItems: 'center', background: 'var(--bg-panel-hover)' }}>
+                      {selectedStudent.nextPaymentDate || 'Not set'}
+                    </div>
                   </div>
                 </div>
-                <button className="btn btn-gold btn--sm" onClick={handleSaveSummary} style={{ justifySelf: 'start' }}>
-                  Update Summary
-                </button>
               </div>
-            </details>
+            </div>
           )}
 
           {/* Payment Log Table */}

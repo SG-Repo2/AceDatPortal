@@ -44,7 +44,7 @@ export function CoachDATResultsPage() {
 
   // Only show DAT coaching students (not Farwa's application students)
   const datStudents = useMemo(
-    () => students.filter(s => s.coach !== 'Farwa' && s.program !== 'Application Coaching'),
+    () => students.filter(s => s.coach !== 'Farwa'),
     [students],
   );
 

@@ -1,3 +1,5 @@
+import { sessions as sessionSeeds } from './sessions';
+
 export const DEFAULT_LOCAL_STUDENT_PASSWORD = 'AceDat2026!';
 
 export const LOCAL_SEED_STUDENTS = [
@@ -201,7 +203,10 @@ export const LOCAL_SEED_STUDENTS = [
     coachNote: 'Bio recall and QR confidence need targeted cleanup before final push.',
     color: '#D0AE57',
   },
-];
+].map((student) => ({
+  ...student,
+  packagePrice: Number(student.packagePrice ?? ((Number(student.amountPaid) || 0) + (Number(student.remainingBalance) || 0))) || 0,
+}));
 
 export function createLocalSeedUsers(defaultPassword = DEFAULT_LOCAL_STUDENT_PASSWORD) {
   return LOCAL_SEED_STUDENTS.reduce((collection, student) => {
@@ -222,6 +227,7 @@ export function createLocalSeedState(defaultPassword = DEFAULT_LOCAL_STUDENT_PAS
   return {
     students: LOCAL_SEED_STUDENTS.map((student) => ({ ...student })),
     users: createLocalSeedUsers(defaultPassword),
+    sessions: sessionSeeds.map((session) => ({ ...session })),
     weeklyPlans: {},
     taskCompletion: {},
     notes: {},

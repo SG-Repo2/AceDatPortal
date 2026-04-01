@@ -14,6 +14,7 @@ describe('PortalProvider contract normalizers', () => {
       id: 'S01',
       name: 'Arianna',
       email: 'Arianna@Example.com',
+      packagePrice: '2500',
       datScores: {
         AA: '430',
         TS: 410,
@@ -30,6 +31,7 @@ describe('PortalProvider contract normalizers', () => {
     expect(student).toMatchObject({
       id: 'S01',
       email: 'arianna@example.com',
+      packagePrice: 2500,
       datDate: '2026-03-29',
       datScores: {
         AA: 430,

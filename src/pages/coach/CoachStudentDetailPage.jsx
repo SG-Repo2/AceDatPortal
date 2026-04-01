@@ -1,11 +1,13 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useToast } from '../../components/Toast';
 import { PracticeTestTrendChart } from '../../components/charts/PracticeTestTrendChart';
 import { DAT_SECTIONS, MQL_ERROR_TYPES, WEEKDAY_META } from '../../data/manualWorkflow';
+import { STUDENT_PROGRAM_OPTIONS, normalizeStudentProgram } from '../../data/packageOptions';
 import { formatCurrency } from '../../utils/formatters';
-import { KeyRound, Pencil, Check } from 'lucide-react';
+import { getStartOfWeek, toISODate } from '../../utils/date';
+import { KeyRound, Pencil, Check, Plus, Trash2 } from 'lucide-react';
 
 function buildMqlSummary(entries) {
   return DAT_SECTIONS.map((section) => {
@@ -22,6 +24,17 @@ function buildMqlSummary(entries) {
   }).filter((summary) => summary.total > 0);
 }
 
+function createPlanTask(dayKey, index) {
+  return {
+    id: `${dayKey.toLowerCase()}-${Date.now()}-${index}`,
+    section: 'Bio',
+    text: '',
+    minutes: 45,
+    mins: 45,
+    note: '',
+  };
+}
+
 export function CoachStudentDetailPage() {
   const { studentId } = useParams();
   const { showToast } = useToast();
@@ -33,20 +46,40 @@ export function CoachStudentDetailPage() {
     getStudentPayments,
     resetStudentPassword,
     updateStudent,
+    createWeeklyPlanDraft,
+    saveWeeklyPlan,
   } = usePortalWithToast();
 
   const [resetting, setResetting] = useState(false);
   const [editing, setEditing] = useState(false);
   const [editData, setEditData] = useState({});
+  const [planWeekStart, setPlanWeekStart] = useState(toISODate(getStartOfWeek()));
+  const [planDraft, setPlanDraft] = useState(null);
+  const [editingPlan, setEditingPlan] = useState(false);
+  const [planStatusMessage, setPlanStatusMessage] = useState('');
 
   const student = students.find((entry) => entry.id === studentId) || null;
-  const weeklyPlan = student ? getWeeklyPlan(student.id) : null;
+  const weeklyPlan = student ? getWeeklyPlan(student.id, planWeekStart) : null;
   const practiceTests = student ? getStudentPracticeTests(student.id) : [];
   const mqlEntries = student ? getStudentMqlEntries(student.id) : [];
   const payments = student ? getStudentPayments(student.id) : [];
 
   const mqlSummary = useMemo(() => buildMqlSummary(mqlEntries), [mqlEntries]);
   const totalPlanTasks = weeklyPlan?.days?.reduce((sum, day) => sum + day.tasks.length, 0) || 0;
+
+  useEffect(() => {
+    if (!student?.id) {
+      setPlanDraft(null);
+      return;
+    }
+    const nextPlan = getWeeklyPlan(student.id, planWeekStart) || createWeeklyPlanDraft(student.id, planWeekStart);
+    setPlanDraft(nextPlan);
+  }, [createWeeklyPlanDraft, getWeeklyPlan, planWeekStart, student?.id]);
+
+  useEffect(() => {
+    if (!weeklyPlan?.weekStart) return;
+    setPlanWeekStart((current) => (current === weeklyPlan.weekStart ? current : weeklyPlan.weekStart));
+  }, [weeklyPlan?.weekStart]);
 
   const handleResetPassword = async () => {
     if (!confirm(`Reset this student's password to the default?`)) return;
@@ -65,6 +98,64 @@ export function CoachStudentDetailPage() {
     setEditing(false);
     showToast('Student info updated!', 'success');
   };
+
+  function updatePlanDay(dayId, updater) {
+    setPlanDraft((currentPlan) => {
+      if (!currentPlan) return currentPlan;
+      return {
+        ...currentPlan,
+        days: currentPlan.days.map((day) => (
+          day.id === dayId ? updater(day) : day
+        )),
+      };
+    });
+  }
+
+  function addTask(dayId) {
+    updatePlanDay(dayId, (day) => ({
+      ...day,
+      tasks: [...day.tasks, createPlanTask(dayId, day.tasks.length)],
+    }));
+  }
+
+  function updateTask(dayId, taskId, field, value) {
+    updatePlanDay(dayId, (day) => ({
+      ...day,
+      tasks: day.tasks.map((task) => (
+        task.id === taskId
+          ? {
+            ...task,
+            [field]: field === 'minutes' ? Number(value) || 0 : value,
+            mins: field === 'minutes' ? Number(value) || 0 : task.mins,
+          }
+          : task
+      )),
+    }));
+  }
+
+  function removeTask(dayId, taskId) {
+    updatePlanDay(dayId, (day) => ({
+      ...day,
+      tasks: day.tasks.filter((task) => task.id !== taskId),
+    }));
+  }
+
+  async function handleSavePlan(nextStatus) {
+    if (!student || !planDraft) return;
+
+    const savedPlan = await saveWeeklyPlan(student.id, {
+      ...planDraft,
+      status: nextStatus,
+      publishedAt: nextStatus === 'published' ? (planDraft.publishedAt || new Date().toISOString()) : planDraft.publishedAt,
+    });
+
+    if (savedPlan) {
+      setPlanDraft(savedPlan);
+      setEditingPlan(false);
+      setPlanStatusMessage(nextStatus === 'published' ? 'Plan published to student.' : 'Plan saved as draft.');
+      window.setTimeout(() => setPlanStatusMessage(''), 2500);
+    }
+  }
 
   if (!student) {
     return (
@@ -100,9 +191,6 @@ export function CoachStudentDetailPage() {
           </div>
 
           <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-            <Link className="btn btn-subtle" to={`/coach/planning-hub?student=${student.id}`}>
-              Open Planning Hub
-            </Link>
             <Link className="btn btn-gold" to="/coach/payments">
               Open Payments
             </Link>
@@ -111,7 +199,7 @@ export function CoachStudentDetailPage() {
               {resetting ? 'Resetting...' : 'Reset Password'}
             </button>
             {!editing ? (
-              <button className="btn btn-subtle" onClick={() => { setEditing(true); setEditData({ name: student.name, email: student.email, phone: student.phone, testDate: student.testDate, program: student.program, phase: student.phase, status: student.status, coachNote: student.coachNote || '' }); }}>
+              <button className="btn btn-subtle" onClick={() => { setEditing(true); setEditData({ name: student.name, email: student.email, phone: student.phone, testDate: student.testDate, program: normalizeStudentProgram(student.program), phase: student.phase, status: student.status, packagePrice: student.packagePrice || '', coachNote: student.coachNote || '' }); }}>
                 <Pencil size={14} /> Edit Info
               </button>
             ) : (
@@ -135,7 +223,7 @@ export function CoachStudentDetailPage() {
               { label: 'Email', key: 'email' },
               { label: 'Phone', key: 'phone' },
               { label: 'Test Date', key: 'testDate', type: 'date' },
-              { label: 'Package', key: 'program' },
+              { label: 'Package Total', key: 'packagePrice', type: 'number' },
               { label: 'Phase', key: 'phase' },
               { label: 'Status', key: 'status' },
             ].map(field => (
@@ -144,6 +232,18 @@ export function CoachStudentDetailPage() {
                 <input className="form-input" type={field.type || 'text'} value={editData[field.key] || ''} onChange={e => setEditData(prev => ({ ...prev, [field.key]: e.target.value }))} />
               </div>
             ))}
+            <div>
+              <label className="form-label">Package</label>
+              <select
+                className="form-select"
+                value={editData.program || 'DAT Complete'}
+                onChange={e => setEditData(prev => ({ ...prev, program: e.target.value }))}
+              >
+                {STUDENT_PROGRAM_OPTIONS.map((option) => (
+                  <option key={option} value={option}>{option}</option>
+                ))}
+              </select>
+            </div>
             <div style={{ gridColumn: '1 / -1' }}>
               <label className="form-label">Coach Note</label>
               <textarea className="form-textarea" rows={3} value={editData.coachNote || ''} onChange={e => setEditData(prev => ({ ...prev, coachNote: e.target.value }))} placeholder="Add a note visible to the student..." />
@@ -181,11 +281,56 @@ export function CoachStudentDetailPage() {
         <div className="panel">
           <div className="panel-header">
             <span className="panel-title">Current Weekly Plan</span>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <input
+                className="form-input"
+                type="date"
+                value={planWeekStart}
+                onChange={(event) => {
+                  setPlanWeekStart(event.target.value);
+                  setEditingPlan(false);
+                }}
+                style={{ width: 160 }}
+              />
+              {!editingPlan ? (
+                <button className="btn btn-subtle" onClick={() => setEditingPlan(true)}>
+                  {weeklyPlan ? 'Edit Plan' : 'Create Plan'}
+                </button>
+              ) : (
+                <>
+                  <button className="btn btn-subtle" onClick={() => { setEditingPlan(false); setPlanDraft(weeklyPlan || createWeeklyPlanDraft(student.id, planWeekStart)); }}>
+                    Cancel
+                  </button>
+                  <button className="btn btn-subtle" onClick={() => handleSavePlan('draft')}>
+                    Save Draft
+                  </button>
+                  <button className="btn btn-gold" onClick={() => handleSavePlan('published')}>
+                    Publish
+                  </button>
+                </>
+              )}
+            </div>
           </div>
-          {weeklyPlan ? (
+          {planStatusMessage && (
+            <div style={{
+              marginBottom: 12,
+              padding: '8px 12px',
+              borderRadius: 999,
+              background: 'var(--gold-bg)',
+              border: '1px solid var(--gold-border)',
+              color: 'var(--gold)',
+              fontSize: 12,
+              fontWeight: 700,
+              display: 'inline-flex',
+            }}
+            >
+              {planStatusMessage}
+            </div>
+          )}
+          {planDraft ? (
             <div style={{ display: 'grid', gap: 12 }}>
               {WEEKDAY_META.map((dayMeta) => {
-                const day = weeklyPlan.days.find((entry) => entry.id === dayMeta.key);
+                const day = planDraft.days.find((entry) => entry.id === dayMeta.key);
                 const taskCount = day?.tasks?.length || 0;
                 return (
                   <div key={dayMeta.key} style={{
@@ -195,15 +340,85 @@ export function CoachStudentDetailPage() {
                     background: 'var(--bg-panel-hover)',
                   }}
                   >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
                       <div style={{ fontSize: 14, fontWeight: 700, color: dayMeta.color }}>{dayMeta.label}</div>
-                      <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>{taskCount} tasks</div>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>{taskCount} tasks</div>
+                        {editingPlan && (
+                          <button className="btn btn-subtle btn--sm" onClick={() => addTask(dayMeta.key)}>
+                            <Plus size={14} /> Add Task
+                          </button>
+                        )}
+                      </div>
                     </div>
-                    {taskCount > 0 ? (
+                    {editingPlan ? (
+                      <div style={{ marginTop: 12, display: 'grid', gap: 10 }}>
+                        {day.tasks.map((task) => (
+                          <div
+                            key={task.id}
+                            style={{
+                              padding: 12,
+                              borderRadius: 12,
+                              border: '1px solid var(--border)',
+                              background: 'rgba(255,255,255,0.02)',
+                              display: 'grid',
+                              gridTemplateColumns: 'minmax(120px, 140px) minmax(0, 1fr) minmax(110px, 120px) 40px',
+                              gap: 10,
+                              alignItems: 'start',
+                            }}
+                          >
+                            <select
+                              className="form-select"
+                              value={task.section || 'Bio'}
+                              onChange={(event) => updateTask(dayMeta.key, task.id, 'section', event.target.value)}
+                            >
+                              {DAT_SECTIONS.map((section) => (
+                                <option key={section} value={section}>{section}</option>
+                              ))}
+                            </select>
+                            <textarea
+                              className="form-textarea"
+                              rows={2}
+                              placeholder="Enter the work for this day..."
+                              value={task.text || ''}
+                              onChange={(event) => updateTask(dayMeta.key, task.id, 'text', event.target.value)}
+                            />
+                            <input
+                              className="form-input"
+                              type="number"
+                              min="0"
+                              step="5"
+                              value={task.minutes ?? task.mins ?? 0}
+                              onChange={(event) => updateTask(dayMeta.key, task.id, 'minutes', event.target.value)}
+                            />
+                            <button
+                              type="button"
+                              onClick={() => removeTask(dayMeta.key, task.id)}
+                              style={{
+                                width: 38,
+                                height: 38,
+                                borderRadius: 10,
+                                border: '1px solid rgba(239,68,68,0.25)',
+                                background: 'rgba(239,68,68,0.1)',
+                                color: '#ef4444',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              <Trash2 size={15} />
+                            </button>
+                          </div>
+                        ))}
+                        {taskCount === 0 && (
+                          <div style={{ fontSize: 12, color: 'var(--text-muted)' }}>
+                            No tasks set yet for {dayMeta.label}.
+                          </div>
+                        )}
+                      </div>
+                    ) : taskCount > 0 ? (
                       <div style={{ marginTop: 8, display: 'grid', gap: 6 }}>
                         {day.tasks.slice(0, 3).map((task) => (
                           <div key={task.id} style={{ fontSize: 12, color: 'var(--text-mid)' }}>
-                            {task.text}
+                            {task.section ? `${task.section}: ` : ''}{task.text}
                           </div>
                         ))}
                         {taskCount > 3 && (
@@ -233,6 +448,12 @@ export function CoachStudentDetailPage() {
             <span className="panel-title">Payment Snapshot</span>
           </div>
           <div style={{ display: 'grid', gap: 10 }}>
+            <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--bg-panel-hover)', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>Package Total</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-hi)', marginTop: 6 }}>
+                {formatCurrency(student.packagePrice || 0)}
+              </div>
+            </div>
             <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--bg-panel-hover)', border: '1px solid var(--border)' }}>
               <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>Amount Paid</div>
               <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-hi)', marginTop: 6 }}>

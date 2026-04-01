@@ -16,7 +16,9 @@ import {
 import { SECTION_KEY_TO_CODE } from '../../features/schedules/utils';
 import { compareByDateDesc, getStartOfWeek, toISODate } from '../../utils/date';
 import { sessions as sessionSeeds } from '../../data/sessions';
+import { normalizeStudentProgram } from '../../data/packageOptions';
 import { seedLocalPortalStorage } from '../../lib/localSeedStorage';
+import { getDerivedStudent, getStudentPaymentSummary } from '../../utils/selectors';
 
 // ── Airtable imports ────────────────────────────────────────────────
 import { isAirtableConfigured } from '../../lib/airtable/config';
@@ -57,6 +59,7 @@ async function hashPassword(password) {
 const LS_SESSION = 'acethedat.session';
 const LS_USERS = 'acethedat.users';
 const LS_STUDENTS = 'acethedat.students';
+const LS_SESSIONS = 'acethedat.sessions';
 const LS_WEEKLY_PLANS = 'acethedat.weeklyPlans';
 const LS_TASK_COMPLETION = 'acethedat.taskCompletion';
 const LS_NOTES = 'acethedat.notes';
@@ -160,6 +163,31 @@ function normalizeUsers(users) {
   return normalized;
 }
 
+function normalizeSession(session) {
+  if (!session?.studentId) return null;
+  const hours = Number(session.hours ?? session.duration) || 0;
+  return {
+    _id: session._id || null,
+    id: session.id || session._id || `session-${Date.now()}`,
+    studentId: session.studentId,
+    studentName: session.studentName || '',
+    coach: session.coach || 'Thomas',
+    date: session.date || toISODate(new Date()),
+    hours,
+    duration: hours,
+    topicSummary: session.topicSummary || session.summary || 'Coaching session',
+    sessionType: session.sessionType || 'Tutoring',
+    homework: session.homework || '',
+    note: session.note || '',
+    nextSteps: session.nextSteps || '',
+    status: session.status || 'Completed',
+  };
+}
+
+function compareSessions(left, right) {
+  return compareByDateDesc(left.date, right.date);
+}
+
 function normalizeStudent(student) {
   if (!student?.id || !student?.name) return null;
 
@@ -174,6 +202,11 @@ function normalizeStudent(student) {
     || student.nextPaymentDue
     || student.paymentSummary?.nextPaymentDate
     || '';
+  const packagePrice = Number(
+    student.packagePrice
+      ?? student.paymentSummary?.packagePrice
+      ?? (amountPaid + remainingBalance),
+  ) || 0;
   const datScores = OFFICIAL_DAT_SCORE_KEYS.reduce((collection, key) => {
     const value = student.datScores?.[key];
     if (value === '' || value === null || value === undefined) {
@@ -201,7 +234,7 @@ function normalizeStudent(student) {
     phone: student.phone || '',
     coach: student.coach || 'Thomas',
     status: student.status || 'Active',
-    program: student.program || student.focusArea || 'DAT Coaching',
+    program: normalizeStudentProgram(student.program || student.focusArea || 'DAT Complete'),
     phase: student.phase || 'Foundation',
     testDate: student.testDate || student.targetExamDate || '',
     targetExamDate: student.testDate || student.targetExamDate || '',
@@ -215,6 +248,7 @@ function normalizeStudent(student) {
         ?? student.weeklyHours
         ?? 15,
     ) || 15,
+    packagePrice,
     amountPaid,
     remainingBalance,
     amountDue: remainingBalance,
@@ -541,7 +575,7 @@ export function PortalProvider({ children }) {
   const [practiceTests, setPracticeTests] = useState([]);
   const [studentPayments, setStudentPayments] = useState([]);
   const [teamPayments, setTeamPayments] = useState([]);
-  const [sessions] = useState(sessionSeeds);
+  const [sessions, setSessions] = useState([]);
   // ── Farwa application coaching state ──────────────────────────
   const [applications, setApplications] = useState([]);
   const [personalStatements, setPersonalStatements] = useState([]);
@@ -567,12 +601,14 @@ export function PortalProvider({ children }) {
         const isStudentLogin = sessionHint?.role === 'student' && sessionHint?.studentId;
         const [
           atStudents,
+          atSessions,
           atMqlEntries,
           atStudentPay,
           atTeamPay,
           atPlans,
         ] = await Promise.all([
           ATStudents.list(),
+          isStudentLogin ? ATSessions.listForStudent(sessionHint.studentId) : ATSessions.list(),
           // Students only need their own MQL data — coaches get everything
           isStudentLogin ? ATMQLEntries.listForStudent(sessionHint.studentId) : ATMQLEntries.list(),
           ATPayments.listStudentPayments(),
@@ -584,6 +620,13 @@ export function PortalProvider({ children }) {
           .map(normalizeStudent)
           .filter(Boolean);
         setStudents(loadedStudents);
+
+        const loadedSessions = atSessions
+          .map(normalizeSession)
+          .filter(Boolean)
+          .sort(compareSessions);
+        setSessions(loadedSessions);
+        writeLS(LS_SESSIONS, loadedSessions);
 
         const loadedMql = atMqlEntries
           .map(normalizeMqlEntry)
@@ -722,6 +765,13 @@ export function PortalProvider({ children }) {
     setStudents(storedStudents);
 
     const validStudentIds = new Set(storedStudents.map((student) => student.id));
+
+    const storedSessions = filterStudentScopedList(readLS(LS_SESSIONS) || sessionSeeds, validStudentIds)
+      .map(normalizeSession)
+      .filter(Boolean)
+      .sort(compareSessions);
+    writeLS(LS_SESSIONS, storedSessions);
+    setSessions(storedSessions);
 
     const storedPlans = normalizeStoredWeeklyPlans(readLS(LS_WEEKLY_PLANS) || {}, validStudentIds);
     writeLS(LS_WEEKLY_PLANS, storedPlans);
@@ -1000,17 +1050,18 @@ export function PortalProvider({ children }) {
       email,
       phone: studentData.phone || '',
       coach: coachName,
-      program: studentData.program || 'DAT Coaching',
+      program: normalizeStudentProgram(studentData.program || 'DAT Complete'),
       phase: studentData.phase || 'Foundation',
       testDate: studentData.testDate || '',
       totalPackageHours: studentData.totalPackageHours || 0,
+      packagePrice: Number(studentData.packagePrice) || 0,
       usedHours: 0,
       remainingHours: studentData.totalPackageHours || 0,
       weeklyCommitmentHours: studentData.weeklyCommitmentHours || 15,
       status: 'Active',
       coachNote: '',
       amountPaid: 0,
-      remainingBalance: 0,
+      remainingBalance: Number(studentData.packagePrice) || 0,
       nextPaymentDate: '',
     };
 
@@ -1100,6 +1151,37 @@ export function PortalProvider({ children }) {
       nextPaymentDate: summary.nextPaymentDate || '',
     });
   }, [updateStudent]);
+
+  const saveSession = useCallback(async (sessionInput) => {
+    const normalizedSession = normalizeSession(sessionInput);
+    if (!normalizedSession) return null;
+
+    if (!normalizedSession.studentName) {
+      normalizedSession.studentName = students.find((student) => student.id === normalizedSession.studentId)?.name || '';
+    }
+
+    if (USE_AIRTABLE) {
+      try {
+        const created = await ATSessions.create(normalizedSession);
+        normalizedSession.id = created.id || created._id;
+        normalizedSession._id = created._id;
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable create session failed:', err);
+        setError(`Failed to save session: ${err.message || 'Unknown error'}`);
+      }
+    }
+
+    setSessions((previousSessions) => {
+      const nextSessions = previousSessions
+        .filter((existingSession) => existingSession.id !== normalizedSession.id)
+        .concat(normalizedSession)
+        .sort(compareSessions);
+      writeLS(LS_SESSIONS, nextSessions);
+      return nextSessions;
+    });
+
+    return normalizedSession;
+  }, [students]);
 
   // ── Task completion & notes (synced to Airtable) ──
   const toggleTask = useCallback((taskId) => {
@@ -1645,6 +1727,18 @@ export function PortalProvider({ children }) {
       .sort((left, right) => compareByDateDesc(left.date, right.date))
   ), [studentPayments]);
 
+  const derivedStudents = useMemo(() => (
+    students.map((student) => getDerivedStudent(student, {
+      sessions,
+      payments: studentPayments,
+    }))
+  ), [students, sessions, studentPayments]);
+
+  const derivedCurrentStudent = useMemo(() => {
+    if (!currentStudent?.id) return null;
+    return derivedStudents.find((student) => student.id === currentStudent.id) || null;
+  }, [currentStudent, derivedStudents]);
+
   // ── Farwa CRUD (extracted to useFarwaData.js) ──────────────────
   const farwaCrud = useMemo(() => createFarwaCrud({
     setApplications, setPersonalStatements, setMeetingNotes, setSchoolLists, setMilestones, setError,
@@ -1659,31 +1753,29 @@ export function PortalProvider({ children }) {
 
   // ── Derived state ─────────────────────────────────────────────
   const weeklyPlan = useMemo(() => {
-    if (!currentStudent?.id) return null;
-    const plan = getPreferredStudentPlan(weeklyPlans, currentStudent.id);
+    if (!derivedCurrentStudent?.id) return null;
+    const plan = getPreferredStudentPlan(weeklyPlans, derivedCurrentStudent.id);
     return normalizeWeeklyPlan(plan);
-  }, [currentStudent, weeklyPlans]);
+  }, [derivedCurrentStudent, weeklyPlans]);
 
   const paymentSummaries = useMemo(() => (
-    students.reduce((collection, student) => {
+    derivedStudents.reduce((collection, student) => {
       collection[student.id] = {
         studentId: student.id,
-        amountPaid: student.amountPaid || 0,
-        amountDue: student.amountDue ?? student.remainingBalance ?? 0,
-        remainingBalance: student.remainingBalance ?? student.amountDue ?? 0,
+        ...getStudentPaymentSummary(student, studentPayments),
         nextPaymentDate: student.nextPaymentDate || '',
       };
       return collection;
     }, {})
-  ), [students]);
+  ), [derivedStudents, studentPayments]);
 
   // ── Context value ─────────────────────────────────────────────
   const value = useMemo(() => ({
     session,
     loading,
     currentProfile,
-    currentStudent,
-    students,
+    currentStudent: derivedCurrentStudent,
+    students: derivedStudents,
     sessions,
     weeklyPlan,
     weeklyPlans,
@@ -1698,7 +1790,7 @@ export function PortalProvider({ children }) {
     studentPayments,
     teamPayments,
     // ── Farwa application coaching data ──
-    farwaStudentIds: students.filter(s => s.coach === APP_COACHING_COACH_NAME).map(s => s.id),
+    farwaStudentIds: derivedStudents.filter(s => s.coach === APP_COACHING_COACH_NAME).map(s => s.id),
     applications,
     personalStatements,
     meetingNotes,
@@ -1715,6 +1807,7 @@ export function PortalProvider({ children }) {
     updateStudent,
     updateStudentSections,
     updateStudentPaymentSummary,
+    saveSession,
     toggleTask,
     saveNote,
     saveWeeklyPlan,
@@ -1758,8 +1851,8 @@ export function PortalProvider({ children }) {
     session,
     loading,
     currentProfile,
-    currentStudent,
-    students,
+    derivedCurrentStudent,
+    derivedStudents,
     sessions,
     weeklyPlan,
     weeklyPlans,
@@ -1788,6 +1881,7 @@ export function PortalProvider({ children }) {
     updateStudent,
     updateStudentSections,
     updateStudentPaymentSummary,
+    saveSession,
     toggleTask,
     saveNote,
     saveWeeklyPlan,

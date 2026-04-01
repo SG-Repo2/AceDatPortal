@@ -39,6 +39,9 @@ export function usePortalWithToast() {
     saveWeeklyPlan: wrapAsync(portal.saveWeeklyPlan, 'Weekly plan saved', 'Failed to save weekly plan'),
     publishWeeklyPlan: wrapAsync(portal.publishWeeklyPlan, 'Weekly plan published!', 'Failed to publish weekly plan'),
 
+    // Sessions
+    saveSession: wrapAsync(portal.saveSession, 'Session logged', 'Failed to save session'),
+
     // MQL
     addMqlError: wrapAsync(portal.addMqlError, 'MQL entry added', 'Failed to add MQL entry'),
     updateMqlError: wrapAsync(portal.updateMqlError, 'MQL entry updated', 'Failed to update MQL entry'),

@@ -1,92 +1,134 @@
 import { Link } from 'react-router-dom';
-import { useMemo } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
-import { useToast } from '../../components/Toast';
+import { useEffect, useMemo, useState } from 'react';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { getCoachDashboardSnapshot } from '../../utils/selectors';
 import { formatCurrency } from '../../utils/formatters';
-import { Download } from 'lucide-react';
+import { Clock3, DollarSign } from 'lucide-react';
 
 export function CoachDashboardPage() {
-  const { showToast } = useToast();
-  const { students, payments, weeklyPlans, practiceTests, mqlEntries, getLastActive } = usePortal();
-  const dashboard = getCoachDashboardSnapshot({ students, payments, weeklyPlans, practiceTests, mqlEntries });
+  const {
+    students,
+    sessions,
+    payments,
+    weeklyPlans,
+    practiceTests,
+    mqlEntries,
+    getLastActive,
+    saveSession,
+    saveStudentPayment,
+  } = usePortalWithToast();
+  const dashboard = getCoachDashboardSnapshot({ students, sessions, payments, weeklyPlans, practiceTests, mqlEntries });
+  const [sessionForm, setSessionForm] = useState({
+    studentId: '',
+    date: new Date().toISOString().slice(0, 16),
+    durationValue: '1',
+    durationUnit: 'hours',
+    note: '',
+  });
+  const [paymentForm, setPaymentForm] = useState({
+    studentId: '',
+    amount: '',
+    date: new Date().toISOString().slice(0, 10),
+    note: '',
+  });
 
-  const handleExportAll = () => {
-    const csvify = (headers, rows) => [headers, ...rows].map(r => r.map(c => `"${String(c || '').replace(/"/g, '""')}"`).join(',')).join('\n');
-
-    // Students CSV
-    const studentsCsv = csvify(
-      ['Portal ID', 'Name', 'Email', 'Phone', 'Program', 'Phase', 'Status', 'Test Date', 'Hours Used', 'Hours Remaining', 'Amount Paid', 'Balance'],
-      students.map(s => [s.id, s.name, s.email, s.phone, s.program, s.phase, s.status, s.testDate, s.usedHours || 0, s.remainingHours || 0, s.amountPaid || 0, s.remainingBalance || 0])
-    );
-
-    // MQL CSV
-    const mqlCsv = csvify(
-      ['Student ID', 'Section', 'Error Type', 'Question Ref', 'Explanation', 'Action Item', 'Date'],
-      mqlEntries.map(e => [e.studentId, e.section, e.errorType, e.questionReference, e.explanation, e.actionItem, e.date])
-    );
-
-    // Payments CSV
-    const paymentsCsv = csvify(
-      ['Student ID', 'Date', 'Amount', 'Method', 'Kind', 'Note'],
-      payments.map(p => [p.studentId, p.date, p.amount, p.method, p.kind, p.note])
-    );
-
-    // Create individual downloads
-    const files = [
-      { name: 'students.csv', content: studentsCsv },
-      { name: 'mql-entries.csv', content: mqlCsv },
-      { name: 'payments.csv', content: paymentsCsv },
-    ];
-
-    files.forEach(f => {
-      const blob = new Blob([f.content], { type: 'text/csv' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `AceTheDAT-${f.name}-${new Date().toISOString().slice(0,10)}.csv`;
-      a.click();
-      URL.revokeObjectURL(url);
-    });
-
-    showToast('All data exported as CSV files!', 'success');
-  };
+  useEffect(() => {
+    if (students.length === 0) return;
+    setSessionForm((current) => (
+      current.studentId ? current : { ...current, studentId: students[0].id }
+    ));
+    setPaymentForm((current) => (
+      current.studentId ? current : { ...current, studentId: students[0].id }
+    ));
+  }, [students]);
 
   const recentActivity = useMemo(() => {
-    const activities = [];
     const studentMap = {};
-    students.forEach(s => { studentMap[s.id] = s.name; });
+    students.forEach((student) => { studentMap[student.id] = student.name; });
 
-    mqlEntries.forEach(e => {
-      activities.push({
-        studentName: studentMap[e.studentId] || e.studentId,
-        description: `logged MQL entry in ${e.section || 'unknown section'}`,
-        date: new Date(e.createdAt || e.date || 0),
-        timeAgo: '',
-      });
-    });
+    const activities = [
+      ...sessions.map((session) => ({
+        key: `session-${session.id}`,
+        studentName: session.studentName || studentMap[session.studentId] || session.studentId,
+        description: `logged a ${session.hours}h session`,
+        date: new Date(session.date || 0),
+      })),
+      ...payments.map((payment) => ({
+        key: `payment-${payment.id}`,
+        studentName: studentMap[payment.studentId] || payment.studentId,
+        description: `logged ${formatCurrency(payment.amount)} payment`,
+        date: new Date(payment.date || 0),
+      })),
+    ].filter((item) => !Number.isNaN(item.date.getTime()));
 
-    practiceTests.forEach(t => {
-      activities.push({
-        studentName: studentMap[t.studentId] || t.studentId,
-        description: `logged Practice Test ${t.testNumber || ''}`,
-        date: new Date(t.createdAt || t.takenOn || 0),
-        timeAgo: '',
-      });
-    });
-
-    activities.sort((a, b) => b.date - a.date);
+    activities.sort((left, right) => right.date - left.date);
 
     const now = Date.now();
-    activities.forEach(a => {
-      const diff = now - a.date.getTime();
-      if (diff < 3600000) a.timeAgo = `${Math.max(1, Math.round(diff / 60000))}m ago`;
-      else if (diff < 86400000) a.timeAgo = `${Math.round(diff / 3600000)}h ago`;
-      else a.timeAgo = `${Math.round(diff / 86400000)}d ago`;
+    return activities.map((item) => {
+      const diff = now - item.date.getTime();
+      let timeAgo = '';
+      if (diff < 3600000) timeAgo = `${Math.max(1, Math.round(diff / 60000))}m ago`;
+      else if (diff < 86400000) timeAgo = `${Math.round(diff / 3600000)}h ago`;
+      else timeAgo = `${Math.round(diff / 86400000)}d ago`;
+      return { ...item, timeAgo };
+    });
+  }, [students, sessions, payments]);
+
+  const recentSessions = useMemo(
+    () => sessions.slice(0, 5),
+    [sessions],
+  );
+
+  const handleSessionSubmit = async (event) => {
+    event.preventDefault();
+    if (!sessionForm.studentId) return;
+
+    const durationValue = Number(sessionForm.durationValue) || 0;
+    if (durationValue <= 0) return;
+
+    const student = students.find((entry) => entry.id === sessionForm.studentId);
+    const hours = sessionForm.durationUnit === 'minutes'
+      ? Number((durationValue / 60).toFixed(2))
+      : durationValue;
+
+    await saveSession({
+      studentId: sessionForm.studentId,
+      studentName: student?.name || '',
+      date: sessionForm.date,
+      hours,
+      note: sessionForm.note.trim(),
+      topicSummary: sessionForm.note.trim() || 'Coaching session',
+      status: 'Completed',
     });
 
-    return activities;
-  }, [students, mqlEntries, practiceTests]);
+    setSessionForm((current) => ({
+      ...current,
+      date: new Date().toISOString().slice(0, 16),
+      durationValue: '1',
+      durationUnit: 'hours',
+      note: '',
+    }));
+  };
+
+  const handlePaymentSubmit = async (event) => {
+    event.preventDefault();
+    if (!paymentForm.studentId || !paymentForm.amount) return;
+
+    await saveStudentPayment(paymentForm.studentId, {
+      amount: Number(paymentForm.amount) || 0,
+      date: paymentForm.date,
+      method: 'Manual',
+      kind: 'Payment',
+      note: paymentForm.note.trim(),
+    });
+
+    setPaymentForm((current) => ({
+      ...current,
+      amount: '',
+      date: new Date().toISOString().slice(0, 10),
+      note: '',
+    }));
+  };
 
   const inactiveStudents = useMemo(() => {
     const now = Date.now();
@@ -132,7 +174,7 @@ export function CoachDashboardPage() {
           Manual DAT Operations
         </div>
         <div style={{ fontSize: 14, color: 'var(--text-lo)', lineHeight: 1.7 }}>
-          Roster, plans, practice tests, MQLs, and payments. No predictions, no demo analytics, no generated summaries.
+          Roster, plans, practice tests, MQLs, and fast post-session logging. Sessions and payments update package usage automatically.
         </div>
       </div>
 
@@ -196,35 +238,162 @@ export function CoachDashboardPage() {
         <div style={{ display: 'grid', gap: 18 }}>
           <div className="panel">
             <div className="panel-header">
-              <span className="panel-title">Planning</span>
+              <span className="panel-title">Log Recent Session</span>
             </div>
-            <div style={{ display: 'grid', gap: 10 }}>
-              <Link className="btn btn-subtle" to="/coach/planning-hub">Open Planning Hub</Link>
-              <div style={{ fontSize: 13, color: 'var(--text-lo)', lineHeight: 1.7 }}>
-                Use Planning Hub to assign Monday-Sunday tasks and review DAT-aware suggested section hours before saving.
+            <form onSubmit={handleSessionSubmit} style={{ display: 'grid', gap: 10 }}>
+              <label>
+                <div className="form-label">Student</div>
+                <select
+                  className="form-select"
+                  value={sessionForm.studentId}
+                  onChange={(event) => setSessionForm((current) => ({ ...current, studentId: event.target.value }))}
+                >
+                  <option value="">Select student</option>
+                  {students.map((student) => (
+                    <option key={student.id} value={student.id}>{student.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <div className="form-label">Date</div>
+                <input
+                  className="form-input"
+                  type="datetime-local"
+                  value={sessionForm.date}
+                  onChange={(event) => setSessionForm((current) => ({ ...current, date: event.target.value }))}
+                />
+              </label>
+              <div className="resp-grid-2col" style={{ gap: 10 }}>
+                <label>
+                  <div className="form-label">Duration</div>
+                  <input
+                    className="form-input"
+                    type="number"
+                    min="0"
+                    step="0.25"
+                    value={sessionForm.durationValue}
+                    onChange={(event) => setSessionForm((current) => ({ ...current, durationValue: event.target.value }))}
+                  />
+                </label>
+                <label>
+                  <div className="form-label">Unit</div>
+                  <select
+                    className="form-select"
+                    value={sessionForm.durationUnit}
+                    onChange={(event) => setSessionForm((current) => ({ ...current, durationUnit: event.target.value }))}
+                  >
+                    <option value="hours">Hours</option>
+                    <option value="minutes">Minutes</option>
+                  </select>
+                </label>
               </div>
-            </div>
+              <label>
+                <div className="form-label">Session Notes</div>
+                <textarea
+                  className="form-textarea"
+                  rows={4}
+                  placeholder="Paste Zoom summary or quick notes..."
+                  value={sessionForm.note}
+                  onChange={(event) => setSessionForm((current) => ({ ...current, note: event.target.value }))}
+                />
+              </label>
+              <button className="btn btn-gold" type="submit">
+                <Clock3 size={14} /> Log Session
+              </button>
+            </form>
           </div>
 
           <div className="panel">
             <div className="panel-header">
-              <span className="panel-title">Payments & Calendar</span>
+              <span className="panel-title">Log Payment</span>
             </div>
-            <div style={{ display: 'grid', gap: 10 }}>
-              <Link className="btn btn-subtle" to="/coach/payments">Open Payment Tracker</Link>
-              <div style={{
-                padding: '12px 14px',
-                borderRadius: 12,
-                border: '1px dashed var(--border)',
-                background: 'var(--bg-panel-hover)',
-                color: 'var(--text-lo)',
-                fontSize: 13,
-                lineHeight: 1.7,
-              }}
-              >
-                Calendar integration remains a placeholder, but the dashboard keeps the link point visible so scheduling can be added later without changing the manual data model.
+            <form onSubmit={handlePaymentSubmit} style={{ display: 'grid', gap: 10 }}>
+              <label>
+                <div className="form-label">Student</div>
+                <select
+                  className="form-select"
+                  value={paymentForm.studentId}
+                  onChange={(event) => setPaymentForm((current) => ({ ...current, studentId: event.target.value }))}
+                >
+                  <option value="">Select student</option>
+                  {students.map((student) => (
+                    <option key={student.id} value={student.id}>{student.name}</option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                <div className="form-label">Amount Paid</div>
+                <input
+                  className="form-input"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00"
+                  value={paymentForm.amount}
+                  onChange={(event) => setPaymentForm((current) => ({ ...current, amount: event.target.value }))}
+                />
+              </label>
+              <label>
+                <div className="form-label">Date</div>
+                <input
+                  className="form-input"
+                  type="date"
+                  value={paymentForm.date}
+                  onChange={(event) => setPaymentForm((current) => ({ ...current, date: event.target.value }))}
+                />
+              </label>
+              <label>
+                <div className="form-label">Notes</div>
+                <textarea
+                  className="form-textarea"
+                  rows={3}
+                  placeholder="Optional payment notes..."
+                  value={paymentForm.note}
+                  onChange={(event) => setPaymentForm((current) => ({ ...current, note: event.target.value }))}
+                />
+              </label>
+              <button className="btn btn-gold" type="submit">
+                <DollarSign size={14} /> Log Payment
+              </button>
+              <Link className="btn btn-subtle" to="/coach/payments">Open Full Payment Tracker</Link>
+            </form>
+          </div>
+
+          <div className="panel">
+            <div className="panel-header">
+              <span className="panel-title">Recent Sessions</span>
+            </div>
+            {recentSessions.length > 0 ? (
+              <div style={{ display: 'grid', gap: 8 }}>
+                {recentSessions.map((session) => (
+                  <div
+                    key={session.id}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: 12,
+                      border: '1px solid var(--border)',
+                      background: 'var(--bg-panel-hover)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                      <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-hi)' }}>
+                        {session.studentName}
+                      </div>
+                      <div style={{ fontSize: 12, color: 'var(--gold)' }}>
+                        {session.hours}h
+                      </div>
+                    </div>
+                    <div style={{ fontSize: 12, color: 'var(--text-lo)', marginTop: 4 }}>
+                      {session.date} {session.note ? `· ${session.note}` : ''}
+                    </div>
+                  </div>
+                ))}
               </div>
-            </div>
+            ) : (
+              <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>
+                No sessions logged yet.
+              </div>
+            )}
           </div>
         </div>
       </div>
@@ -245,7 +414,7 @@ export function CoachDashboardPage() {
 
       <div className="panel" style={{ marginTop: 18 }}>
         <div className="panel-header">
-          <span className="panel-title">Recent Student Activity</span>
+          <span className="panel-title">Recent Sessions & Payments</span>
         </div>
         {recentActivity.length > 0 ? (
           <div style={{ display: 'grid', gap: 8 }}>

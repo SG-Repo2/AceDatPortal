@@ -6,8 +6,8 @@ import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { TableSkeleton } from '../../components/LoadingSkeleton';
 import { EmptyState } from '../../components/EmptyState';
 import { sanitize, isValidEmail, clampLength } from '../../utils/validation';
+import { STUDENT_PROGRAM_OPTIONS, normalizeStudentProgram } from '../../data/packageOptions';
 
-const PROGRAMS = ['DAT Coaching', 'DAT Biology', 'DAT Chemistry', 'DAT Reading', 'DAT QR', 'Application Support'];
 const PHASES = ['Foundation', 'Practice', 'Peak', 'Test Week', 'Review'];
 
 function AddStudentModal({ onClose, onSubmit, existingStudents = [] }) {
@@ -18,8 +18,10 @@ function AddStudentModal({ onClose, onSubmit, existingStudents = [] }) {
     password: '',
     phone: '',
     testDate: '',
-    program: 'DAT Coaching',
+    program: 'DAT Complete',
     phase: 'Foundation',
+    totalPackageHours: 20,
+    packagePrice: '',
     weeklyCommitmentHours: 15,
   });
   const [error, setError] = useState('');
@@ -125,6 +127,10 @@ function AddStudentModal({ onClose, onSubmit, existingStudents = [] }) {
       newErrors.password = 'Password must be at least 6 characters';
     }
 
+    if ((Number(form.packagePrice) || 0) <= 0) {
+      newErrors.packagePrice = 'Package total is required';
+    }
+
     if (Object.keys(newErrors).length > 0) {
       setFieldErrors(newErrors);
       setSubmitting(false);
@@ -137,6 +143,7 @@ function AddStudentModal({ onClose, onSubmit, existingStudents = [] }) {
       name: sanitize(clampLength(form.name.trim(), 100)),
       email: sanitize(form.email.trim()),
       phone: sanitize(clampLength(form.phone.trim(), 20)),
+      program: normalizeStudentProgram(form.program),
     };
 
     const result = await onSubmit(sanitizedForm);
@@ -241,7 +248,7 @@ function AddStudentModal({ onClose, onSubmit, existingStudents = [] }) {
             <div>
               <label className="form-label">Program</label>
               <select className="form-select" value={form.program} onChange={(event) => update('program', event.target.value)}>
-                {PROGRAMS.map((option) => <option key={option} value={option}>{option}</option>)}
+                {STUDENT_PROGRAM_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
               </select>
             </div>
             <div>
@@ -250,6 +257,31 @@ function AddStudentModal({ onClose, onSubmit, existingStudents = [] }) {
                 {PHASES.map((option) => <option key={option} value={option}>{option}</option>)}
               </select>
             </div>
+          </div>
+
+          <div>
+            <label className="form-label">Total Package Hours</label>
+            <input
+              className="form-input"
+              type="number"
+              min="1"
+              max="120"
+              value={form.totalPackageHours}
+              onChange={(event) => update('totalPackageHours', Number(event.target.value) || 20)}
+            />
+          </div>
+
+          <div>
+            <label className="form-label">Package Total</label>
+            <input
+              className="form-input"
+              type="number"
+              min="0"
+              step="0.01"
+              value={form.packagePrice}
+              onChange={(event) => update('packagePrice', event.target.value)}
+            />
+            {fieldErrors.packagePrice && <div style={{ fontSize: 12, color: '#ef4444', marginTop: 4 }}>{fieldErrors.packagePrice}</div>}
           </div>
 
           <div>
