@@ -112,7 +112,25 @@ export function PortalLayout() {
           )}
           {nav.map(item => {
             const Icon = item.icon;
-            const active = location.pathname === item.to || location.pathname.startsWith(`${item.to}/`);
+            const active = !item.external && (location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
+
+            if (item.external) {
+              return (
+                <a
+                  key={item.to}
+                  className="nav-item"
+                  href={item.to}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: 'none', color: 'inherit' }}
+                >
+                  <Icon size={16} />
+                  <span>{item.label}</span>
+                  <span style={{ marginLeft: 'auto', opacity: 0.4, fontSize: 11 }}>↗</span>
+                </a>
+              );
+            }
+
             return (
               <div
                 key={item.to}
