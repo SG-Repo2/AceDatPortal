@@ -1,7 +1,15 @@
-// Simple sanitizer - strips HTML tags to prevent XSS
+// Simple sanitizer - strips HTML tags to prevent XSS while preserving internal spaces
 export function sanitize(str) {
   if (typeof str !== 'string') return '';
-  return str.replace(/<[^>]*>/g, '').trim();
+  // Only strip HTML tags; preserve all spaces including internal ones
+  return str.replace(/<[^>]*>/g, '');
+}
+
+// Generate a stable, unique local ID (timestamp + random)
+export function generateLocalId() {
+  const timestamp = Date.now().toString(36);
+  const randomPart = Math.random().toString(36).substring(2, 9);
+  return `${timestamp}-${randomPart}`;
 }
 
 // Email validation
