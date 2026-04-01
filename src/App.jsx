@@ -9,6 +9,7 @@ import { LoginPage } from './pages/auth/LoginPage';
 
 // ── Lazy-loaded pages (code-split per route) ──────────────────────
 const CoachDashboard = lazy(() => import('./pages/coach/CoachDashboard').then((m) => ({ default: m.CoachDashboard })));
+const CoachDATResultsPage = lazy(() => import('./pages/coach/CoachDATResultsPage').then((m) => ({ default: m.CoachDATResultsPage })));
 const CoachPaymentsPage = lazy(() => import('./pages/coach/CoachPaymentsPage').then((m) => ({ default: m.CoachPaymentsPage })));
 const CoachPlanningHub = lazy(() => import('./pages/coach/CoachPlanningHub').then((m) => ({ default: m.CoachPlanningHub })));
 const CoachStudentDetailPage = lazy(() => import('./pages/coach/CoachStudentDetailPage').then((m) => ({ default: m.CoachStudentDetailPage })));
@@ -114,6 +115,7 @@ export default function App() {
                   <Route path="coach/students" element={<RequireRole role="coach"><CoachStudents /></RequireRole>} />
                   <Route path="coach/students/:studentId" element={<RequireRole role="coach"><CoachStudentDetailPage /></RequireRole>} />
                   <Route path="coach/planning-hub" element={<RequireRole role="coach"><CoachPlanningHub /></RequireRole>} />
+                  <Route path="coach/dat-results" element={<RequireRole role="coach"><CoachDATResultsPage /></RequireRole>} />
                   <Route path="coach/payments" element={<RequireRole role="coach"><CoachPaymentsPage /></RequireRole>} />
                   <Route path="coach/mql-aggregator" element={<RequireRole role="coach"><CoachMQLAggregator /></RequireRole>} />
                   <Route path="coach/onboard-student" element={<RequireRole role="coach"><CoachOnboardStudentPage /></RequireRole>} />

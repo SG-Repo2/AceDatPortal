@@ -1,4 +1,5 @@
 import {
+  Award,
   BarChart3,
   CalendarDays,
   ClipboardList,
@@ -42,6 +43,7 @@ export const coachNavigation = [
   { label: 'Add Student', to: '/coach/onboard-student', icon: UserPlus },
   { label: 'Planning Hub', to: '/coach/planning-hub', icon: CalendarDays },
   { label: 'MQL Aggregator', to: '/coach/mql-aggregator', icon: BarChart3 },
+  { label: 'DAT Results', to: '/coach/dat-results', icon: Award },
   { label: 'Payments', to: '/coach/payments', icon: CreditCard },
   { label: 'App Coaching', to: '/coach/farwa/dashboard', icon: ClipboardList },
   { label: 'School List Builder', to: '/school-list.html', icon: School, external: true },

@@ -37,6 +37,18 @@ function studentFromAirtable(r) {
     weeklyCommitmentHours: Number(r['Weekly Commitment Hours']) || 15,
     coachNote: r['Notes'] || '',
     color: r['Color'] || '#C9A84C',
+    // Official DAT scores (200-600 scale, null = not yet taken)
+    datScores: {
+      AA:    r['DAT AA']    != null ? Number(r['DAT AA'])    : null,
+      TS:    r['DAT TS']    != null ? Number(r['DAT TS'])    : null,
+      Bio:   r['DAT Bio']   != null ? Number(r['DAT Bio'])   : null,
+      GChem: r['DAT GChem'] != null ? Number(r['DAT GChem']) : null,
+      OChem: r['DAT OChem'] != null ? Number(r['DAT OChem']) : null,
+      PAT:   r['DAT PAT']   != null ? Number(r['DAT PAT'])   : null,
+      QR:    r['DAT QR']    != null ? Number(r['DAT QR'])    : null,
+      RC:    r['DAT RC']    != null ? Number(r['DAT RC'])    : null,
+    },
+    datDate: r['DAT Date'] || '',
   };
 }
 
@@ -60,6 +72,18 @@ function studentToAirtable(s) {
   if (s.weeklyCommitmentHours !== undefined) fields['Weekly Commitment Hours'] = Number(s.weeklyCommitmentHours) || 15;
   if (s.coachNote !== undefined) fields['Notes'] = s.coachNote;
   if (s.color !== undefined) fields['Color'] = s.color;
+  // Official DAT scores
+  if (s.datScores) {
+    if (s.datScores.AA    != null) fields['DAT AA']    = Number(s.datScores.AA);
+    if (s.datScores.TS    != null) fields['DAT TS']    = Number(s.datScores.TS);
+    if (s.datScores.Bio   != null) fields['DAT Bio']   = Number(s.datScores.Bio);
+    if (s.datScores.GChem != null) fields['DAT GChem'] = Number(s.datScores.GChem);
+    if (s.datScores.OChem != null) fields['DAT OChem'] = Number(s.datScores.OChem);
+    if (s.datScores.PAT   != null) fields['DAT PAT']   = Number(s.datScores.PAT);
+    if (s.datScores.QR    != null) fields['DAT QR']    = Number(s.datScores.QR);
+    if (s.datScores.RC    != null) fields['DAT RC']    = Number(s.datScores.RC);
+  }
+  if (s.datDate !== undefined) fields['DAT Date'] = s.datDate || null;
   return fields;
 }
 
