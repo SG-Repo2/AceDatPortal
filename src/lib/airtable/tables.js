@@ -28,7 +28,7 @@ function studentFromAirtable(r) {
     program: r['Package Type'] || 'DAT Coaching',
     phase: r['Phase'] || 'Foundation',
     totalPackageHours: Number(r['Total Package Hours']) || 0,
-    packagePrice: Number(r['Package Price']) || 0,
+    packagePrice: Number(r['Package Price'] ?? r['Package Cost']) || 0,
     usedHours: Number(r['Used Hours']) || 0,
     remainingHours: Number(r['Remaining Hours']) || 0,
     status: r['Status'] || 'Active',
@@ -39,6 +39,9 @@ function studentFromAirtable(r) {
     usageBaselineHours: r['Usage Baseline Hours'] != null ? Number(r['Usage Baseline Hours']) : undefined,
     paymentBaselinePaid: r['Payment Baseline Paid'] != null ? Number(r['Payment Baseline Paid']) : undefined,
     nextPaymentDate: r['Next Payment Due'] || '',
+    installmentCount: Number(r['Installment Count']) || 0,
+    installmentAmount: Number(r['Installment Amount']) || 0,
+    nextInstallmentDate: r['Next Installment Date'] || '',
     weeklyCommitmentHours: Number(r['Weekly Commitment Hours']) || 15,
     coachNote: r['Notes'] || '',
     color: r['Color'] || '#C9A84C',
@@ -68,7 +71,10 @@ function studentToAirtable(s) {
   if (s.program !== undefined) fields['Package Type'] = s.program;
   if (s.phase !== undefined) fields['Phase'] = s.phase;
   if (s.totalPackageHours !== undefined) fields['Total Package Hours'] = Number(s.totalPackageHours) || 0;
-  if (s.packagePrice !== undefined) fields['Package Price'] = Number(s.packagePrice) || 0;
+  if (s.packagePrice !== undefined) {
+    fields['Package Price'] = Number(s.packagePrice) || 0;
+    fields['Package Cost'] = Number(s.packagePrice) || 0;  // Airtable legacy column name
+  }
   if (s.usedHours !== undefined) fields['Used Hours'] = Number(s.usedHours) || 0;
   if (s.remainingHours !== undefined) fields['Remaining Hours'] = Number(s.remainingHours) || 0;
   if (s.status !== undefined) fields['Status'] = s.status;
@@ -77,6 +83,9 @@ function studentToAirtable(s) {
   if (s.usageBaselineHours !== undefined) fields['Usage Baseline Hours'] = Number(s.usageBaselineHours) || 0;
   if (s.paymentBaselinePaid !== undefined) fields['Payment Baseline Paid'] = Number(s.paymentBaselinePaid) || 0;
   if (s.nextPaymentDate !== undefined) fields['Next Payment Due'] = s.nextPaymentDate || null;
+  if (s.installmentCount !== undefined) fields['Installment Count'] = Number(s.installmentCount) || 0;
+  if (s.installmentAmount !== undefined) fields['Installment Amount'] = Number(s.installmentAmount) || 0;
+  if (s.nextInstallmentDate !== undefined) fields['Next Installment Date'] = s.nextInstallmentDate || null;
   if (s.weeklyCommitmentHours !== undefined) fields['Weekly Commitment Hours'] = Number(s.weeklyCommitmentHours) || 15;
   if (s.coachNote !== undefined) fields['Notes'] = s.coachNote;
   if (s.color !== undefined) fields['Color'] = s.color;
@@ -846,6 +855,7 @@ function meetingNoteFromAirtable(r) {
     actionItems: r['Action Items'] || '',
     notes: r['Notes'] || '',
     createdAt: r['Created At'] || new Date().toISOString(),
+    updatedAt: r['Updated At'] || '',
   };
 }
 

@@ -39,12 +39,35 @@ async function request(url, options = {}, retries = 3) {
 
   if (!response.ok) {
     const body = await response.text();
-    throw new Error(`Airtable ${response.status}: ${body}`);
+    const err = new Error(`Airtable ${response.status}: ${body}`);
+    err.status = response.status;
+    err.body = body;
+    throw err;
   }
 
   // 204 No Content (delete)
   if (response.status === 204) return null;
   return response.json();
+}
+
+/**
+ * Parse unknown field names from Airtable 422 error response.
+ * Returns an array of field names, or null if this isn't an unknown-field error.
+ */
+function parseUnknownFields(errorBody) {
+  try {
+    const parsed = JSON.parse(errorBody);
+    const msg = parsed?.error?.message || '';
+    // Airtable returns: "Unknown field name: \"Field Name\""
+    const matches = msg.match(/Unknown field name:\s*"([^"]+)"/i);
+    if (matches) return [matches[1]];
+    // Also handle: "Could not find field \"Field Name\""
+    const matches2 = msg.match(/Could not find field\s*"([^"]+)"/i);
+    if (matches2) return [matches2[1]];
+    return null;
+  } catch {
+    return null;
+  }
 }
 
 // ── Unwrap helpers ──────────────────────────────────────────────────
@@ -108,9 +131,10 @@ export async function getRecord(tableName, recordId) {
 
 /**
  * Create one or more records. Accepts a single object or array.
+ * Automatically retries without unknown fields if Airtable rejects them.
  * @returns {Promise<object|object[]>}
  */
-export async function createRecords(tableName, fieldsOrArray) {
+export async function createRecords(tableName, fieldsOrArray, _strippedFields = new Set()) {
   const isBatch = Array.isArray(fieldsOrArray);
   const items = isBatch ? fieldsOrArray : [fieldsOrArray];
 
@@ -121,13 +145,32 @@ export async function createRecords(tableName, fieldsOrArray) {
       fields: wrapFields(fields),
     }));
 
-    const data = await request(apiUrl(tableName), {
-      method: 'POST',
-      body: JSON.stringify({ records: batch, typecast: true }),
-    });
+    try {
+      const data = await request(apiUrl(tableName), {
+        method: 'POST',
+        body: JSON.stringify({ records: batch, typecast: true }),
+      });
 
-    if (data?.records) {
-      results.push(...data.records.map(unwrapRecord));
+      if (data?.records) {
+        results.push(...data.records.map(unwrapRecord));
+      }
+    } catch (err) {
+      if (err.status === 422 && _strippedFields.size < 5) {
+        const unknownFields = parseUnknownFields(err.body);
+        if (unknownFields?.length) {
+          console.warn(`[AceTheDAT] Airtable unknown field(s): ${unknownFields.join(', ')} — retrying without them`);
+          const nextStripped = new Set([..._strippedFields, ...unknownFields]);
+          const cleaned = items.map((item) => {
+            const copy = { ...item };
+            for (const fieldName of nextStripped) {
+              delete copy[fieldName];
+            }
+            return copy;
+          });
+          return createRecords(tableName, isBatch ? cleaned : cleaned[0], nextStripped);
+        }
+      }
+      throw err;
     }
   }
 
@@ -137,8 +180,9 @@ export async function createRecords(tableName, fieldsOrArray) {
 /**
  * Update (PATCH) one or more records.
  * Each item must include _id (the Airtable record ID).
+ * Automatically retries without unknown fields if Airtable rejects them.
  */
-export async function updateRecords(tableName, fieldsOrArray) {
+export async function updateRecords(tableName, fieldsOrArray, _strippedFields = new Set()) {
   const isBatch = Array.isArray(fieldsOrArray);
   const items = isBatch ? fieldsOrArray : [fieldsOrArray];
 
@@ -149,13 +193,35 @@ export async function updateRecords(tableName, fieldsOrArray) {
       fields: wrapFields(item),
     }));
 
-    const data = await request(apiUrl(tableName), {
-      method: 'PATCH',
-      body: JSON.stringify({ records: batch, typecast: true }),
-    });
+    try {
+      const data = await request(apiUrl(tableName), {
+        method: 'PATCH',
+        body: JSON.stringify({ records: batch, typecast: true }),
+      });
 
-    if (data?.records) {
-      results.push(...data.records.map(unwrapRecord));
+      if (data?.records) {
+        results.push(...data.records.map(unwrapRecord));
+      }
+    } catch (err) {
+      // If Airtable rejects unknown fields, strip them and retry (max 5 cycles)
+      if (err.status === 422 && _strippedFields.size < 5) {
+        const unknownFields = parseUnknownFields(err.body);
+        if (unknownFields?.length) {
+          console.warn(`[AceTheDAT] Airtable unknown field(s): ${unknownFields.join(', ')} — retrying without them`);
+          const nextStripped = new Set([..._strippedFields, ...unknownFields]);
+          // Remove the offending field(s) from each item and retry the full batch
+          const cleaned = items.map((item) => {
+            const copy = { ...item };
+            for (const fieldName of nextStripped) {
+              // Fields on the item use Airtable column names (from studentToAirtable)
+              delete copy[fieldName];
+            }
+            return copy;
+          });
+          return updateRecords(tableName, isBatch ? cleaned : cleaned[0], nextStripped);
+        }
+      }
+      throw err;
     }
   }
 
