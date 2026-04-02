@@ -7,9 +7,10 @@ import { PageShell } from '../../components/common/PageShell';
 import { PracticeTestTrendChart } from '../../components/charts/PracticeTestTrendChart';
 import { DAT_SECTIONS, MQL_ERROR_TYPES, WEEKDAY_META } from '../../data/manualWorkflow';
 import { STUDENT_PROGRAM_OPTIONS, normalizeStudentProgram } from '../../data/packageOptions';
-import { formatCurrency } from '../../utils/formatters';
+import { formatCurrency, formatHours } from '../../utils/formatters';
 import { getStartOfWeek, toISODate } from '../../utils/date';
-import { KeyRound, Pencil, Check, Plus, Trash2 } from 'lucide-react';
+import { getStudentUsageSummary, getStudentPaymentSummary } from '../../utils/selectors';
+import { KeyRound, Pencil, Check, Plus, Trash2, Clock, DollarSign } from 'lucide-react';
 
 function buildMqlSummary(entries) {
   return DAT_SECTIONS.map((section) => {
@@ -42,6 +43,8 @@ export function CoachStudentDetailPage() {
   const { showToast } = useToast();
   const {
     students,
+    sessions,
+    studentPayments: allPayments,
     getWeeklyPlan,
     getStudentPracticeTests,
     getStudentMqlEntries,
@@ -65,6 +68,16 @@ export function CoachStudentDetailPage() {
   const practiceTests = student ? getStudentPracticeTests(student.id) : [];
   const mqlEntries = student ? getStudentMqlEntries(student.id) : [];
   const payments = student ? getStudentPayments(student.id) : [];
+
+  // Derived summaries — computed from session/payment logs
+  const usageSummary = useMemo(
+    () => student ? getStudentUsageSummary(student, sessions) : null,
+    [student, sessions],
+  );
+  const paymentSummary = useMemo(
+    () => student ? getStudentPaymentSummary(student, allPayments) : null,
+    [student, allPayments],
+  );
 
   const mqlSummary = useMemo(() => buildMqlSummary(mqlEntries), [mqlEntries]);
   const totalPlanTasks = weeklyPlan?.days?.reduce((sum, day) => sum + day.tasks.length, 0) || 0;
@@ -195,6 +208,9 @@ export function CoachStudentDetailPage() {
                   phase: student.phase,
                   status: student.status,
                   packagePrice: student.packagePrice || '',
+                  totalPackageHours: student.totalPackageHours || '',
+                  weeklyCommitmentHours: student.weeklyCommitmentHours || 15,
+                  nextPaymentDate: student.nextPaymentDate || '',
                   coachNote: student.coachNote || '',
                 });
               }}
@@ -222,7 +238,10 @@ export function CoachStudentDetailPage() {
               { label: 'Email', key: 'email' },
               { label: 'Phone', key: 'phone' },
               { label: 'Test Date', key: 'testDate', type: 'date' },
-              { label: 'Package Total', key: 'packagePrice', type: 'number' },
+              { label: 'Package Total ($)', key: 'packagePrice', type: 'number' },
+              { label: 'Package Hours', key: 'totalPackageHours', type: 'number' },
+              { label: 'Weekly Study Hours', key: 'weeklyCommitmentHours', type: 'number' },
+              { label: 'Next Payment Due', key: 'nextPaymentDate', type: 'date' },
               { label: 'Phase', key: 'phase' },
               { label: 'Status', key: 'status' },
             ].map(field => (
@@ -251,6 +270,73 @@ export function CoachStudentDetailPage() {
         </div>
       )}
 
+      {/* Package & Hours Overview */}
+      <div className="panel" style={{ marginBottom: 18 }}>
+        <div className="panel-header">
+          <span className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            <Clock size={15} /> Package & Hours
+          </span>
+        </div>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: 12 }}>
+          <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--bg-panel-hover)', border: '1px solid var(--border)' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>Package Hours</div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-hi)', marginTop: 4 }}>
+              {usageSummary?.totalPackageHours || 0}
+            </div>
+          </div>
+          <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--bg-panel-hover)', border: '1px solid var(--border)' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>Hours Used</div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-hi)', marginTop: 4 }}>
+              {formatHours(usageSummary?.hoursUsed || 0)}
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--text-lo)', marginTop: 2 }}>
+              {usageSummary?.sessionCount || 0} sessions
+            </div>
+          </div>
+          <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--bg-panel-hover)', border: '1px solid var(--border)' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>Hours Remaining</div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: (usageSummary?.remainingHours || 0) <= 5 && (usageSummary?.totalPackageHours || 0) > 0 ? 'var(--danger)' : 'var(--success)', marginTop: 4 }}>
+              {formatHours(usageSummary?.remainingHours || 0)}
+            </div>
+          </div>
+          <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--bg-panel-hover)', border: '1px solid var(--border)' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>Package Total</div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--text-hi)', marginTop: 4 }}>
+              {formatCurrency(paymentSummary?.packagePrice || 0)}
+            </div>
+          </div>
+          <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--bg-panel-hover)', border: '1px solid var(--border)' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>Amount Paid</div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: 'var(--success)', marginTop: 4 }}>
+              {formatCurrency(paymentSummary?.amountPaid || 0)}
+            </div>
+          </div>
+          <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--bg-panel-hover)', border: '1px solid var(--border)' }}>
+            <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>Balance Due</div>
+            <div style={{ fontSize: 20, fontWeight: 700, color: (paymentSummary?.outstanding || 0) > 0 ? 'var(--danger)' : 'var(--success)', marginTop: 4 }}>
+              {formatCurrency(paymentSummary?.outstanding || 0)}
+            </div>
+            <div style={{ fontSize: 11, color: 'var(--text-lo)', marginTop: 2 }}>
+              next: {student.nextPaymentDate || 'not set'}
+            </div>
+          </div>
+        </div>
+        {(usageSummary?.totalPackageHours || 0) > 0 && (
+          <div style={{ marginTop: 12 }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: 'var(--text-lo)', marginBottom: 4 }}>
+              <span>{formatHours(usageSummary.hoursUsed)} used</span>
+              <span>{formatHours(usageSummary.remainingHours)} left</span>
+            </div>
+            <div className="progress-bar">
+              <div
+                className={`progress-bar__fill${usageSummary.remainingHours <= 5 ? ' progress-bar__fill--warning' : ' progress-bar__fill--success'}`}
+                style={{ width: `${Math.min(100, (usageSummary.hoursUsed / usageSummary.totalPackageHours) * 100)}%` }}
+              />
+            </div>
+          </div>
+        )}
+      </div>
+
       <div className="stat-grid stat-grid-4" style={{ marginBottom: 18 }}>
         <div className="stat-card">
           <div className="stat-card-label">Weekly Plan</div>
@@ -268,11 +354,11 @@ export function CoachStudentDetailPage() {
           <div className="stat-card-sub">manual missed question log entries</div>
         </div>
         <div className="stat-card">
-          <div className="stat-card-label">Remaining Balance</div>
-          <div className="stat-card-value" style={{ color: student.remainingBalance > 0 ? 'var(--danger)' : 'var(--success)' }}>
-            {formatCurrency(student.remainingBalance || 0)}
+          <div className="stat-card-label">Sessions Delivered</div>
+          <div className="stat-card-value" style={{ color: 'var(--text-hi)' }}>
+            {usageSummary?.sessionCount || 0}
           </div>
-          <div className="stat-card-sub">next payment {student.nextPaymentDate || 'not set'}</div>
+          <div className="stat-card-sub">{formatHours(usageSummary?.hoursUsed || 0)} total hours</div>
         </div>
       </div>
 
@@ -444,31 +530,39 @@ export function CoachStudentDetailPage() {
 
         <div className="panel">
           <div className="panel-header">
-            <span className="panel-title">Payment Snapshot</span>
+            <span className="panel-title" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <DollarSign size={15} /> Payment Snapshot
+            </span>
           </div>
           <div style={{ display: 'grid', gap: 10 }}>
             <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--bg-panel-hover)', border: '1px solid var(--border)' }}>
               <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>Package Total</div>
               <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-hi)', marginTop: 6 }}>
-                {formatCurrency(student.packagePrice || 0)}
+                {formatCurrency(paymentSummary?.packagePrice || 0)}
               </div>
             </div>
             <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--bg-panel-hover)', border: '1px solid var(--border)' }}>
               <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>Amount Paid</div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-hi)', marginTop: 6 }}>
-                {formatCurrency(student.amountPaid || 0)}
+              <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--success)', marginTop: 6 }}>
+                {formatCurrency(paymentSummary?.amountPaid || 0)}
               </div>
             </div>
             <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--bg-panel-hover)', border: '1px solid var(--border)' }}>
               <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>Remaining Balance</div>
-              <div style={{ fontSize: 18, fontWeight: 700, color: student.remainingBalance > 0 ? 'var(--danger)' : 'var(--success)', marginTop: 6 }}>
-                {formatCurrency(student.remainingBalance || 0)}
+              <div style={{ fontSize: 18, fontWeight: 700, color: (paymentSummary?.outstanding || 0) > 0 ? 'var(--danger)' : 'var(--success)', marginTop: 6 }}>
+                {formatCurrency(paymentSummary?.outstanding || 0)}
               </div>
             </div>
             <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--bg-panel-hover)', border: '1px solid var(--border)' }}>
               <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>Next Payment Date</div>
               <div style={{ fontSize: 16, fontWeight: 700, color: 'var(--text-hi)', marginTop: 6 }}>
                 {student.nextPaymentDate || 'Not scheduled'}
+              </div>
+            </div>
+            <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--bg-panel-hover)', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>Hours Remaining</div>
+              <div style={{ fontSize: 18, fontWeight: 700, color: (usageSummary?.remainingHours || 0) <= 5 && (usageSummary?.totalPackageHours || 0) > 0 ? 'var(--danger)' : 'var(--text-hi)', marginTop: 6 }}>
+                {formatHours(usageSummary?.remainingHours || 0)} / {usageSummary?.totalPackageHours || 0}
               </div>
             </div>
           </div>

@@ -1212,6 +1212,26 @@ export function PortalProvider({ children }) {
     return normalizedSession;
   }, [students]);
 
+  const deleteSession = useCallback(async (sessionId) => {
+    let deletedSession = null;
+
+    setSessions((prev) => {
+      deletedSession = prev.find((s) => s.id === sessionId || s._id === sessionId);
+      const next = prev.filter((s) => s.id !== sessionId && s._id !== sessionId);
+      writeLS(LS_SESSIONS, next);
+      return next;
+    });
+
+    if (USE_AIRTABLE && deletedSession?._id) {
+      try {
+        await ATSessions.delete(deletedSession._id);
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable delete session failed:', err);
+        setError(`Failed to delete session: ${err.message || 'Unknown error'}`);
+      }
+    }
+  }, []);
+
   // ── Task completion & notes (synced to Airtable) ──
   const toggleTask = useCallback((taskId) => {
     if (!currentStudent?.id) return;
@@ -1791,6 +1811,7 @@ export function PortalProvider({ children }) {
     updateStudent,
     updateStudentSections,
     saveSession,
+    deleteSession,
     toggleTask,
     saveNote,
     saveWeeklyPlan,
@@ -1865,6 +1886,7 @@ export function PortalProvider({ children }) {
     updateStudent,
     updateStudentSections,
     saveSession,
+    deleteSession,
     toggleTask,
     saveNote,
     saveWeeklyPlan,
