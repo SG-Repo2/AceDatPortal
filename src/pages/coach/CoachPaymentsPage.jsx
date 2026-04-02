@@ -7,7 +7,7 @@ import { PageShell } from '../../components/common/PageShell';
 import { TableSkeleton } from '../../components/LoadingSkeleton';
 
 const PAYMENT_METHODS = ['Zelle', 'Venmo', 'Cash', 'Check', 'PayPal', 'Wire', 'Other'];
-const PAYMENT_KINDS = ['Payment', 'Deposit', 'Refund', 'Adjustment'];
+const PAYMENT_KINDS = ['Payment', 'Deposit', 'Refund', 'Adjustment', 'Charge'];
 
 function emptyPaymentForm() {
   return { date: new Date().toISOString().slice(0, 10), amount: '', method: 'Zelle', kind: 'Payment', note: '' };
@@ -123,6 +123,7 @@ export function CoachPaymentsPage() {
     if (normalizedKind === 'refund') return 'kind-badge kind-badge--refund';
     if (normalizedKind === 'adjustment') return 'kind-badge kind-badge--adjustment';
     if (normalizedKind === 'deposit') return 'kind-badge kind-badge--deposit';
+    if (normalizedKind === 'charge') return 'kind-badge kind-badge--charge';
     return 'kind-badge kind-badge--payment';
   };
 

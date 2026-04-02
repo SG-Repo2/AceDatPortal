@@ -1608,6 +1608,7 @@ a:hover { color: var(--gold-light); }
 .kind-badge--deposit { background: rgba(147,187,255,0.1); color: var(--info); }
 .kind-badge--refund { background: rgba(248,113,113,0.1); color: var(--danger); }
 .kind-badge--adjustment { background: rgba(234,179,8,0.1); color: var(--warning); }
+.kind-badge--charge { background: rgba(168,135,74,0.15); color: var(--gold); }
 
 /* ── TAB BUTTON ACTIVE (with --active class variant for payments/other pages) ── */
 .tab-btn--active {

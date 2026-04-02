@@ -96,9 +96,15 @@ export function getRevenueSeries(payments) {
   return Object.entries(grouped).map(([month, revenue]) => ({ month, revenue }));
 }
 
+function isCharge(payment) {
+  return payment?.kind === 'Charge';
+}
+
 function getNetPaymentAmount(payment) {
   const amount = Number(payment?.amount) || 0;
   if (!amount) return 0;
+  // Charges increase what's owed, not what's paid — handled separately.
+  if (isCharge(payment)) return 0;
   return payment?.kind === 'Refund' || payment?.kind === 'Adjustment' ? -amount : amount;
 }
 
@@ -144,8 +150,12 @@ export function getStudentPaymentSummary(student, payments = []) {
   ) || 0;
   const loggedPaid = studentPayments.reduce((sum, payment) => sum + getNetPaymentAmount(payment), 0);
   const totalPaid = baselinePaid + loggedPaid;
+  // Charges (extra lessons, materials, etc.) increase what's owed.
+  const totalCharges = studentPayments
+    .filter(isCharge)
+    .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
   // If package price is unknown for a student, never show a negative balance.
-  const packagePrice = Math.max(basePackagePrice, totalPaid);
+  const packagePrice = Math.max(basePackagePrice + totalCharges, totalPaid);
   const outstanding = Math.max(packagePrice - totalPaid, 0);
 
   return {
@@ -156,6 +166,7 @@ export function getStudentPaymentSummary(student, payments = []) {
     remainingBalance: outstanding,
     amountDue: outstanding,
     amountOwed: outstanding,
+    totalCharges,
     paymentCount: studentPayments.length,
     latestPayment: studentPayments[0] || null,
   };

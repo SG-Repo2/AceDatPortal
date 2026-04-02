@@ -172,6 +172,42 @@ describe('derived student summaries', () => {
     });
   });
 
+  it('increases outstanding when a Charge is logged', () => {
+    const summary = getStudentPaymentSummary(
+      { id: 'S01', packagePrice: 2000, amountPaid: 0, remainingBalance: 0, paymentBaselinePaid: 0 },
+      [
+        { id: 'PAY-1', studentId: 'S01', date: '2026-04-01', amount: 500, kind: 'Payment' },
+        { id: 'CHG-1', studentId: 'S01', date: '2026-04-02', amount: 200, kind: 'Charge' },
+      ],
+    );
+
+    // Charge adds to effective package price, not to totalPaid.
+    expect(summary).toMatchObject({
+      packagePrice: 2200,    // 2000 + 200 charge
+      amountPaid: 500,       // only the Payment counts
+      outstanding: 1700,     // 2200 - 500
+      totalCharges: 200,
+    });
+  });
+
+  it('handles mixed payments and charges correctly', () => {
+    const summary = getStudentPaymentSummary(
+      { id: 'S01', packagePrice: 3000, paymentBaselinePaid: 1000 },
+      [
+        { id: 'PAY-1', studentId: 'S01', date: '2026-04-01', amount: 500, kind: 'Payment' },
+        { id: 'CHG-1', studentId: 'S01', date: '2026-04-02', amount: 300, kind: 'Charge' },
+        { id: 'PAY-2', studentId: 'S01', date: '2026-04-03', amount: 100, kind: 'Refund' },
+      ],
+    );
+
+    expect(summary).toMatchObject({
+      packagePrice: 3300,    // 3000 + 300 charge
+      amountPaid: 1400,      // 1000 baseline + 500 payment - 100 refund
+      outstanding: 1900,     // 3300 - 1400
+      totalCharges: 300,
+    });
+  });
+
   it('derives coach dashboard payment totals from payment records', () => {
     const snapshot = getCoachDashboardSnapshot({
       students: [
