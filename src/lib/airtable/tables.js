@@ -28,7 +28,7 @@ function studentFromAirtable(r) {
     program: r['Package Type'] || 'DAT Coaching',
     phase: r['Phase'] || 'Foundation',
     totalPackageHours: Number(r['Total Package Hours']) || 0,
-    packagePrice: Number(r['Package Price']) || 0,
+    packagePrice: Number(r['Package Price'] ?? r['Package Cost']) || 0,
     usedHours: Number(r['Used Hours']) || 0,
     remainingHours: Number(r['Remaining Hours']) || 0,
     status: r['Status'] || 'Active',
@@ -67,7 +67,10 @@ function studentToAirtable(s) {
   if (s.program !== undefined) fields['Package Type'] = s.program;
   if (s.phase !== undefined) fields['Phase'] = s.phase;
   if (s.totalPackageHours !== undefined) fields['Total Package Hours'] = Number(s.totalPackageHours) || 0;
-  if (s.packagePrice !== undefined) fields['Package Price'] = Number(s.packagePrice) || 0;
+  if (s.packagePrice !== undefined) {
+    fields['Package Price'] = Number(s.packagePrice) || 0;
+    fields['Package Cost'] = Number(s.packagePrice) || 0;  // Airtable legacy column name
+  }
   if (s.usedHours !== undefined) fields['Used Hours'] = Number(s.usedHours) || 0;
   if (s.remainingHours !== undefined) fields['Remaining Hours'] = Number(s.remainingHours) || 0;
   if (s.status !== undefined) fields['Status'] = s.status;
@@ -846,6 +849,7 @@ function meetingNoteFromAirtable(r) {
     actionItems: r['Action Items'] || '',
     notes: r['Notes'] || '',
     createdAt: r['Created At'] || new Date().toISOString(),
+    updatedAt: r['Updated At'] || '',
   };
 }
 

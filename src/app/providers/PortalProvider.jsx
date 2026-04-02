@@ -681,6 +681,7 @@ export function PortalProvider({ children }) {
           }
         });
         setWeeklyPlans(plansMap);
+        writeLS(LS_WEEKLY_PLANS, plansMap);
         setWeeklyPlanHistory(buildWeeklyPlanHistory(plansMap));
 
         // Task completion and notes from Airtable
@@ -1199,7 +1200,8 @@ export function PortalProvider({ children }) {
         normalizedSession._id = created._id;
       } catch (err) {
         console.error('[AceTheDAT] Airtable create session failed:', err);
-        setError(`Failed to save session: ${err.message || 'Unknown error'}`);
+        setError(`Failed to save session — retrying...`);
+        enqueueRetry(`Save session ${normalizedSession.id}`, () => ATSessions.create(normalizedSession));
       }
     }
 
@@ -1230,7 +1232,8 @@ export function PortalProvider({ children }) {
         await ATSessions.delete(deletedSession._id);
       } catch (err) {
         console.error('[AceTheDAT] Airtable delete session failed:', err);
-        setError(`Failed to delete session: ${err.message || 'Unknown error'}`);
+        setError(`Failed to delete session — retrying...`);
+        enqueueRetry(`Delete session ${deletedSession._id}`, () => ATSessions.delete(deletedSession._id));
       }
     }
   }, []);
@@ -1328,7 +1331,8 @@ export function PortalProvider({ children }) {
         await ATWeeklyPlans.upsert(savedPlan);
       } catch (err) {
         console.error('[AceTheDAT] Airtable save plan failed:', err);
-        setError(`Failed to save weekly plan: ${err.message || 'Unknown error'}`);
+        setError(`Failed to save weekly plan — retrying...`);
+        enqueueRetry(`Save weekly plan ${savedPlan.id}`, () => ATWeeklyPlans.upsert(savedPlan));
       }
     }
 
@@ -1362,7 +1366,8 @@ export function PortalProvider({ children }) {
         await ATWeeklyPlans.upsert(savedPlan);
       } catch (err) {
         console.error('[AceTheDAT] Airtable update plan failed:', err);
-        setError(`Failed to update weekly plan: ${err.message || 'Unknown error'}`);
+        setError(`Failed to update weekly plan — retrying...`);
+        enqueueRetry(`Update plan ${planId}`, () => ATWeeklyPlans.upsert(savedPlan));
       }
     }
 
@@ -1411,7 +1416,8 @@ export function PortalProvider({ children }) {
         await ATWeeklyPlans.upsert(publishedPlan);
       } catch (err) {
         console.error('[AceTheDAT] Airtable publish plan failed:', err);
-        setError(`Failed to publish weekly plan: ${err.message || 'Unknown error'}`);
+        setError(`Failed to publish weekly plan — retrying...`);
+        enqueueRetry(`Publish plan ${publishedPlan.id}`, () => ATWeeklyPlans.upsert(publishedPlan));
       }
     }
 
@@ -1619,7 +1625,8 @@ export function PortalProvider({ children }) {
         normalizedPayment._id = atPay._id;
       } catch (err) {
         console.error('[AceTheDAT] Airtable create payment failed:', err);
-        setError(`Failed to save payment: ${err.message || 'Unknown error'}`);
+        setError(`Failed to save payment — retrying...`);
+        enqueueRetry(`Save payment ${normalizedPayment.id}`, () => ATPayments.create({ ...normalizedPayment, isTeamPayout: false }));
       }
     }
 
@@ -1650,7 +1657,8 @@ export function PortalProvider({ children }) {
         await ATPayments.delete(airtableId);
       } catch (err) {
         console.error('[AceTheDAT] Airtable delete payment failed:', err);
-        setError(`Failed to delete payment: ${err.message || 'Unknown error'}`);
+        setError(`Failed to delete payment — retrying...`);
+        enqueueRetry(`Delete payment ${airtableId}`, () => ATPayments.delete(airtableId));
       }
     }
   }, []);
