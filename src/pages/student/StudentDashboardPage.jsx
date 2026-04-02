@@ -1,9 +1,11 @@
+import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { DashboardSkeleton } from '../../components/LoadingSkeleton';
 import { PracticeTestTrendChart } from '../../components/charts/PracticeTestTrendChart';
 import { WelcomeModal } from '../../components/WelcomeModal';
-import { getMqlStatsBySection, getMqlStatsBySectionAndErrorType, getStudentTrendSeries } from '../../utils/selectors';
+import { getMqlStatsBySection, getMqlStatsBySectionAndErrorType, getStudentTrendSeries, getStudentUsageSummary } from '../../utils/selectors';
+import { formatHours } from '../../utils/formatters';
 import { PageShell } from '../../components/common/PageShell';
 
 function getGreeting() {
@@ -16,11 +18,17 @@ function getGreeting() {
 export function StudentDashboardPage() {
   const {
     currentStudent,
+    sessions,
     weeklyPlan,
     taskCompletion,
     practiceTests,
     mqlEntries,
   } = usePortal();
+
+  const usageSummary = useMemo(
+    () => currentStudent ? getStudentUsageSummary(currentStudent, sessions) : null,
+    [currentStudent, sessions],
+  );
 
   if (!currentStudent) {
     return <DashboardSkeleton />;
@@ -81,11 +89,13 @@ export function StudentDashboardPage() {
           <div className="stat-card-sub">manual missed question logs</div>
         </div>
         <div className="stat-card">
-          <div className="stat-card-label">Study Hours</div>
+          <div className="stat-card-label">Hours Used</div>
           <div className="stat-card-value" style={{ color: 'var(--gold)' }}>
-            {currentStudent.remainingHours || 0}
+            {formatHours(usageSummary?.hoursUsed || 0)}
           </div>
-          <div className="stat-card-sub">{currentStudent.remainingHours > 0 ? `of ${currentStudent.totalPackageHours || 0} hours remaining` : 'hours tracked by coach'}</div>
+          <div className="stat-card-sub">
+            {usageSummary?.sessionCount || 0} sessions · {formatHours(usageSummary?.remainingHours || 0)} of {usageSummary?.totalPackageHours || 0} remaining
+          </div>
         </div>
       </div>
 
