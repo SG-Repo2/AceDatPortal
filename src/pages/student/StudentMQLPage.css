@@ -1,0 +1,931 @@
+/* ══════════════════════════════════════════════════════
+   MQL Page — Elite dark green theme matching reference
+   haniyeh-mql.netlify.app exact values
+   ══════════════════════════════════════════════════════ */
+
+.mql-container {
+  min-height: 100vh;
+  color: rgba(244, 237, 224, 0.82);
+  padding: 0;
+  font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  min-width: 0;
+}
+
+/* ─── Header ─── */
+.mql-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.mql-header-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.mql-header-name {
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: rgba(244, 237, 224, 0.5);
+}
+
+.mql-print-btn {
+  background: transparent;
+  color: var(--gold, #C9A84C);
+  border: 1px solid var(--gold, #C9A84C);
+  padding: 0.55rem 1.4rem;
+  border-radius: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mql-print-btn:hover {
+  background: rgba(201, 168, 76, 0.1);
+  transform: translateY(-1px);
+}
+
+/* ─── How to Use Panel ─── */
+.mql-howto-panel {
+  background: rgba(255, 255, 255, 0.027);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  padding: 2rem 2rem 1.75rem;
+  margin-bottom: 2rem;
+}
+
+.mql-howto-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: rgba(244, 237, 224, 0.92);
+  margin-bottom: 1.25rem;
+  font-style: italic;
+}
+
+.mql-howto-steps {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.mql-howto-step {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.mql-howto-icon {
+  font-size: 1rem;
+  color: var(--gold, #C9A84C);
+  flex-shrink: 0;
+  margin-top: 0.1rem;
+}
+
+.mql-howto-text {
+  font-size: 0.92rem;
+  color: rgba(244, 237, 224, 0.6);
+  line-height: 1.55;
+  margin: 0;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.mql-howto-text strong {
+  color: rgba(244, 237, 224, 0.92);
+  font-weight: 700;
+}
+
+/* ─── Error Type Quick Reference ─── */
+.mql-ref-heading {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 2px;
+  color: rgba(244, 237, 224, 0.4);
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+}
+
+.mql-quick-ref {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 0.75rem;
+  margin-bottom: 2.5rem;
+}
+
+.mql-ref-card {
+  background: rgba(255, 255, 255, 0.027);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-top: 3px solid;
+  border-radius: 12px;
+  padding: 1rem 0.85rem;
+  text-align: center;
+  transition: transform 0.15s;
+}
+
+.mql-ref-card:hover {
+  transform: translateY(-2px);
+}
+
+.mql-ref-num {
+  font-size: 1.5rem;
+  font-weight: 800;
+  margin-bottom: 0.35rem;
+}
+
+.mql-ref-name {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: rgba(244, 237, 224, 0.92);
+  margin-bottom: 0.4rem;
+}
+
+.mql-ref-desc {
+  font-size: 0.72rem;
+  color: rgba(244, 237, 224, 0.4);
+  line-height: 1.4;
+}
+
+/* ─── Toolbar ─── */
+.mql-toolbar {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  flex-wrap: wrap;
+  margin-bottom: 1.5rem;
+}
+
+.mql-search-wrapper {
+  flex: 1;
+  position: relative;
+}
+
+.mql-search-icon {
+  position: absolute;
+  left: 0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: rgba(244, 237, 224, 0.35);
+  pointer-events: none;
+}
+
+.mql-search-input {
+  padding-left: 2.5rem !important;
+  padding-right: 2rem !important;
+  width: 100%;
+}
+
+.mql-search-clear {
+  position: absolute;
+  right: 0.5rem;
+  top: 50%;
+  transform: translateY(-50%);
+  background: none;
+  border: none;
+  color: rgba(244, 237, 224, 0.4);
+  font-size: 1.2rem;
+  cursor: pointer;
+  padding: 0.25rem;
+  line-height: 1;
+}
+
+.mql-search-clear:hover {
+  color: rgba(244, 237, 224, 0.8);
+}
+
+.mql-export-btn {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.55rem 1.1rem;
+  border-radius: 8px;
+  border: 1px solid rgba(201, 168, 76, 0.3);
+  background: rgba(201, 168, 76, 0.06);
+  color: var(--gold, #C9A84C);
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: all 0.2s;
+}
+
+.mql-export-btn:hover {
+  background: rgba(201, 168, 76, 0.12);
+}
+
+.mql-search-results-info {
+  font-size: 0.82rem;
+  color: rgba(244, 237, 224, 0.4);
+  margin-bottom: 1rem;
+}
+
+/* ─── Entry Cards (translucent glass style) ─── */
+.mql-entries-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-bottom: 1.5rem;
+}
+
+.mql-entry {
+  position: relative;
+  background: rgba(255, 255, 255, 0.027);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  padding: 1.75rem 2rem;
+  transition: border-color 0.2s;
+}
+
+.mql-entry:focus-within {
+  border-color: rgba(201, 168, 76, 0.2);
+}
+
+.mql-entry-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.25rem;
+}
+
+.mql-entry-header-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.mql-entry-qnum {
+  font-size: 1.1rem;
+  font-weight: 800;
+  color: var(--gold, #C9A84C);
+}
+
+.mql-entry-topic {
+  font-size: 1rem;
+  color: rgba(244, 237, 224, 0.85);
+  font-weight: 500;
+}
+
+.mql-entry-close {
+  background: none;
+  border: none;
+  color: rgba(244, 237, 224, 0.3);
+  cursor: pointer;
+  padding: 4px;
+  border-radius: 50%;
+  transition: all 0.15s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mql-entry-close:hover {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(244, 237, 224, 0.8);
+}
+
+/* ─── Fields ─── */
+.mql-field-group {
+  margin-bottom: 1.25rem;
+}
+
+.mql-label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 1px;
+  color: rgba(244, 237, 224, 0.4);
+  text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.mql-input {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: rgba(244, 237, 224, 0.75);
+  font-size: 13.5px;
+  font-family: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.mql-input:focus {
+  outline: none;
+  border-color: rgba(201, 168, 76, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(244, 237, 224, 0.92);
+}
+
+.mql-input::placeholder {
+  color: rgba(244, 237, 224, 0.25);
+}
+
+.mql-textarea {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 8px;
+  padding: 9px 12px;
+  color: rgba(244, 237, 224, 0.75);
+  font-size: 13.5px;
+  font-family: inherit;
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 80px;
+  resize: vertical;
+  transition: border-color 0.15s, background-color 0.15s;
+}
+
+.mql-textarea:focus {
+  outline: none;
+  border-color: rgba(201, 168, 76, 0.35);
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(244, 237, 224, 0.92);
+}
+
+.mql-textarea::placeholder {
+  color: rgba(244, 237, 224, 0.25);
+}
+
+.mql-textarea-lg {
+  min-height: 110px;
+}
+
+/* ─── 2-column row ─── */
+.mql-row-2col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+}
+
+.mql-answer-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mql-answer-input {
+  flex: 1;
+  text-align: center;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.mql-arrow {
+  color: rgba(244, 237, 224, 0.35);
+  font-size: 1rem;
+  flex-shrink: 0;
+}
+
+/* ─── Pills ─── */
+.mql-pills {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.mql-pill {
+  padding: 6px 14px;
+  border-radius: 20px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(244, 237, 224, 0.55);
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 500;
+  transition: all 0.15s;
+}
+
+.mql-pill:hover {
+  border-color: rgba(255, 255, 255, 0.18);
+  color: rgba(244, 237, 224, 0.75);
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.mql-pill.active {
+  background: var(--gold, #C9A84C);
+  color: #000;
+  border-color: var(--gold, #C9A84C);
+  font-weight: 700;
+}
+
+.mql-pill-error {
+  font-size: 0.78rem;
+}
+
+.mql-pill-error.active {
+  color: #fff;
+}
+
+.mql-pill-sm {
+  padding: 5px 12px;
+  font-size: 0.78rem;
+}
+
+.mql-pill-priority.active {
+  background: #e74c3c;
+  border-color: #e74c3c;
+  color: #fff;
+}
+
+/* ─── Bottom row (pattern flag + confidence) ─── */
+.mql-bottom-row {
+  display: flex;
+  gap: 2rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  padding-top: 0.75rem;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  margin-top: 0.5rem;
+}
+
+.mql-field-inline {
+  margin-bottom: 0;
+}
+
+.mql-confidence-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mql-conf-btn {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(244, 237, 224, 0.45);
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.15s;
+}
+
+.mql-conf-btn:hover {
+  border-color: rgba(255, 255, 255, 0.2);
+  color: rgba(244, 237, 224, 0.7);
+}
+
+.mql-conf-btn.active {
+  background: var(--gold, #C9A84C);
+  border-color: var(--gold, #C9A84C);
+  color: #000;
+}
+
+.mql-save-indicator {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.75rem;
+  color: #2ecc71;
+  margin-left: 0.5rem;
+  font-weight: 500;
+}
+
+/* ─── Add Question Button ─── */
+.mql-add-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  width: 100%;
+  padding: 0.85rem;
+  border-radius: 12px;
+  border: 1px dashed rgba(255, 255, 255, 0.1);
+  background: transparent;
+  color: rgba(244, 237, 224, 0.4);
+  cursor: pointer;
+  font-size: 0.9rem;
+  font-weight: 500;
+  transition: all 0.2s;
+  margin-bottom: 2.5rem;
+}
+
+.mql-add-btn:hover {
+  border-color: var(--gold, #C9A84C);
+  color: var(--gold, #C9A84C);
+  background: rgba(201, 168, 76, 0.04);
+}
+
+/* ─── Test Summary Panel ─── */
+.mql-summary-panel {
+  background: rgba(255, 255, 255, 0.027);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 16px;
+  padding: 2rem;
+  margin-bottom: 2rem;
+}
+
+.mql-summary-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: rgba(244, 237, 224, 0.92);
+  margin-bottom: 0.35rem;
+}
+
+.mql-summary-subtitle {
+  font-size: 0.82rem;
+  color: rgba(244, 237, 224, 0.4);
+  margin-bottom: 1.75rem;
+  font-style: italic;
+}
+
+.mql-summary-section {
+  margin-bottom: 1.75rem;
+}
+
+.mql-summary-section:last-child {
+  margin-bottom: 0;
+}
+
+.mql-summary-heading {
+  font-size: 0.7rem;
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  color: rgba(244, 237, 224, 0.4);
+  margin-bottom: 0.75rem;
+  text-transform: uppercase;
+}
+
+.mql-summary-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+  gap: 0.75rem;
+}
+
+.mql-summary-grid-5 {
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+}
+
+.mql-summary-box {
+  background: rgba(255, 255, 255, 0.027);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  border-radius: 12px;
+  padding: 1rem 0.5rem;
+  text-align: center;
+}
+
+.mql-summary-count {
+  font-size: 2rem;
+  font-weight: 800;
+  color: rgba(244, 237, 224, 0.92);
+  margin-bottom: 0.25rem;
+}
+
+.mql-summary-label {
+  font-size: 0.72rem;
+  color: rgba(244, 237, 224, 0.4);
+  line-height: 1.3;
+}
+
+/* ─── Save Bar ─── */
+.mql-save-bar {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.mql-save-btn {
+  background: var(--gold, #C9A84C);
+  color: #000;
+  border: none;
+  padding: 0.85rem 2.5rem;
+  border-radius: 10px;
+  font-size: 0.95rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.mql-save-btn:hover:not(:disabled) {
+  opacity: 0.9;
+  transform: translateY(-1px);
+  box-shadow: 0 6px 20px rgba(201, 168, 76, 0.25);
+}
+
+.mql-save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.mql-unsaved-badge {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  color: #f39c12;
+  font-weight: 500;
+}
+
+/* ══════════════════════════════════
+   Responsive
+   ══════════════════════════════════ */
+@media (max-width: 768px) {
+  .mql-container {
+    padding: 0;
+  }
+
+  .mql-header {
+    flex-direction: column;
+    gap: 0.75rem;
+    align-items: flex-start;
+  }
+
+  .mql-print-btn {
+    width: 100%;
+    text-align: center;
+  }
+
+  .mql-howto-panel {
+    padding: 1.25rem 1rem;
+    border-radius: 12px;
+  }
+
+  .mql-howto-text {
+    font-size: 0.85rem;
+  }
+
+  .mql-quick-ref {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .mql-quick-ref > .mql-ref-card:last-child {
+    grid-column: span 2;
+  }
+
+  .mql-ref-card {
+    padding: 0.75rem 0.6rem;
+    border-radius: 10px;
+  }
+
+  .mql-ref-num { font-size: 1.2rem; }
+  .mql-ref-name { font-size: 0.78rem; }
+  .mql-ref-desc { font-size: 0.7rem; }
+
+  .mql-row-2col {
+    grid-template-columns: 1fr;
+  }
+
+  .mql-toolbar {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .mql-export-btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  .mql-entry {
+    padding: 1.25rem 0.85rem;
+    border-radius: 12px;
+  }
+
+  /* CRITICAL: font-size 16px prevents iOS auto-zoom on focus */
+  .mql-input {
+    font-size: 16px;
+    padding: 12px;
+    min-height: 44px;
+    border-radius: 10px;
+  }
+
+  .mql-textarea {
+    font-size: 16px;
+    padding: 12px;
+    min-height: 90px;
+    border-radius: 10px;
+  }
+
+  .mql-textarea-lg {
+    min-height: 120px;
+  }
+
+  .mql-search-input {
+    min-height: 44px;
+    font-size: 16px !important;
+  }
+
+  /* Bigger touch targets for pills */
+  .mql-pills {
+    gap: 0.4rem;
+  }
+
+  .mql-pill {
+    padding: 8px 14px;
+    font-size: 0.82rem;
+    min-height: 38px;
+    display: inline-flex;
+    align-items: center;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mql-pill-error {
+    font-size: 0.78rem;
+    padding: 8px 12px;
+  }
+
+  .mql-pill-sm {
+    padding: 7px 12px;
+    font-size: 0.78rem;
+  }
+
+  /* Bottom row stacks vertically */
+  .mql-bottom-row {
+    flex-direction: column;
+    gap: 1rem;
+  }
+
+  /* Confidence buttons bigger for touch */
+  .mql-conf-btn {
+    width: 36px;
+    height: 36px;
+    font-size: 0.9rem;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mql-label {
+    font-size: 0.65rem;
+    margin-bottom: 0.4rem;
+  }
+
+  .mql-entry-close {
+    width: 36px;
+    height: 36px;
+  }
+
+  /* Summary grids */
+  .mql-summary-grid {
+    grid-template-columns: repeat(4, 1fr);
+  }
+
+  .mql-summary-grid-5 {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .mql-summary-panel {
+    padding: 1.25rem 1rem;
+    border-radius: 12px;
+  }
+
+  .mql-summary-count { font-size: 1.5rem; }
+
+  /* Save bar */
+  .mql-save-bar {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .mql-save-btn {
+    width: 100%;
+    min-height: 48px;
+    font-size: 1rem;
+    padding: 0.85rem;
+  }
+
+  .mql-add-btn {
+    min-height: 48px;
+    font-size: 0.95rem;
+    border-radius: 10px;
+  }
+
+  /* Answer inputs — make arrow row stack better */
+  .mql-answer-row {
+    gap: 0.35rem;
+  }
+
+  .mql-answer-input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 480px) {
+  .mql-container {
+    padding: 0;
+  }
+
+  .mql-quick-ref {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .mql-quick-ref > .mql-ref-card:last-child {
+    grid-column: span 2;
+  }
+
+  .mql-summary-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+
+  .mql-summary-grid-5 {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .mql-entry {
+    padding: 1rem 0.75rem;
+  }
+
+  /* Error type pills — wrap into 2 per row on small phones */
+  .mql-pills-error {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.4rem;
+  }
+
+  .mql-pills-error .mql-pill {
+    text-align: center;
+    justify-content: center;
+  }
+}
+
+/* ══════════════════════════════════
+   Print
+   ══════════════════════════════════ */
+@media print {
+  .mql-container {
+    padding: 0.5rem;
+    background: white;
+    color: black;
+    max-width: 100%;
+  }
+
+  .mql-toolbar,
+  .mql-export-btn,
+  .mql-search-wrapper,
+  .mql-search-clear,
+  .mql-print-btn,
+  .mql-search-results-info,
+  .mql-howto-panel,
+  .mql-add-btn,
+  .mql-save-bar,
+  .mql-entry-close,
+  .mql-save-indicator,
+  .mql-unsaved-badge {
+    display: none !important;
+  }
+
+  .mql-entry {
+    background: white !important;
+    border: 1px solid #ccc !important;
+    border-radius: 8px !important;
+    padding: 1.25rem !important;
+    margin-bottom: 1rem;
+    page-break-inside: avoid;
+    color: black;
+  }
+
+  .mql-entry-qnum,
+  .mql-entry-topic,
+  .mql-label,
+  .mql-ref-name,
+  .mql-ref-desc,
+  .mql-summary-title {
+    color: black !important;
+  }
+
+  .mql-input,
+  .mql-textarea {
+    background: white !important;
+    color: black !important;
+    border: 1px solid #333 !important;
+  }
+
+  .mql-summary-panel {
+    background: white !important;
+    border: 1px solid #333 !important;
+    color: black;
+    page-break-inside: avoid;
+  }
+
+  .mql-summary-box {
+    background: white !important;
+    border: 1px solid #333 !important;
+  }
+
+  .mql-summary-count,
+  .mql-summary-label {
+    color: black !important;
+  }
+
+  @page {
+    margin: 0.5in;
+  }
+}

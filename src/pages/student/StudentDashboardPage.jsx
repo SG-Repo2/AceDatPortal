@@ -1,134 +1,148 @@
+import { Link } from 'react-router-dom';
 import { usePortal } from '../../app/providers/PortalProvider';
-import { TrendChart } from '../../components/charts/TrendChart';
-import { Badge } from '../../components/common/Badge';
-import { EmptyState } from '../../components/common/EmptyState';
-import { MetricCard } from '../../components/common/MetricCard';
-import { PageIntro } from '../../components/common/PageIntro';
-import { SectionCard } from '../../components/common/SectionCard';
-import { getAssessmentStatusLabel, summarizeAssessment } from '../../features/assessments/utils';
-import { formatDate } from '../../utils/date';
-import { formatCurrency, formatHours } from '../../utils/formatters';
-import { getCurrentWeeklyPlan, getStudentPayments, getStudentProgressSeries, getStudentSessions } from '../../utils/selectors';
-import { summarizeWeeklyPlan } from '../../features/schedules/utils';
+import { DashboardSkeleton } from '../../components/LoadingSkeleton';
+import { PracticeTestTrendChart } from '../../components/charts/PracticeTestTrendChart';
+import { WelcomeModal } from '../../components/WelcomeModal';
+import { getMqlStatsBySection, getMqlStatsBySectionAndErrorType, getStudentTrendSeries } from '../../utils/selectors';
+import { PageShell } from '../../components/common/PageShell';
+
+function getGreeting() {
+  const hour = new Date().getHours();
+  if (hour < 12) return 'Good morning';
+  if (hour < 17) return 'Good afternoon';
+  return 'Good evening';
+}
 
 export function StudentDashboardPage() {
-  const { currentStudent, currentAssessment, sessions, payments, weeklyPlans } = usePortal();
+  const {
+    currentStudent,
+    weeklyPlan,
+    taskCompletion,
+    practiceTests,
+    mqlEntries,
+  } = usePortal();
 
   if (!currentStudent) {
-    return <EmptyState description="Select a student profile from demo mode to open the student dashboard." title="Student profile missing" />;
+    return <DashboardSkeleton />;
   }
 
-  const studentSessions = getStudentSessions(sessions, currentStudent.id);
-  const studentPayments = getStudentPayments(payments, currentStudent.id);
-  const currentPlan = getCurrentWeeklyPlan(weeklyPlans, currentStudent.id);
-  const planSummary = summarizeWeeklyPlan(currentPlan);
-  const assessmentSummary = summarizeAssessment(currentStudent, currentAssessment);
-  const scoreSeries = getStudentProgressSeries(currentStudent).map((point) => ({ label: point.label, score: point.score }));
+  const allTasks = weeklyPlan?.days?.flatMap((day) => day.tasks || []) || [];
+  const completedTasks = allTasks.filter((task) => taskCompletion[`${currentStudent.id}:${task.id}`]).length;
+  const studentTests = practiceTests.filter((test) => test.studentId === currentStudent.id);
+  const studentTestSeries = getStudentTrendSeries(practiceTests, currentStudent.id);
+  const mqlBySection = getMqlStatsBySection(mqlEntries, currentStudent.id);
+  const mqlBySectionAndErrorType = getMqlStatsBySectionAndErrorType(mqlEntries, currentStudent.id);
+
+  const greeting = getGreeting();
+  const weeklyPct = allTasks.length > 0 ? Math.round((completedTasks / allTasks.length) * 100) : 0;
 
   return (
-    <div className="page-stack">
-      <PageIntro
-        description="A student-facing snapshot of study progress, this week’s plan, and current payment visibility."
-        eyebrow="Student Portal"
-        title={`Welcome, ${currentStudent.name}`}
-      />
+    <PageShell
+      variant="dashboard"
+      eyebrow="Student Dashboard"
+      title={`${greeting}, ${currentStudent.name}`}
+      subtitle={completedTasks > 0
+        ? `You've completed ${completedTasks} of ${allTasks.length} tasks this week — ${weeklyPct >= 70 ? 'keep the momentum going!' : 'keep pushing!'}`
+        : 'Track your DAT progress with practice tests, MQL patterns, and your weekly plan.'}
+    >
+      <WelcomeModal studentName={currentStudent?.name} />
 
-      <div className="metric-grid metric-grid--three">
-        <MetricCard helper={currentStudent.packageHours ? `of ${currentStudent.packageHours}h package` : 'Hourly plan'} label="Hours completed" value={formatHours(currentStudent.hoursUsed)} />
-        <MetricCard helper="Total paid so far" label="Investment to date" value={formatCurrency(currentStudent.amountPaid)} />
-        <MetricCard helper={currentStudent.nextPaymentAmountLabel || 'No next payment set'} label="Open balance" tone={currentStudent.amountOwed > 0 ? 'danger' : 'default'} value={formatCurrency(currentStudent.amountOwed)} />
-      </div>
-
-      <div className="dashboard-grid">
-        <SectionCard description={`Predicted score ${currentStudent.predictedScore} · goal ${currentStudent.goalScore}`} title="Momentum">
-          <TrendChart color="#2f6c4f" data={scoreSeries} dataKey="score" />
-        </SectionCard>
-
-        <SectionCard title="This week">
-          {currentPlan && currentPlan.published ? (
-            <div className="stack-list">
-              <div className="list-row">
-                <div>
-                  <p className="list-row__title">Published weekly plan</p>
-                  <p className="list-row__meta">{currentPlan.coachNote}</p>
-                </div>
-                <Badge tone="success">Live</Badge>
+      {/* Coach Note */}
+      {currentStudent.coachNote && (
+        <div className="coach-card">
+          <div className="flex-between mb-sm">
+            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+              <div className="coach-avatar">T</div>
+              <div>
+                <div style={{ fontSize: 'var(--text-sm, 13px)', fontWeight: 700, color: 'var(--gold)' }}>Coach Note</div>
+                <div style={{ fontSize: 11, color: 'var(--text-lo)' }}>From your coach</div>
               </div>
-              <div className="detail-grid">
-                <div>
-                  <p className="label">Progress</p>
-                  <strong>{Math.round(planSummary.completionRate)}%</strong>
-                </div>
-                <div>
-                  <p className="label">Planned hours</p>
-                  <strong>{formatHours(planSummary.totalHours)}</strong>
-                </div>
-              </div>
-            </div>
-          ) : (
-            <EmptyState compact description="Your coach hasn’t published a plan for this week yet." title="Weekly plan coming soon" />
-          )}
-        </SectionCard>
-      </div>
-
-      <SectionCard title="Your latest self-assessment">
-        {assessmentSummary ? (
-          <div className="list-row">
-            <div>
-              <p className="list-row__title">Coach-facing issue areas</p>
-              <p className="list-row__meta">
-                {assessmentSummary.weakAreaLabels.length
-                  ? assessmentSummary.weakAreaLabels.join(', ')
-                  : 'No issue areas saved yet'}
-              </p>
-            </div>
-            <div className="tag-row">
-              <Badge tone={assessmentSummary.status === 'submitted' ? 'accent' : assessmentSummary.status === 'reviewed' ? 'success' : 'warning'}>
-                {getAssessmentStatusLabel(assessmentSummary.status)}
-              </Badge>
-              {assessmentSummary.weakAreaLabels.map((label) => (
-                <Badge key={label} tone="warning">
-                  {label}
-                </Badge>
-              ))}
             </div>
           </div>
-        ) : (
-          <EmptyState compact description="Fill out your self-assessment so your coach can use your own input when planning the week." title="No self-assessment yet" />
+          <div className="coach-note-text">{currentStudent.coachNote}</div>
+        </div>
+      )}
+
+      {/* Stats */}
+      <div className="stat-grid stat-grid-4 mb-md">
+        <div className="stat-card">
+          <div className="stat-card-label">Plan Progress</div>
+          <div className="stat-card-value" style={{ color: 'var(--gold)' }}>{completedTasks}/{allTasks.length}</div>
+          <div className="stat-card-sub">tasks completed this week</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-card-label">Practice Tests</div>
+          <div className="stat-card-value">{studentTests.length}</div>
+          <div className="stat-card-sub">{studentTests.length ? `latest PT ${studentTests[studentTests.length - 1].testNumber}` : 'no tests yet'}</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-card-label">MQL Entries</div>
+          <div className="stat-card-value" style={{ color: 'var(--success)' }}>{Object.values(mqlBySection).reduce((sum, count) => sum + count, 0)}</div>
+          <div className="stat-card-sub">manual missed question logs</div>
+        </div>
+        <div className="stat-card">
+          <div className="stat-card-label">Study Hours</div>
+          <div className="stat-card-value" style={{ color: 'var(--gold)' }}>
+            {currentStudent.remainingHours || 0}
+          </div>
+          <div className="stat-card-sub">{currentStudent.remainingHours > 0 ? `of ${currentStudent.totalPackageHours || 0} hours remaining` : 'hours tracked by coach'}</div>
+        </div>
+      </div>
+
+      {/* Practice Test Trends */}
+      <div className="panel mb-md">
+        <div className="panel-header">
+          <span className="panel-title">Practice Test Trends</span>
+          <Link className="btn btn-gold" to="/student/practice-tests">Log Practice Test</Link>
+        </div>
+        <PracticeTestTrendChart tests={studentTests} />
+        {studentTestSeries.length > 0 && (
+          <p style={{ marginTop: 12, fontSize: 12, color: 'var(--text-lo)' }}>
+            Line chart plots BIO, GCH, OCH, PAT, RCT, and QRT trends across saved practice tests.
+          </p>
         )}
-      </SectionCard>
-
-      <div className="dashboard-grid">
-        <SectionCard title="Recent sessions">
-          <div className="stack-list">
-            {studentSessions.slice(0, 5).map((session) => (
-              <div className="list-row" key={session.id}>
-                <div>
-                  <p className="list-row__title">{session.topicSummary}</p>
-                  <p className="list-row__meta">{formatDate(session.date)}</p>
-                </div>
-                <span>{formatHours(session.hours)}</span>
-              </div>
-            ))}
-          </div>
-        </SectionCard>
-
-        <SectionCard title="Billing snapshot">
-          <div className="stack-list">
-            {studentPayments.slice(0, 5).map((payment) => (
-              <div className="list-row" key={payment.id}>
-                <div>
-                  <p className="list-row__title">{payment.kind}</p>
-                  <p className="list-row__meta">
-                    {payment.method} · {formatDate(payment.date)}
-                  </p>
-                </div>
-                <strong>{formatCurrency(payment.amount)}</strong>
-              </div>
-            ))}
-          </div>
-        </SectionCard>
       </div>
-    </div>
+
+      {/* Bottom Grid */}
+      <div className="resp-grid-2col">
+        <div className="panel">
+          <div className="panel-header">
+            <span className="panel-title">MQL Summary</span>
+            <Link className="btn btn-subtle" to="/student/mql">Open MQL</Link>
+          </div>
+          <div style={{ display: 'grid', gap: 12 }}>
+            {Object.keys(mqlBySectionAndErrorType).length > 0 ? Object.entries(mqlBySectionAndErrorType).map(([section, counts]) => (
+              <div key={section} className="card-interactive" style={{ padding: '12px 14px', cursor: 'default' }}>
+                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 8 }}>
+                  {section} ({mqlBySection[section] || 0})
+                </div>
+                <div style={{ display: 'grid', gap: 6, fontSize: 12, color: 'var(--text-lo)' }}>
+                  {Object.entries(counts).map(([errorType, count]) => (
+                    <div key={errorType} className="flex-between">
+                      <span>{errorType}</span>
+                      <strong style={{ color: 'var(--text-hi)' }}>{count}</strong>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )) : (
+              <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>No MQL entries yet.</div>
+            )}
+          </div>
+        </div>
+
+        <div className="panel">
+          <div className="panel-header">
+            <span className="panel-title">Quick Links</span>
+          </div>
+          <div style={{ display: 'grid', gap: 10 }}>
+            <Link className="btn btn-subtle" to="/student/weekly-plan">View Weekly Plan</Link>
+            <Link className="btn btn-subtle" to="/student/practice-tests">Add Practice Test</Link>
+            <Link className="btn btn-subtle" to="/student/mql">Add MQL Entry</Link>
+            <Link className="btn btn-subtle" to="/student/payments">View Payments</Link>
+          </div>
+        </div>
+      </div>
+    </PageShell>
   );
 }

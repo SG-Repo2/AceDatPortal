@@ -3,10 +3,9 @@ export function AuthLayout({ children }) {
     <div className="auth-layout">
       <div className="auth-layout__hero">
         <p className="auth-layout__eyebrow">AceTheDAT Portal</p>
-        <h1>Local-first coaching operations, ready for real data later.</h1>
+        <h1>Coaching operations portal</h1>
         <p>
-          This scaffold keeps today&apos;s seeded workflow intact while separating routing, state, seed data, and repository
-          access for a clean future Supabase migration.
+          Airtable-powered coaching operations with local storage backup.
         </p>
       </div>
       <div className="auth-layout__panel">{children}</div>

@@ -1,0 +1,17 @@
+{
+  "name": "Ace The DAT · Portal",
+  "short_name": "AceDAT",
+  "description": "DAT coaching portal — study plans, practice tests, and progress tracking.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09160e",
+  "theme_color": "#09160e",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

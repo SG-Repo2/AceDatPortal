@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { Calendar } from 'lucide-react';
+import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { EmptyState } from '../../components/common/EmptyState';
-import { PageIntro } from '../../components/common/PageIntro';
+import { PageShell } from '../../components/common/PageShell';
 import { SectionCard } from '../../components/common/SectionCard';
 import { WeekNavigator } from '../../components/common/WeekNavigator';
 import { getAssessmentStatusLabel, summarizeAssessment } from '../../features/assessments/utils';
@@ -14,7 +15,7 @@ import { addWeeks, getStartOfWeek, getWeekRangeLabel } from '../../utils/date';
 import { formatHours, formatPercent } from '../../utils/formatters';
 
 export function CoachSchedulesPage() {
-  const { students, weeklyPlans, selfAssessments, saveWeeklyPlan, updateWeeklyPlan, resetDemoPlans } = usePortal();
+  const { students, weeklyPlans, selfAssessments, saveWeeklyPlan, updateWeeklyPlan, resetDemoPlans } = usePortalWithToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedStudentId, setSelectedStudentId] = useState(searchParams.get('student') || students[0]?.id || '');
   const [weekOffset, setWeekOffset] = useState(0);
@@ -53,9 +54,9 @@ export function CoachSchedulesPage() {
       dailyHours: generatorState.dailyHours,
       targetExamDate: generatorState.targetExamDate,
       weakAreas: generatorState.weakAreas,
-      published: plan?.published || false,
+      status: plan?.status || 'draft',
     });
-    saveWeeklyPlan(nextPlan);
+    saveWeeklyPlan(selectedStudent.id, nextPlan);
   };
 
   const updatePlanDayItem = (dayKey, itemId, patch) => {
@@ -95,7 +96,8 @@ export function CoachSchedulesPage() {
     if (!planId) return;
     updateWeeklyPlan(planId, (currentPlan) => ({
       ...currentPlan,
-      published: !currentPlan.published,
+      status: currentPlan.status === 'published' ? 'draft' : 'published',
+      publishedAt: currentPlan.status !== 'published' ? new Date().toISOString() : currentPlan.publishedAt,
     }));
   };
 
@@ -108,17 +110,16 @@ export function CoachSchedulesPage() {
   };
 
   return (
-    <div className="page-stack">
-      <PageIntro
-        actions={
-          <Button onClick={resetDemoPlans} tone="neutral" variant="outline">
-            Reset demo plans
-          </Button>
-        }
-        description="Plans are editable in memory, persisted to local storage, and intentionally shaped so a Supabase repository can replace the demo repository later."
-        eyebrow="Coach Portal"
-        title="Schedules"
-      />
+    <PageShell
+      icon={Calendar}
+      title="Schedules"
+      subtitle="Plans are editable in memory and persisted to local storage, with Airtable as the primary data store."
+      actions={
+        <Button onClick={resetDemoPlans} tone="neutral" variant="outline">
+          Reset demo plans
+        </Button>
+      }
+    >
 
       <div className="schedule-layout">
         <SectionCard className="schedule-layout__sidebar" title="Student list">
@@ -162,9 +163,9 @@ export function CoachSchedulesPage() {
 
               {plan ? (
                 <div className="schedule-toolbar__status">
-                  <Badge tone={plan.published ? 'success' : 'warning'}>{plan.published ? 'Published' : 'Draft'}</Badge>
+                  <Badge tone={plan.status === 'published' ? 'success' : 'warning'}>{plan.status === 'published' ? 'Published' : 'Draft'}</Badge>
                   <Button onClick={togglePublish} tone="neutral" variant="outline">
-                    {plan.published ? 'Move to draft' : 'Publish'}
+                    {plan.status === 'published' ? 'Move to draft' : 'Publish'}
                   </Button>
                 </div>
               ) : null}
@@ -275,6 +276,6 @@ export function CoachSchedulesPage() {
           </SectionCard>
         </div>
       </div>
-    </div>
+    </PageShell>
   );
 }

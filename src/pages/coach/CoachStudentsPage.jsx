@@ -1,22 +1,19 @@
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
+import { Users } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { Badge } from '../../components/common/Badge';
-import { PageIntro } from '../../components/common/PageIntro';
-import { getStudentDirectory } from '../../utils/selectors';
+import { PageShell } from '../../components/common/PageShell';
 import { formatCurrency, formatHours } from '../../utils/formatters';
 
 const statusOptions = ['All', 'Active', 'Pending', 'Completed', 'Cleared'];
 
 export function CoachStudentsPage() {
-  const { students, sessions, payments, weeklyPlans, selfAssessments } = usePortal();
+  const { students } = usePortal();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('All');
 
-  const roster = useMemo(
-    () => getStudentDirectory(students, sessions, payments, weeklyPlans, selfAssessments),
-    [payments, selfAssessments, sessions, students, weeklyPlans],
-  );
+  const roster = useMemo(() => students, [students]);
 
   const filteredStudents = roster.filter((student) => {
     const matchesStatus = status === 'All' || student.status === status;
@@ -30,12 +27,11 @@ export function CoachStudentsPage() {
   });
 
   return (
-    <div className="page-stack">
-      <PageIntro
-        description="The student roster is backed by normalized seed modules instead of a monolithic page component."
-        eyebrow="Coach Portal"
-        title="Students"
-      />
+    <PageShell
+      icon={Users}
+      title="Students"
+      subtitle="The student roster is backed by normalized seed modules instead of a monolithic page component."
+    >
 
       <div className="toolbar">
         <label className="input-shell">
@@ -97,6 +93,6 @@ export function CoachStudentsPage() {
           </Link>
         ))}
       </div>
-    </div>
+    </PageShell>
   );
 }

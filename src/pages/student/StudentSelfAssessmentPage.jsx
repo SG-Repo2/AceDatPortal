@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { ClipboardCheck } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import {
   challengeAreaOptions,
@@ -14,7 +15,7 @@ import {
 import { Badge } from '../../components/common/Badge';
 import { Button } from '../../components/common/Button';
 import { EmptyState } from '../../components/common/EmptyState';
-import { PageIntro } from '../../components/common/PageIntro';
+import { PageShell } from '../../components/common/PageShell';
 import { SectionCard } from '../../components/common/SectionCard';
 import { formatDate } from '../../utils/date';
 
@@ -75,13 +76,11 @@ export function StudentSelfAssessmentPage() {
   };
 
   return (
-    <div className="page-stack">
-      <PageIntro
-        description="Use this form to tell your coach where things feel strong, where things feel shaky, and what is getting in the way week to week."
-        eyebrow="Student Portal"
-        title="Self-assessment"
-      />
-
+    <PageShell
+      icon={ClipboardCheck}
+      title="Self-assessment"
+      subtitle="Use this form to tell your coach where things feel strong, where things feel shaky, and what is getting in the way week to week."
+    >
       <div className="dashboard-grid">
         <SectionCard
           actions={
@@ -241,6 +240,6 @@ export function StudentSelfAssessmentPage() {
           ) : null}
         </SectionCard>
       </div>
-    </div>
+    </PageShell>
   );
 }

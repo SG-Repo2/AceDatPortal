@@ -1,7 +1,8 @@
+import { Calendar } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { TrendChart } from '../../components/charts/TrendChart';
 import { EmptyState } from '../../components/common/EmptyState';
-import { PageIntro } from '../../components/common/PageIntro';
+import { PageShell } from '../../components/common/PageShell';
 import { SectionCard } from '../../components/common/SectionCard';
 import { formatDate } from '../../utils/date';
 import { formatHours } from '../../utils/formatters';
@@ -18,13 +19,11 @@ export function StudentSessionsPage() {
   const progressSeries = getStudentProgressSeries(currentStudent).map((point) => ({ label: point.label, score: point.score }));
 
   return (
-    <div className="page-stack">
-      <PageIntro
-        description="Session history and score trajectory come from the same shared demo repository used across the coach portal."
-        eyebrow="Student Portal"
-        title="Sessions"
-      />
-
+    <PageShell
+      icon={Calendar}
+      title="Sessions"
+      subtitle="Session history and score trajectory come from the same shared demo repository used across the coach portal."
+    >
       <SectionCard title="Progress trend">
         <TrendChart color="#1f6a4d" data={progressSeries} dataKey="score" />
       </SectionCard>
@@ -46,6 +45,6 @@ export function StudentSessionsPage() {
           ))}
         </div>
       </SectionCard>
-    </div>
+    </PageShell>
   );
 }

@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Dental School List Builder – AceTheDAT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --green:#1a3a2f;--gl:#2d5244;--gh:#3a6455;
+  --cream:#f8f4ee;--cd:#f0ebe2;
+  --gold:#b8934a;--gld:#d4aa6a;
+  --text:#1c1c1a;--tm:#6b6b62;--tl:#9a9a8e;
+  --white:#fff;--border:#e2ddd4;
+  --reach:#7a2a2a;--reach-bg:#fdf0f0;
+  --target:#1a3a2f;--target-bg:#eef5f1;
+  --safety:#2a4a7a;--safety-bg:#eef2f9;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'DM Sans',sans-serif;background:var(--cream);color:var(--text);}
+
+/* QUIZ OVERLAY */
+#quiz-overlay{
+  position:fixed;inset:0;background:var(--green);z-index:9999;
+  display:flex;align-items:center;justify-content:center;
+  padding:2rem;
+}
+.quiz-box{
+  background:var(--white);border-radius:16px;width:100%;max-width:560px;
+  overflow:hidden;box-shadow:0 24px 80px rgba(0,0,0,0.3);
+}
+.quiz-progress{height:3px;background:var(--cd);}
+.quiz-progress-fill{height:100%;background:var(--gold);transition:width 0.4s ease;}
+.quiz-inner{padding:2.5rem 2.5rem 2rem;}
+.quiz-step-label{font-size:0.62rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--gold);margin-bottom:0.5rem;}
+.quiz-q{font-family:'Playfair Display',serif;font-size:1.5rem;font-weight:400;line-height:1.25;margin-bottom:0.5rem;}
+.quiz-q em{font-style:italic;color:var(--green);}
+.quiz-sub{font-size:0.84rem;color:var(--tm);margin-bottom:1.75rem;line-height:1.6;}
+.quiz-fields{display:flex;flex-direction:column;gap:0.85rem;}
+.quiz-field label{display:block;font-size:0.72rem;letter-spacing:0.08em;text-transform:uppercase;color:var(--tl);margin-bottom:0.35rem;}
+.quiz-field input,.quiz-field select{
+  width:100%;padding:0.65rem 0.9rem;
+  border:1px solid var(--border);border-radius:7px;
+  font-family:'DM Sans',sans-serif;font-size:0.92rem;
+  background:var(--cream);color:var(--text);outline:none;
+  transition:border-color 0.15s;
+}
+.quiz-field input:focus,.quiz-field select:focus{border-color:var(--gold);}
+.quiz-field-row{display:grid;grid-template-columns:1fr 1fr;gap:0.75rem;}
+.quiz-chips{display:flex;flex-wrap:wrap;gap:0.5rem;}
+.chip{
+  padding:0.4rem 0.9rem;border-radius:20px;border:1.5px solid var(--border);
+  font-size:0.8rem;color:var(--tm);cursor:pointer;transition:all 0.15s;
+  background:var(--white);
+}
+.chip:hover{border-color:var(--gold);color:var(--text);}
+.chip.selected{background:var(--green);border-color:var(--green);color:var(--cream);}
+.quiz-footer{display:flex;align-items:center;justify-content:space-between;padding:1.25rem 2.5rem;border-top:1px solid var(--border);background:var(--cd);}
+.quiz-btn-back{background:none;border:none;font-family:'DM Sans',sans-serif;font-size:0.85rem;color:var(--tl);cursor:pointer;padding:0.5rem 0;}
+.quiz-btn-back:hover{color:var(--tm);}
+.quiz-btn-next{
+  background:var(--green);color:var(--cream);border:none;border-radius:8px;
+  font-family:'DM Sans',sans-serif;font-size:0.88rem;font-weight:600;
+  padding:0.7rem 1.75rem;cursor:pointer;transition:background 0.15s;
+}
+.quiz-btn-next:hover{background:var(--gl);}
+.quiz-btn-next:disabled{background:var(--border);color:var(--tl);cursor:not-allowed;}
+.quiz-step-dots{display:flex;gap:5px;}
+.quiz-dot{width:6px;height:6px;border-radius:50%;background:var(--border);}
+.quiz-dot.active{background:var(--gold);}
+.quiz-dot.done{background:var(--gl);}
+
+/* NAV */
+nav{background:var(--green);padding:0 2.5rem;display:flex;align-items:center;justify-content:space-between;height:56px;position:sticky;top:0;z-index:200;}
+.nav-brand{font-family:'Playfair Display',serif;color:var(--cream);font-size:1.1rem;font-weight:600;text-decoration:none;}
+.nav-brand em{font-style:italic;color:var(--gld);}
+.nav-links{display:flex;gap:1.75rem;}
+.nav-links a{color:rgba(255,255,255,0.6);font-size:0.82rem;text-decoration:none;transition:color 0.15s;}
+.nav-links a:hover{color:var(--cream);}
+.nav-edit{background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.2);border-radius:5px;color:rgba(255,255,255,0.7);font-size:0.75rem;padding:0.3rem 0.75rem;cursor:pointer;font-family:'DM Sans',sans-serif;transition:all 0.15s;}
+.nav-edit:hover{background:rgba(255,255,255,0.18);color:var(--cream);}
+
+/* HERO */
+.hero{background:var(--green);padding:3rem 2.5rem 2.5rem;color:var(--cream);}
+.hero-badge{font-size:0.62rem;letter-spacing:0.14em;text-transform:uppercase;color:var(--gld);display:block;margin-bottom:0.75rem;}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(1.8rem,3.5vw,2.75rem);font-weight:400;line-height:1.15;margin-bottom:0.6rem;}
+.hero h1 em{font-style:italic;color:var(--gld);}
+.hero-sub{font-size:0.9rem;color:rgba(255,255,255,0.6);max-width:560px;line-height:1.7;margin-bottom:2rem;}
+.hero-stats{display:flex;gap:2.5rem;flex-wrap:wrap;}
+.hstat-val{font-family:'Playfair Display',serif;font-size:1.6rem;font-weight:600;color:var(--cream);}
+.hstat-label{font-size:0.65rem;color:rgba(255,255,255,0.42);letter-spacing:0.08em;text-transform:uppercase;margin-top:2px;}
+
+/* STUDENT BANNER */
+#student-banner{
+  background:linear-gradient(135deg,#1e4535 0%,#2a5a42 100%);
+  border-bottom:1px solid rgba(255,255,255,0.1);
+  padding:0.75rem 2.5rem;
+  display:flex;align-items:center;gap:1.5rem;flex-wrap:wrap;
+}
+.banner-item{display:flex;align-items:center;gap:6px;}
+.banner-label{font-size:0.62rem;letter-spacing:0.08em;text-transform:uppercase;color:rgba(255,255,255,0.45);}
+.banner-val{font-size:0.85rem;font-weight:600;color:var(--cream);}
+.banner-divider{width:1px;height:20px;background:rgba(255,255,255,0.15);}
+
+/* CONTROLS */
+.controls-bar{
+  background:var(--white);border-bottom:1px solid var(--border);
+  padding:0.85rem 2.5rem;display:flex;gap:0.75rem;align-items:center;flex-wrap:wrap;
+  position:sticky;top:56px;z-index:100;
+}
+.sw{position:relative;flex:1;min-width:180px;max-width:280px;}
+.sw input{
+  width:100%;padding:0.5rem 0.8rem 0.5rem 2rem;
+  border:1px solid var(--border);border-radius:6px;
+  font-family:'DM Sans',sans-serif;font-size:0.83rem;
+  background:var(--cream);color:var(--text);outline:none;
+}
+.sw input:focus{border-color:var(--gold);}
+.si{position:absolute;left:0.65rem;top:50%;transform:translateY(-50%);color:var(--tl);font-size:0.8rem;pointer-events:none;}
+.cs{
+  padding:0.5rem 0.75rem;border:1px solid var(--border);border-radius:6px;
+  font-family:'DM Sans',sans-serif;font-size:0.8rem;
+  background:var(--cream);color:var(--text);cursor:pointer;outline:none;
+}
+.cs:focus{border-color:var(--gold);}
+.cb{font-size:0.75rem;color:var(--tm);margin-left:auto;white-space:nowrap;}
+
+/* TIER TABS */
+.tier-tabs{display:flex;gap:0.5rem;margin-bottom:1.25rem;flex-wrap:wrap;}
+.tt{
+  padding:0.3rem 0.9rem;border-radius:20px;font-size:0.77rem;font-weight:500;
+  cursor:pointer;border:1.5px solid var(--border);background:var(--white);
+  color:var(--tm);transition:all 0.15s;
+}
+.tt:hover{border-color:var(--gold);color:var(--text);}
+.tt.active{background:var(--green);border-color:var(--green);color:var(--cream);}
+
+/* LAYOUT */
+.page-body{display:flex;min-height:calc(100vh - 56px);}
+.table-side{flex:1;padding:1.75rem 2.5rem 4rem;overflow-x:auto;}
+
+/* TABLE */
+.schools-table{width:100%;border-collapse:collapse;font-size:0.81rem;}
+.schools-table thead th{
+  text-align:left;font-size:0.6rem;letter-spacing:0.1em;text-transform:uppercase;
+  color:var(--tl);padding:0 0.65rem 0.65rem;
+  border-bottom:2px solid var(--border);cursor:pointer;white-space:nowrap;
+  user-select:none;
+}
+.schools-table thead th:hover{color:var(--tm);}
+.schools-table thead th.sorted{color:var(--gold);}
+.schools-table tbody tr{border-bottom:1px solid var(--cd);transition:background 0.1s;}
+.schools-table tbody tr:hover{background:var(--cd);}
+.schools-table tbody tr.on-list{background:#eef5f2;}
+.schools-table td{padding:0.65rem 0.65rem;vertical-align:middle;}
+.sname{font-weight:500;color:var(--text);line-height:1.3;}
+.sstate{font-size:0.7rem;color:var(--tm);margin-top:1px;}
+.disco-link{font-size:0.68rem;color:var(--gold);text-decoration:none;display:inline-flex;align-items:center;gap:2px;margin-top:2px;}
+.disco-link:hover{text-decoration:underline;}
+
+/* TIER BADGE */
+.tb{display:inline-block;font-size:0.63rem;font-weight:600;padding:2px 7px;border-radius:20px;letter-spacing:0.03em;white-space:nowrap;}
+.tb-reach{background:var(--reach-bg);color:var(--reach);}
+.tb-target{background:var(--target-bg);color:var(--target);}
+.tb-safety{background:var(--safety-bg);color:var(--safety);}
+.tb-unknown{background:var(--cd);color:var(--tl);}
+
+/* STAT BARS */
+.sb-wrap{display:flex;align-items:center;gap:5px;}
+.mini-bar{height:3px;border-radius:2px;background:var(--border);width:40px;overflow:hidden;flex-shrink:0;}
+.mini-fill{height:100%;border-radius:2px;background:var(--gold);}
+
+/* INSTATE */
+.is-yes{color:#2d6b47;font-size:0.7rem;font-weight:500;}
+.is-no{color:var(--tl);font-size:0.7rem;}
+.is-you{color:var(--gold);font-size:0.7rem;font-weight:600;}
+
+/* COST CELL */
+.cost-main{font-weight:500;font-size:0.81rem;}
+.cost-sub{font-size:0.68rem;color:var(--tl);margin-top:1px;}
+.cost-you{color:var(--gold);font-weight:600;}
+
+/* ADD BUTTON */
+.ba{
+  width:24px;height:24px;border-radius:50%;
+  border:1.5px solid var(--border);background:var(--white);
+  cursor:pointer;font-size:0.95rem;color:var(--tm);
+  display:flex;align-items:center;justify-content:center;
+  transition:all 0.15s;flex-shrink:0;
+}
+.ba:hover{border-color:var(--gold);color:var(--gold);}
+.ba.added{background:var(--green);border-color:var(--green);color:var(--cream);}
+
+/* EXPAND ROW */
+.detail-row{display:none;background:#fafaf8;}
+.detail-row.open{display:table-row;}
+.detail-inner{padding:1rem 1.5rem 1.25rem;display:grid;grid-template-columns:repeat(5,1fr);gap:1rem;}
+.dl{font-size:0.58rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--tl);margin-bottom:3px;}
+.dv{font-size:0.84rem;font-weight:500;color:var(--text);}
+.ds{font-size:0.7rem;color:var(--tm);margin-top:2px;line-height:1.5;}
+.wtag{font-size:0.62rem;padding:2px 7px;border-radius:20px;font-weight:500;display:inline-block;margin-top:4px;}
+.wtag-vi{background:#e8f0eb;color:#2d6b47;}
+.wtag-i{background:#fef6e8;color:#9a6b1a;}
+.wtag-si{background:var(--cd);color:var(--tl);}
+.strategy-note{font-size:0.75rem;color:var(--tm);line-height:1.6;padding:0.75rem 1rem;background:var(--cream);border-radius:6px;border-left:3px solid var(--gold);margin-top:0.5rem;}
+
+/* SIDEBAR */
+.cart-side{
+  width:320px;flex-shrink:0;background:var(--white);
+  border-left:1px solid var(--border);
+  position:sticky;top:56px;height:calc(100vh - 56px);
+  overflow-y:auto;display:flex;flex-direction:column;
+}
+.ch{padding:1.25rem 1.25rem 0.9rem;border-bottom:1px solid var(--border);}
+.ch h2{font-family:'Playfair Display',serif;font-size:1.05rem;font-weight:600;margin-bottom:0.2rem;}
+.ch h2 em{font-style:italic;color:var(--gold);}
+.ch p{font-size:0.75rem;color:var(--tm);}
+.cart-stats{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:0.9rem 1.25rem;border-bottom:1px solid var(--border);}
+.cs-card{background:var(--cream);border-radius:6px;padding:0.6rem 0.75rem;}
+.cs-val{font-family:'Playfair Display',serif;font-size:1.15rem;font-weight:600;color:var(--green);}
+.cs-lbl{font-size:0.6rem;color:var(--tl);text-transform:uppercase;letter-spacing:0.07em;margin-top:1px;}
+
+/* BALANCE METER */
+.balance-section{padding:0.9rem 1.25rem;border-bottom:1px solid var(--border);}
+.balance-label{font-size:0.6rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--tl);margin-bottom:0.6rem;}
+.balance-bar{display:flex;height:6px;border-radius:3px;overflow:hidden;margin-bottom:6px;}
+.bb-reach{background:#c0504d;}
+.bb-target{background:var(--green);}
+.bb-safety{background:#3a6aaa;}
+.balance-legend{display:flex;gap:0.75rem;}
+.bl-item{display:flex;align-items:center;gap:4px;font-size:0.72rem;color:var(--tm);}
+.bl-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;}
+.balance-advice{
+  margin-top:0.6rem;font-size:0.75rem;line-height:1.5;
+  padding:0.5rem 0.75rem;border-radius:5px;
+}
+.advice-good{background:#e8f5ec;color:#1f5e35;}
+.advice-warn{background:#fef6e4;color:#7a4f15;}
+.advice-bad{background:#fdf0f0;color:#7a2020;}
+
+/* CART ITEMS */
+.cart-items{flex:1;padding:0.75rem 1.25rem;}
+.cart-empty{text-align:center;padding:2rem 0.5rem;color:var(--tl);font-size:0.83rem;line-height:1.6;}
+.ci{display:flex;align-items:flex-start;gap:8px;padding:0.55rem 0;border-bottom:1px solid var(--cd);}
+.ci:last-child{border-bottom:none;}
+.ci-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0;margin-top:5px;}
+.ci-info{flex:1;min-width:0;}
+.ci-name{font-size:0.8rem;font-weight:500;color:var(--text);line-height:1.3;}
+.ci-meta{font-size:0.69rem;color:var(--tm);margin-top:1px;}
+.ci-remove{color:var(--tl);cursor:pointer;font-size:0.9rem;flex-shrink:0;line-height:1;padding:2px;transition:color 0.1s;}
+.ci-remove:hover{color:var(--reach);}
+.cart-tier-heading{font-size:0.58rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--tl);margin:0.75rem 0 0.3rem;font-weight:500;}
+
+/* FARWA SECTION */
+.farwa-sec{padding:0.9rem 1.25rem;border-top:1px solid var(--border);background:var(--cream);}
+.farwa-hdr{font-size:0.6rem;text-transform:uppercase;letter-spacing:0.1em;color:var(--gold);font-weight:600;margin-bottom:0.65rem;}
+.fc{margin-bottom:0.6rem;}
+.fc-name{font-size:0.77rem;font-weight:500;color:var(--text);margin-bottom:2px;}
+.fc-desc{font-size:0.71rem;color:var(--tm);line-height:1.5;}
+
+/* CART FOOTER */
+.cart-footer{padding:0.9rem 1.25rem;border-top:1px solid var(--border);}
+.btn-strategy{
+  width:100%;padding:0.75rem;background:var(--green);color:var(--cream);
+  border:none;border-radius:8px;font-family:'DM Sans',sans-serif;
+  font-size:0.86rem;font-weight:600;cursor:pointer;transition:background 0.15s;
+}
+.btn-strategy:hover{background:var(--gl);}
+.btn-export{
+  width:100%;padding:0.6rem;background:transparent;color:var(--tm);
+  border:1px solid var(--border);border-radius:8px;
+  font-family:'DM Sans',sans-serif;font-size:0.8rem;
+  cursor:pointer;transition:all 0.15s;margin-top:0.4rem;
+}
+.btn-export:hover{border-color:var(--gold);color:var(--gold);}
+
+footer{background:var(--green);color:rgba(255,255,255,0.45);padding:1.25rem 2.5rem;font-size:0.75rem;line-height:1.6;}
+</style>
+</head>
+<body>
+
+<!-- QUIZ -->
+<div id="quiz-overlay">
+  <div class="quiz-box">
+    <div class="quiz-progress"><div class="quiz-progress-fill" id="qprog" style="width:14%"></div></div>
+    <div class="quiz-inner" id="quiz-inner"><!-- steps injected --></div>
+    <div class="quiz-footer">
+      <button class="quiz-btn-back" id="q-back" onclick="qBack()">← Back</button>
+      <div class="quiz-step-dots" id="q-dots"></div>
+      <button class="quiz-btn-next" id="q-next" onclick="qNext()">Continue →</button>
+    </div>
+  </div>
+</div>
+
+<nav>
+  <a class="nav-brand" href="https://acethedat.com">Ace The <em>DAT</em></a>
+  <div class="nav-links">
+    <a href="https://acethedat.com">Home</a>
+    <a href="https://acethedat.com/dat-scores">DAT Scores</a>
+    <a href="https://acethedat.com/contact">Book a Call</a>
+  </div>
+  <button class="nav-edit" onclick="resetQuiz()">Edit My Profile</button>
+</nav>
+
+<div class="hero">
+  <span class="hero-badge">Free Resource · Data: ADEA / ADA 2023–2024</span>
+  <h1>Build your dental school <em>list.</em></h1>
+  <p class="hero-sub">Schools are tiered to your stats. Every row shows what Farwa focuses on for that program — what they weight, what to say in your essays, and what to know before you apply.</p>
+  <div class="hero-stats">
+    <div><div class="hstat-val" id="stat-total">66</div><div class="hstat-label">Schools Listed</div></div>
+    <div><div class="hstat-val">20.0</div><div class="hstat-label">National Avg DAT AA</div></div>
+    <div><div class="hstat-val">3.59</div><div class="hstat-label">National Avg GPA</div></div>
+  </div>
+</div>
+
+<div id="student-banner" style="display:none">
+  <div class="banner-item"><span class="banner-label">Student</span><span class="banner-val" id="bn-name">—</span></div>
+  <div class="banner-divider"></div>
+  <div class="banner-item"><span class="banner-label">DAT AA</span><span class="banner-val" id="bn-dat">—</span></div>
+  <div class="banner-divider"></div>
+  <div class="banner-item"><span class="banner-label">GPA</span><span class="banner-val" id="bn-gpa">—</span></div>
+  <div class="banner-divider"></div>
+  <div class="banner-item"><span class="banner-label">Home State</span><span class="banner-val" id="bn-state">—</span></div>
+  <div class="banner-divider"></div>
+  <div class="banner-item"><span class="banner-label">Budget / Year</span><span class="banner-val" id="bn-budget">—</span></div>
+  <div class="banner-divider"></div>
+  <div class="banner-item"><span class="banner-label">Preferred Regions</span><span class="banner-val" id="bn-regions">—</span></div>
+</div>
+
+<div class="controls-bar">
+  <div class="sw"><span class="si">⌕</span><input type="text" id="search-input" placeholder="Search schools…" oninput="render()"/></div>
+  <select class="cs" id="f-state" onchange="render()"><option value="">All states</option></select>
+  <select class="cs" id="f-region" onchange="render()">
+    <option value="">All regions</option>
+    <option value="Northeast">Northeast</option>
+    <option value="South">South</option>
+    <option value="Midwest">Midwest</option>
+    <option value="West">West</option>
+    <option value="Southwest">Southwest</option>
+  </select>
+  <select class="cs" id="f-tier" onchange="render()">
+    <option value="">All tiers</option>
+    <option value="Reach">Reach</option>
+    <option value="Target">Target</option>
+    <option value="Safety">Safety</option>
+  </select>
+  <select class="cs" id="f-instate" onchange="render()">
+    <option value="">In-state / OOS</option>
+    <option value="friendly">OOS Friendly</option>
+    <option value="pref">In-state Preferred</option>
+  </select>
+  <select class="cs" id="f-budget" onchange="render()">
+    <option value="">Any tuition</option>
+    <option value="50">Under $50k/yr</option>
+    <option value="70">Under $70k/yr</option>
+    <option value="90">Under $90k/yr</option>
+  </select>
+  <span class="cb" id="count-badge">66 schools</span>
+</div>
+
+<div class="page-body">
+  <div class="table-side">
+    <div class="tier-tabs">
+      <div class="tt active" onclick="setTab('',this)">All Schools</div>
+      <div class="tt" onclick="setTab('Reach',this)">Reach</div>
+      <div class="tt" onclick="setTab('Target',this)">Target</div>
+      <div class="tt" onclick="setTab('Safety',this)">Safety</div>
+    </div>
+    <table class="schools-table" id="st">
+      <thead><tr>
+        <th onclick="sortBy('name')">School ↕</th>
+        <th onclick="sortBy('dat')" class="sorted">Avg DAT AA ↓</th>
+        <th onclick="sortBy('gpa')">Avg GPA ↕</th>
+        <th onclick="sortBy('accept')">Accept % ↕</th>
+        <th onclick="sortBy('oos4')">4-yr OOS ↕</th>
+        <th onclick="sortBy('is4')">4-yr In-State ↕</th>
+        <th>Tier</th>
+        <th>In-State Pref</th>
+        <th>My List</th>
+      </tr></thead>
+      <tbody id="tbody"></tbody>
+    </table>
+  </div>
+
+  <div class="cart-side">
+    <div class="ch">
+      <h2>My School <em>List</em></h2>
+      <p>Add schools to build your strategy list for Farwa.</p>
+    </div>
+    <div class="cart-stats">
+      <div class="cs-card"><div class="cs-val" id="cc">0</div><div class="cs-lbl">Schools</div></div>
+      <div class="cs-card"><div class="cs-val" id="ca-dat">—</div><div class="cs-lbl">Avg DAT</div></div>
+      <div class="cs-card"><div class="cs-val" id="ca-gpa">—</div><div class="cs-lbl">Avg GPA</div></div>
+      <div class="cs-card"><div class="cs-val" id="ca-accept">—</div><div class="cs-lbl">Avg Accept %</div></div>
+    </div>
+    <div class="balance-section">
+      <div class="balance-label">List Balance</div>
+      <div class="balance-bar" id="bal-bar">
+        <div class="bb-reach" id="bb-r" style="width:33%"></div>
+        <div class="bb-target" id="bb-t" style="width:34%"></div>
+        <div class="bb-safety" id="bb-s" style="width:33%"></div>
+      </div>
+      <div class="balance-legend">
+        <div class="bl-item"><div class="bl-dot" style="background:#c0504d"></div><span id="bl-r">0 Reach</span></div>
+        <div class="bl-item"><div class="bl-dot" style="background:#1a3a2f"></div><span id="bl-t">0 Target</span></div>
+        <div class="bl-item"><div class="bl-dot" style="background:#3a6aaa"></div><span id="bl-s">0 Safety</span></div>
+      </div>
+      <div class="balance-advice" id="bal-advice" style="display:none"></div>
+    </div>
+    <div class="cart-items" id="cart-items">
+      <div class="cart-empty">Add schools from the table.<br>Farwa will use this list in your strategy session.</div>
+    </div>
+    <div class="farwa-sec">
+      <div class="farwa-hdr">Farwa's Application Focus Areas</div>
+      <div class="fc"><div class="fc-name">Personal Statement</div><div class="fc-desc">Narrative arc, story selection, voice — tailored to each school's values.</div></div>
+      <div class="fc"><div class="fc-name">Supplemental Essays</div><div class="fc-desc">School-specific prompts. Research their mission and echo it deliberately.</div></div>
+      <div class="fc"><div class="fc-name">Activity Descriptions</div><div class="fc-desc">AADSAS entries. Introduce → Describe → Reflect. Every character counts.</div></div>
+      <div class="fc"><div class="fc-name">Resume</div><div class="fc-desc">What to include, what to cut, how to frame for an admissions committee.</div></div>
+      <div class="fc"><div class="fc-name">Application Strategy</div><div class="fc-desc">Timing, school list, red flag mitigation, re-applicant framing.</div></div>
+    </div>
+    <div class="cart-footer">
+      <button class="btn-strategy" onclick="window.open('https://acethedat.com/contact','_blank')">Book a Strategy Session →</button>
+      <button id="save-portal-btn" class="btn-export" onclick="saveToPortal()" style="background:var(--gold);color:var(--white);margin-right:0.5rem;">Save to Portal</button>
+      <button class="btn-export" onclick="exportList()">Export My List (CSV)</button>
+    </div>
+  </div>
+</div>
+
+<footer>Data sourced from ADEA Official Guide to Dental Schools 2023–2024, ADA annual reports, and school-published class profiles. 4-year cost estimates apply a 4% annual increase to Year 1 tuition and exclude living expenses. Tier classification (Reach / Target / Safety) is personalized to the student's entered DAT AA relative to each school's enrolled average. Always verify costs and requirements directly with each school. © 2026 Ace The DAT · Thomas Cordell</footer>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────────────
+const SCHOOLS = [
+  {name:"University of Alabama at Birmingham School of Dentistry",state:"AL",region:"South",dat:19.8,gpa:3.56,accept:14.2,oos1:39500,is1:18000,instate:true,instatePct:75,slug:"uab",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Strong in-state preference. Public health and community service are core to their mission — weave this into your PS and essays. OOS applicants should apply early in the cycle."},
+  {name:"A.T. Still University Arizona School of Dentistry & Oral Health",state:"AZ",region:"Southwest",dat:19.5,gpa:3.47,accept:6.8,oos1:72000,is1:72000,instate:false,instatePct:35,slug:"atsu-az",psW:"Very Important",essW:"Very Important",actW:"Important",resW:"Important",note:"Holistic review. Community-focused mission — your PS should lead with service and underserved care. OOS friendly. Essays are a major differentiator here."},
+  {name:"Midwestern University College of Dental Medicine–Arizona",state:"AZ",region:"Southwest",dat:19.4,gpa:3.52,accept:5.2,oos1:78000,is1:78000,instate:false,instatePct:30,slug:"midwestern-az",psW:"Very Important",essW:"Important",actW:"Important",resW:"Important",note:"Private, OOS open. Competitive applicant pool. A distinct, memorable PS is what separates candidates at this level."},
+  {name:"Lyon College School of Dental Medicine",state:"AR",region:"South",dat:17.9,gpa:3.38,accept:18.5,oos1:46000,is1:30000,instate:false,instatePct:40,slug:"lyon",psW:"Important",essW:"Important",actW:"Somewhat Important",resW:"Somewhat Important",note:"Newer program with growing data. Good safety option. Don't phone in the essays just because it's a safety — committees notice."},
+  {name:"California Northstate University College of Dental Medicine",state:"CA",region:"West",dat:19.7,gpa:3.52,accept:4.9,oos1:82000,is1:82000,instate:false,instatePct:65,slug:"cnu",psW:"Very Important",essW:"Very Important",actW:"Important",resW:"Important",note:"Highly competitive private school. CA applicant pool is one of the deepest in the country. PS and essays must be polished and precise."},
+  {name:"Herman Ostrow School of Dentistry of USC",state:"CA",region:"West",dat:21.3,gpa:3.62,accept:4.1,oos1:97000,is1:97000,instate:false,instatePct:45,slug:"usc",psW:"Very Important",essW:"Very Important",actW:"Very Important",resW:"Very Important",note:"Elite private school. Every component of the application must be exceptional. Farwa's full toolkit — PS, essays, activities, resume — all carry real weight here."},
+  {name:"Loma Linda University School of Dentistry",state:"CA",region:"West",dat:19.9,gpa:3.55,accept:5.8,oos1:73000,is1:73000,instate:false,instatePct:40,slug:"llu",psW:"Very Important",essW:"Very Important",actW:"Important",resW:"Important",note:"Faith-affiliated (Adventist). Mission alignment is central. Essays and PS should authentically reflect values of service, compassion, and community care."},
+  {name:"UCLA School of Dentistry",state:"CA",region:"West",dat:21.5,gpa:3.63,accept:3.8,oos1:35000,is1:15000,instate:true,instatePct:85,slug:"ucla",psW:"Very Important",essW:"Very Important",actW:"Very Important",resW:"Very Important",note:"Top-tier public school with heavy in-state preference. OOS applicants need exceptional profiles across the board. Farwa's full approach is non-negotiable for this one."},
+  {name:"UCSF School of Dentistry",state:"CA",region:"West",dat:21.8,gpa:3.67,accept:3.5,oos1:40000,is1:18000,instate:true,instatePct:82,slug:"ucsf",psW:"Very Important",essW:"Very Important",actW:"Very Important",resW:"Very Important",note:"The most competitive public dental school in the country. Nearly all in-state. OOS applicants are rare and exceptional. Every word in every essay must earn its place."},
+  {name:"University of the Pacific Arthur A. Dugoni School of Dentistry",state:"CA",region:"West",dat:20.2,gpa:3.57,accept:7.2,oos1:89000,is1:89000,instate:false,instatePct:55,slug:"pacific",psW:"Very Important",essW:"Very Important",actW:"Important",resW:"Important",note:"Unique 3-year accelerated program. Private and expensive. Your PS should address why the accelerated format appeals to you specifically. Strong essay game required."},
+  {name:"Western University of Health Sciences College of Dental Medicine",state:"CA",region:"West",dat:19.5,gpa:3.50,accept:5.5,oos1:80000,is1:80000,instate:false,instatePct:40,slug:"western-u",psW:"Very Important",essW:"Important",actW:"Important",resW:"Important",note:"Private, OOS open. Community health focus in the PS is a plus. Large class size means the pool is broad — differentiation matters."},
+  {name:"University of Colorado School of Dental Medicine",state:"CO",region:"West",dat:20.4,gpa:3.59,accept:8.5,oos1:58000,is1:24000,instate:true,instatePct:70,slug:"colorado",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Strong in-state preference. Research and community involvement are valued. OOS applicants should show a clear reason for choosing Colorado specifically."},
+  {name:"University of Connecticut School of Dental Medicine",state:"CT",region:"Northeast",dat:20.1,gpa:3.57,accept:6.2,oos1:52000,is1:20000,instate:true,instatePct:68,slug:"uconn",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"In-state preferred. Offers a combined MD/DMD program — if relevant, mention research or interdisciplinary interest in your PS."},
+  {name:"LECOM School of Dental Medicine (Florida)",state:"FL",region:"South",dat:19.2,gpa:3.48,accept:8.1,oos1:68000,is1:68000,instate:false,instatePct:25,slug:"lecom-fl",psW:"Important",essW:"Important",actW:"Somewhat Important",resW:"Somewhat Important",note:"OOS friendly. LECOM values osteopathic, whole-patient philosophy. PS approach and attitude toward patient care matter more than at more stats-focused schools."},
+  {name:"Nova Southeastern University College of Dental Medicine",state:"FL",region:"South",dat:19.6,gpa:3.52,accept:8.4,oos1:74000,is1:74000,instate:false,instatePct:35,slug:"nova",psW:"Very Important",essW:"Important",actW:"Important",resW:"Important",note:"Private, OOS open. A strong PS is your best differentiator. Large applicant pool means generic essays get filtered out immediately."},
+  {name:"University of Florida College of Dentistry",state:"FL",region:"South",dat:20.3,gpa:3.58,accept:10.5,oos1:40000,is1:17000,instate:true,instatePct:78,slug:"uf",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Strong public school. In-state preferred. OOS applicants need strong stats. Essays that reference UF's research programs are well-received."},
+  {name:"Augusta University Dental College of Georgia",state:"GA",region:"South",dat:19.4,gpa:3.50,accept:12.2,oos1:38000,is1:15000,instate:true,instatePct:80,slug:"augusta",psW:"Important",essW:"Somewhat Important",actW:"Very Important",resW:"Important",note:"Very strong in-state preference. GA residents: excellent option. OOS: very difficult unless stats are significantly above average."},
+  {name:"Midwestern University College of Dental Medicine–Illinois",state:"IL",region:"Midwest",dat:19.9,gpa:3.56,accept:6.7,oos1:76000,is1:76000,instate:false,instatePct:30,slug:"midwestern-il",psW:"Very Important",essW:"Important",actW:"Important",resW:"Important",note:"Private, OOS open. Large applicant pool. PS quality is what separates candidates at this price point — make sure it's doing real work."},
+  {name:"University of Illinois Chicago College of Dentistry",state:"IL",region:"Midwest",dat:20.8,gpa:3.62,accept:7.5,oos1:42000,is1:18000,instate:true,instatePct:72,slug:"uic",psW:"Very Important",essW:"Very Important",actW:"Very Important",resW:"Very Important",note:"Top Midwest public program. Thomas's school. Strong in-state preference but takes OOS talent. All application components carry real weight. Farwa's full approach needed."},
+  {name:"Indiana University School of Dentistry",state:"IN",region:"Midwest",dat:19.7,gpa:3.54,accept:11.3,oos1:44000,is1:18000,instate:true,instatePct:72,slug:"iupui",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Good public school. In-state preference. OOS applicants who are competitive on stats should still invest in strong application materials."},
+  {name:"University of Iowa College of Dentistry",state:"IA",region:"Midwest",dat:19.6,gpa:3.54,accept:14.8,oos1:44000,is1:19000,instate:true,instatePct:60,slug:"iowa",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Relatively OOS open for a public school. Strong research culture — if you have research experience, mention it explicitly in your PS and activity descriptions."},
+  {name:"University of Kentucky College of Dentistry",state:"KY",region:"South",dat:19.3,gpa:3.52,accept:14.5,oos1:42000,is1:16000,instate:true,instatePct:75,slug:"uky",psW:"Important",essW:"Somewhat Important",actW:"Very Important",resW:"Important",note:"In-state preferred. Good acceptance rate. OOS applicants with strong numbers and polished materials have a reasonable shot."},
+  {name:"University of Louisville School of Dentistry",state:"KY",region:"South",dat:19.4,gpa:3.52,accept:12.7,oos1:44000,is1:17000,instate:true,instatePct:65,slug:"louisville",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"More OOS open than UK. Good target for mid-tier applicants. Essays that show awareness of Louisville's urban patient population are well-received."},
+  {name:"Louisiana State University School of Dentistry",state:"LA",region:"South",dat:19.1,gpa:3.48,accept:15.5,oos1:38000,is1:13000,instate:true,instatePct:85,slug:"lsu",psW:"Important",essW:"Somewhat Important",actW:"Very Important",resW:"Somewhat Important",note:"Very strong in-state preference. Mostly Louisiana residents. Hard OOS placement unless stats are significantly above average. LA residents: excellent value."},
+  {name:"University of Maryland School of Dentistry",state:"MD",region:"Northeast",dat:20.2,gpa:3.57,accept:9.2,oos1:55000,is1:22000,instate:true,instatePct:62,slug:"umaryland",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Moderately OOS open. Urban school with a strong community health identity. Essays that speak to diverse patient care and urban dentistry resonate here."},
+  {name:"Boston University Goldman School of Dental Medicine",state:"MA",region:"Northeast",dat:20.6,gpa:3.58,accept:6.0,oos1:88000,is1:88000,instate:false,instatePct:20,slug:"bu",psW:"Very Important",essW:"Very Important",actW:"Important",resW:"Important",note:"OOS open, expensive private school. PS and essays are the primary differentiators. BU values global health experience — if you have any international or public health work, lead with it."},
+  {name:"Harvard School of Dental Medicine",state:"MA",region:"Northeast",dat:22.5,gpa:3.80,accept:2.1,oos1:98000,is1:98000,instate:false,instatePct:10,slug:"harvard",psW:"Very Important",essW:"Very Important",actW:"Very Important",resW:"Very Important",note:"Most selective in the country. Exceptional stats are the baseline — what separates Harvard applicants is narrative uniqueness, research depth, and intellectual curiosity. Farwa's full toolkit is essential and must be executed at an elite level."},
+  {name:"Tufts University School of Dental Medicine",state:"MA",region:"Northeast",dat:20.3,gpa:3.55,accept:5.8,oos1:90000,is1:90000,instate:false,instatePct:15,slug:"tufts",psW:"Very Important",essW:"Very Important",actW:"Important",resW:"Important",note:"Very OOS open. Large class. Private and expensive. Strong essays differentiate in an enormous applicant pool. Tufts values global health and public health — reflect this in your writing if genuine."},
+  {name:"University of Detroit Mercy School of Dentistry",state:"MI",region:"Midwest",dat:19.5,gpa:3.50,accept:8.0,oos1:72000,is1:72000,instate:false,instatePct:40,slug:"detroit-mercy",psW:"Very Important",essW:"Important",actW:"Important",resW:"Important",note:"Private Jesuit school. Service and community values are central to their identity. PS and essays should reflect genuine commitment to community, not just career ambition."},
+  {name:"University of Michigan School of Dentistry",state:"MI",region:"Midwest",dat:21.2,gpa:3.62,accept:5.5,oos1:52000,is1:22000,instate:true,instatePct:68,slug:"umich",psW:"Very Important",essW:"Very Important",actW:"Very Important",resW:"Very Important",note:"Top 5 program nationally. Holistic review process. Strong in-state preference but takes exceptional OOS talent. Farwa's full approach is critical — every component is reviewed carefully."},
+  {name:"University of Minnesota School of Dentistry",state:"MN",region:"Midwest",dat:20.2,gpa:3.57,accept:9.5,oos1:50000,is1:21000,instate:true,instatePct:65,slug:"umn",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Good public program. Moderately OOS open. Diverse patient population emphasis — clinical experience with underserved communities is valued and should be highlighted."},
+  {name:"University of Mississippi Medical Center School of Dentistry",state:"MS",region:"South",dat:18.9,gpa:3.48,accept:17.8,oos1:37000,is1:12000,instate:true,instatePct:90,slug:"ummc",psW:"Important",essW:"Somewhat Important",actW:"Very Important",resW:"Somewhat Important",note:"Almost exclusively in-state. Rarely accepts OOS. MS residents: excellent safety option with strong acceptance rate."},
+  {name:"Missouri School of Dentistry & Oral Health",state:"MO",region:"Midwest",dat:18.8,gpa:3.44,accept:10.5,oos1:62000,is1:62000,instate:false,instatePct:30,slug:"mosdoh",psW:"Very Important",essW:"Important",actW:"Important",resW:"Important",note:"OOS friendly. Osteopathic, community health focus. PS should lean into whole-patient philosophy and underserved care."},
+  {name:"University of Nebraska Medical Center College of Dentistry",state:"NE",region:"Midwest",dat:19.2,gpa:3.52,accept:16.4,oos1:42000,is1:15000,instate:true,instatePct:70,slug:"unmc",psW:"Important",essW:"Somewhat Important",actW:"Very Important",resW:"Important",note:"Good acceptance rate. In-state preferred. OOS applicants who apply early in the cycle tend to fare better. Rural dentistry focus appreciated in essays."},
+  {name:"University of Nevada Las Vegas School of Dental Medicine",state:"NV",region:"West",dat:19.5,gpa:3.52,accept:8.6,oos1:42000,is1:17000,instate:true,instatePct:65,slug:"unlv",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Growing program. Moderate in-state preference. Diverse urban population — community health and cultural competency in essays is a plus."},
+  {name:"Roseman University College of Dental Medicine",state:"NV/UT",region:"West",dat:18.9,gpa:3.45,accept:9.2,oos1:72000,is1:72000,instate:false,instatePct:20,slug:"roseman",psW:"Important",essW:"Important",actW:"Important",resW:"Somewhat Important",note:"Two campuses (Henderson, NV and South Jordan, UT). OOS open. Accelerated curriculum. Good safety option. Note your campus preference in the application."},
+  {name:"Rutgers School of Dental Medicine",state:"NJ",region:"Northeast",dat:20.5,gpa:3.58,accept:6.8,oos1:48000,is1:18000,instate:true,instatePct:78,slug:"rutgers",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Strong in-state preference. Dense NJ/NY applicant pool. Essays need to be sharp, specific, and clearly written. Vague essays are filtered early."},
+  {name:"Columbia University College of Dental Medicine",state:"NY",region:"Northeast",dat:22.0,gpa:3.72,accept:3.2,oos1:102000,is1:102000,instate:false,instatePct:15,slug:"columbia",psW:"Very Important",essW:"Very Important",actW:"Very Important",resW:"Very Important",note:"Ivy-adjacent reach program. Stats are the floor — the ceiling is narrative, research, and uniqueness. Farwa's PS and essay work must be at its absolute best here."},
+  {name:"New York University College of Dentistry",state:"NY",region:"Northeast",dat:20.2,gpa:3.55,accept:6.5,oos1:98000,is1:98000,instate:false,instatePct:10,slug:"nyu",psW:"Very Important",essW:"Very Important",actW:"Important",resW:"Important",note:"Largest dental school in the US. OOS very open. Expensive. Strong essays are the primary differentiator in a massive applicant pool. NYU values global and public health perspectives."},
+  {name:"Stony Brook University School of Dental Medicine",state:"NY",region:"Northeast",dat:20.1,gpa:3.58,accept:7.2,oos1:40000,is1:15000,instate:true,instatePct:80,slug:"stonybrook",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Strong in-state preference. Good value for NY residents. OOS placements are rare. If you're NY-based, this is a strong target."},
+  {name:"Touro College of Dental Medicine",state:"NY",region:"Northeast",dat:19.4,gpa:3.48,accept:7.8,oos1:74000,is1:74000,instate:false,instatePct:25,slug:"touro",psW:"Very Important",essW:"Important",actW:"Important",resW:"Important",note:"Newer private program in Hudson Valley. OOS open. Good option for mid-tier applicants who want Northeast proximity. PS quality matters a lot at schools like this."},
+  {name:"University at Buffalo School of Dental Medicine",state:"NY",region:"Northeast",dat:19.8,gpa:3.55,accept:8.1,oos1:42000,is1:16000,instate:true,instatePct:75,slug:"buffalo",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Public, good value. In-state preferred. OOS applicants with polished materials and strong stats are competitive. Community health work valued."},
+  {name:"East Carolina University School of Dental Medicine",state:"NC",region:"South",dat:18.8,gpa:3.48,accept:16.5,oos1:38000,is1:14000,instate:true,instatePct:85,slug:"ecu",psW:"Important",essW:"Important",actW:"Very Important",resW:"Somewhat Important",note:"Strong in-state preference. Rural health mission — essays that address commitment to underserved and rural communities are taken very seriously here."},
+  {name:"UNC Adams School of Dentistry",state:"NC",region:"South",dat:20.4,gpa:3.60,accept:8.2,oos1:38000,is1:14000,instate:true,instatePct:75,slug:"unc",psW:"Important",essW:"Very Important",actW:"Very Important",resW:"Important",note:"Top public program. In-state preferred. OOS applicants with strong profiles are considered. Essays should reference UNC's research and community outreach specifically."},
+  {name:"Case Western Reserve University School of Dental Medicine",state:"OH",region:"Midwest",dat:21.0,gpa:3.62,accept:5.5,oos1:82000,is1:82000,instate:false,instatePct:25,slug:"case",psW:"Very Important",essW:"Very Important",actW:"Very Important",resW:"Very Important",note:"Top private program. OOS friendly. Research focus — if you have research background, it belongs prominently in your PS and activity descriptions. Farwa's full toolkit needed."},
+  {name:"Ohio State University College of Dentistry",state:"OH",region:"Midwest",dat:20.1,gpa:3.58,accept:7.5,oos1:50000,is1:21000,instate:true,instatePct:65,slug:"osu",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Big Ten program. Moderate OOS acceptance. Essays specific to OSU's programs and clinical opportunities are noticed. Generic essays are not."},
+  {name:"University of Oklahoma College of Dentistry",state:"OK",region:"South",dat:19.3,gpa:3.52,accept:15.2,oos1:38000,is1:13000,instate:true,instatePct:80,slug:"oklahoma",psW:"Important",essW:"Somewhat Important",actW:"Very Important",resW:"Somewhat Important",note:"Strong in-state preference. Rural health and Native American health initiatives are part of their identity — mentioning service to underserved populations is a genuine plus."},
+  {name:"OHSU School of Dentistry",state:"OR",region:"West",dat:19.9,gpa:3.56,accept:9.5,oos1:48000,is1:21000,instate:true,instatePct:65,slug:"ohsu",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Pacific Northwest program. Moderately OOS open. Community health values resonate. If you have Pacific Northwest ties, mention them — geographic commitment is a factor."},
+  {name:"Penn Dental Medicine",state:"PA",region:"Northeast",dat:22.1,gpa:3.72,accept:3.5,oos1:98000,is1:98000,instate:false,instatePct:15,slug:"penn",psW:"Very Important",essW:"Very Important",actW:"Very Important",resW:"Very Important",note:"Ivy. Reach for nearly all applicants. Academic excellence is baseline. PS must convey intellectual depth and a compelling narrative. Farwa's work on this one must be elite-level."},
+  {name:"Temple University Kornberg School of Dentistry",state:"PA",region:"Northeast",dat:19.9,gpa:3.55,accept:7.8,oos1:72000,is1:72000,instate:false,instatePct:40,slug:"temple",psW:"Very Important",essW:"Very Important",actW:"Important",resW:"Important",note:"OOS open private school. Thomas attended. Diverse patient population and urban health focus matter in essays. Strong narrative PS is your best asset here."},
+  {name:"University of Pittsburgh School of Dental Medicine",state:"PA",region:"Northeast",dat:21.1,gpa:3.60,accept:8.6,oos1:70000,is1:70000,instate:false,instatePct:35,slug:"pitt",psW:"Very Important",essW:"Very Important",actW:"Very Important",resW:"Important",note:"Strong private program. OOS friendly. Research focus — mention research experience prominently if you have it. Essays specific to Pitt's programs are noticed."},
+  {name:"University of Puerto Rico School of Dental Medicine",state:"PR",region:"South",dat:17.5,gpa:3.40,accept:22.0,oos1:20000,is1:8000,instate:true,instatePct:95,slug:"upr",psW:"Important",essW:"Somewhat Important",actW:"Important",resW:"Somewhat Important",note:"Almost exclusively PR residents. Highest acceptance rate in the country. Bilingual Spanish-English context is valued. PR residents: best safety option available."},
+  {name:"Medical University of South Carolina College of Dental Medicine",state:"SC",region:"South",dat:19.6,gpa:3.54,accept:11.8,oos1:44000,is1:17000,instate:true,instatePct:70,slug:"musc",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Good public school. Moderate OOS acceptance. Essays should emphasize service and diverse patient care. MUSC values interdisciplinary healthcare exposure."},
+  {name:"Meharry Medical College School of Dentistry",state:"TN",region:"South",dat:17.8,gpa:3.38,accept:17.5,oos1:48000,is1:48000,instate:false,instatePct:20,slug:"meharry",psW:"Very Important",essW:"Very Important",actW:"Important",resW:"Important",note:"HBCU with a deep mission to serve underrepresented communities. PS and essays should genuinely reflect this mission — not performatively. OOS open. One of the most meaningful applications you can write."},
+  {name:"University of Tennessee Health Science Center College of Dentistry",state:"TN",region:"South",dat:19.5,gpa:3.53,accept:12.5,oos1:42000,is1:15000,instate:true,instatePct:72,slug:"uthsc",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"In-state preferred. Good acceptance rate. Solid regional program. Essays referencing Tennessee's rural and Appalachian health challenges are a genuine plus."},
+  {name:"Texas A&M College of Dentistry",state:"TX",region:"South",dat:19.8,gpa:3.55,accept:9.5,oos1:46000,is1:14000,instate:true,instatePct:85,slug:"tamu",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Very strong in-state preference. TX residents: excellent public school value. OOS: rare acceptances. If you have Texas ties, emphasize them clearly."},
+  {name:"UTHealth Houston School of Dentistry",state:"TX",region:"South",dat:19.7,gpa:3.54,accept:9.8,oos1:46000,is1:14000,instate:true,instatePct:88,slug:"uthsc-houston",psW:"Important",essW:"Somewhat Important",actW:"Very Important",resW:"Important",note:"Heavy TX preference. OOS placement is nearly impossible without extraordinary circumstances. TX residents: good public school option."},
+  {name:"UT Health San Antonio School of Dentistry",state:"TX",region:"South",dat:19.5,gpa:3.52,accept:10.2,oos1:46000,is1:14000,instate:true,instatePct:87,slug:"uthsc-sa",psW:"Important",essW:"Somewhat Important",actW:"Very Important",resW:"Important",note:"Same TX in-state preference pattern. Hispanic-serving institution — diversity and cultural competency experience is valued and worth mentioning explicitly."},
+  {name:"University of Utah School of Dentistry",state:"UT",region:"West",dat:20.1,gpa:3.58,accept:8.5,oos1:44000,is1:17000,instate:true,instatePct:70,slug:"utah",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Mountain West program. Moderate OOS acceptance. Growing reputation. WICHE compact state — WY, MT, ID residents may qualify for in-state rates."},
+  {name:"Virginia Commonwealth University School of Dentistry",state:"VA",region:"South",dat:19.9,gpa:3.56,accept:8.8,oos1:48000,is1:19000,instate:true,instatePct:65,slug:"vcu",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Moderately OOS open. Urban mission. Community health experience resonates in essays. Richmond is an affordable city — some students specifically mention the city context."},
+  {name:"University of Washington School of Dentistry",state:"WA",region:"West",dat:20.5,gpa:3.60,accept:9.2,oos1:46000,is1:18000,instate:true,instatePct:70,slug:"uw",psW:"Important",essW:"Important",actW:"Very Important",resW:"Very Important",note:"WICHE compact — WA, WY, MT, ID, AK residents may qualify for regional rates. Strong program. Essays should reference Pacific Northwest community dentistry if genuine."},
+  {name:"West Virginia University School of Dentistry",state:"WV",region:"South",dat:18.8,gpa:3.46,accept:16.8,oos1:40000,is1:14000,instate:true,instatePct:70,slug:"wvu",psW:"Important",essW:"Somewhat Important",actW:"Very Important",resW:"Somewhat Important",note:"Good acceptance rate. Rural health and Appalachian community focus. OOS applicants who express genuine commitment to rural or underserved dentistry are looked upon favorably."},
+  {name:"Marquette University School of Dentistry",state:"WI",region:"Midwest",dat:19.8,gpa:3.54,accept:8.5,oos1:68000,is1:68000,instate:false,instatePct:35,slug:"marquette",psW:"Very Important",essW:"Very Important",actW:"Important",resW:"Important",note:"Private Jesuit school. OOS friendly. Service and community values are central. Essays and PS should reflect genuine service orientation — Marquette can spot a manufactured narrative."},
+  {name:"University of Wisconsin School of Dentistry",state:"WI",region:"Midwest",dat:20.1,gpa:3.57,accept:9.5,oos1:48000,is1:18000,instate:true,instatePct:68,slug:"wisc",psW:"Important",essW:"Important",actW:"Very Important",resW:"Important",note:"Strong public program. Moderate OOS acceptance. Good Midwest target. Essays that reference Wisconsin's research infrastructure are well-received."},
+  {name:"Howard University College of Dentistry",state:"DC",region:"Northeast",dat:17.5,gpa:3.38,accept:18.2,oos1:52000,is1:52000,instate:false,instatePct:15,slug:"howard",psW:"Very Important",essW:"Very Important",actW:"Important",resW:"Important",note:"HBCU. Mission to serve underrepresented communities. PS and essays should authentically reflect this mission. OOS open. One of the most historically significant dental schools in the country."},
+  {name:"LECOM School of Dental Medicine (Pennsylvania)",state:"PA",region:"Northeast",dat:18.8,gpa:3.45,accept:8.5,oos1:66000,is1:66000,instate:false,instatePct:20,slug:"lecom-pa",psW:"Important",essW:"Important",actW:"Somewhat Important",resW:"Somewhat Important",note:"OOS open. LECOM system values osteopathic philosophy and patient-centered care. Good safety option for OOS applicants. Apply early."},
+  {name:"Kansas City University College of Dental Medicine",state:"MO",region:"Midwest",dat:18.6,gpa:3.42,accept:10.8,oos1:65000,is1:65000,instate:false,instatePct:25,slug:"kcu",psW:"Important",essW:"Important",actW:"Important",resW:"Important",note:"Newer program, OOS open. Good mid-tier safety. Growing data. Don't neglect application materials just because it's newer — quality still matters."},
+  {name:"Pacific Northwest University College of Dental Medicine",state:"WA",region:"West",dat:18.5,gpa:3.42,accept:9.5,oos1:68000,is1:68000,instate:false,instatePct:30,slug:"pnwu",psW:"Important",essW:"Important",actW:"Important",resW:"Somewhat Important",note:"Newer private program. OOS open. Rural health mission. Good safety option for applicants open to the Pacific Northwest."},
+  {name:"Idaho State University School of Dentistry",state:"ID",region:"West",dat:18.2,gpa:3.40,accept:14.5,oos1:36000,is1:16000,instate:true,instatePct:65,slug:"isu",psW:"Important",essW:"Somewhat Important",actW:"Important",resW:"Somewhat Important",note:"Newer program. Good acceptance rate. Rural Idaho focus. ID residents: strong value. OOS applicants who express interest in rural Western dentistry are viewed favorably."},
+];
+
+// 4-yr cost calc (4% annual increase)
+SCHOOLS.forEach(s => {
+  s.oos4 = Math.round(s.oos1*(1+1.04+1.04**2+1.04**3));
+  s.is4  = Math.round(s.is1*(1+1.04+1.04**2+1.04**3));
+});
+
+// ── STUDENT STATE ──────────────────────────────────────────────────────────
+let student = {name:'',dat:null,gpa:null,state:'',budget:null,regions:[],reapplicant:false};
+let myList = new Set();
+let sortState = {col:'dat',dir:'desc'};
+let activeTier = '';
+
+// ── QUIZ ───────────────────────────────────────────────────────────────────
+const STEPS = [
+  {
+    label:'Step 1 of 6',
+    q:'What\'s your <em>name?</em>',
+    sub:'We\'ll personalize the tool and your strategy session notes.',
+    render(){
+      return `<div class="quiz-fields"><div class="quiz-field"><label>First name</label><input type="text" id="qi-name" placeholder="e.g. Sarah" value="${student.name||''}"/></div></div>`;
+    },
+    save(){
+      student.name = document.getElementById('qi-name').value.trim();
+      return student.name.length > 0;
+    }
+  },
+  {
+    label:'Step 2 of 6',
+    q:'What are your <em>DAT scores?</em>',
+    sub:'Enter your most recent scores. If you haven\'t tested yet, enter your target.',
+    render(){
+      return `<div class="quiz-fields"><div class="quiz-field-row"><div class="quiz-field"><label>Academic Average (AA)</label><input type="number" id="qi-dat" min="1" max="30" step="0.1" placeholder="e.g. 20" value="${student.dat||''}"/></div><div class="quiz-field"><label>Cumulative GPA</label><input type="number" id="qi-gpa" min="0" max="4" step="0.01" placeholder="e.g. 3.55" value="${student.gpa||''}"/></div></div></div>`;
+    },
+    save(){
+      const d=parseFloat(document.getElementById('qi-dat').value);
+      const g=parseFloat(document.getElementById('qi-gpa').value);
+      if(isNaN(d)||isNaN(g)||d<1||d>30||g<0||g>4) return false;
+      student.dat=d; student.gpa=g; return true;
+    }
+  },
+  {
+    label:'Step 3 of 6',
+    q:'Where is your <em>home state?</em>',
+    sub:'We\'ll flag schools where you qualify for in-state tuition and flag strong in-state preferences.',
+    render(){
+      const states=["AL","AK","AZ","AR","CA","CO","CT","DC","DE","FL","GA","HI","ID","IL","IN","IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH","NJ","NM","NY","NC","ND","OH","OK","OR","PA","PR","RI","SC","SD","TN","TX","UT","VT","VA","WA","WV","WI","WY"];
+      const opts=states.map(s=>`<option value="${s}"${student.state===s?' selected':''}>${s}</option>`).join('');
+      return `<div class="quiz-fields"><div class="quiz-field"><label>Home State</label><select id="qi-state"><option value="">Select your state</option>${opts}</select></div></div>`;
+    },
+    save(){
+      const v=document.getElementById('qi-state').value;
+      if(!v) return false;
+      student.state=v; return true;
+    }
+  },
+  {
+    label:'Step 4 of 6',
+    q:'What\'s your <em>annual tuition budget?</em>',
+    sub:'This helps filter schools to a realistic range. You can always change this later.',
+    render(){
+      const opts=[['any','No limit'],['90000','Under $90k/yr'],['70000','Under $70k/yr'],['50000','Under $50k/yr']];
+      return `<div class="quiz-fields"><div class="quiz-field"><label>Max annual tuition (OOS)</label><select id="qi-budget">${opts.map(([v,l])=>`<option value="${v}"${String(student.budget)===v?' selected':''}>${l}</option>`).join('')}</select></div></div>`;
+    },
+    save(){
+      const v=document.getElementById('qi-budget').value;
+      student.budget=v==='any'?null:parseInt(v); return true;
+    }
+  },
+  {
+    label:'Step 5 of 6',
+    q:'Which <em>regions</em> are you open to?',
+    sub:'Select all that apply. This won\'t hide other schools — just helps flag your preferences.',
+    render(){
+      const regions=['Northeast','South','Midwest','West','Southwest'];
+      return `<div class="quiz-fields"><div class="quiz-field"><label>Preferred regions (select all that apply)</label><div class="quiz-chips">${regions.map(r=>`<div class="chip${student.regions.includes(r)?' selected':''}" onclick="this.classList.toggle('selected')" data-region="${r}">${r}</div>`).join('')}</div></div></div>`;
+    },
+    save(){
+      student.regions=[...document.querySelectorAll('.chip.selected')].map(c=>c.dataset.region);
+      return true;
+    }
+  },
+  {
+    label:'Step 6 of 6',
+    q:'Are you a <em>re-applicant?</em>',
+    sub:'This changes the strategy for your PS and essays — Farwa\'s approach for re-applicants is different.',
+    render(){
+      return `<div class="quiz-fields"><div class="quiz-field"><label>Application status</label><select id="qi-reapp"><option value="no"${!student.reapplicant?' selected':''}>First-time applicant</option><option value="yes"${student.reapplicant?' selected':''}>Re-applicant (applied before)</option></select></div></div>`;
+    },
+    save(){
+      student.reapplicant=document.getElementById('qi-reapp').value==='yes'; return true;
+    }
+  }
+];
+
+let qStep=0;
+
+function renderQuiz(){
+  const s=STEPS[qStep];
+  document.getElementById('qprog').style.width=`${Math.round((qStep+1)/STEPS.length*100)}%`;
+  document.getElementById('quiz-inner').innerHTML=`
+    <div class="quiz-step-label">${s.label}</div>
+    <h2 class="quiz-q">${s.q}</h2>
+    <p class="quiz-sub">${s.sub}</p>
+    <div>${s.render()}</div>
+  `;
+  document.getElementById('q-back').style.visibility=qStep===0?'hidden':'visible';
+  document.getElementById('q-next').textContent=qStep===STEPS.length-1?'Build My List →':'Continue →';
+  renderDots();
+}
+
+function renderDots(){
+  document.getElementById('q-dots').innerHTML=STEPS.map((_,i)=>`<div class="quiz-dot${i===qStep?' active':i<qStep?' done':''}"></div>`).join('');
+}
+
+function qNext(){
+  if(!STEPS[qStep].save()){
+    const inp=document.querySelector('#quiz-inner input, #quiz-inner select');
+    if(inp){inp.style.borderColor='#c0504d';setTimeout(()=>inp.style.borderColor='',1200);}
+    return;
+  }
+  if(qStep<STEPS.length-1){qStep++;renderQuiz();}
+  else{launchTool();}
+}
+
+function qBack(){if(qStep>0){qStep--;renderQuiz();}}
+
+function resetQuiz(){qStep=0;document.getElementById('quiz-overlay').style.display='flex';renderQuiz();}
+
+function launchTool(){
+  document.getElementById('quiz-overlay').style.display='none';
+  // banner
+  document.getElementById('student-banner').style.display='flex';
+  document.getElementById('bn-name').textContent=student.name||'Student';
+  document.getElementById('bn-dat').textContent=student.dat??'—';
+  document.getElementById('bn-gpa').textContent=student.gpa??'—';
+  document.getElementById('bn-state').textContent=student.state||'—';
+  document.getElementById('bn-budget').textContent=student.budget?`$${(student.budget/1000).toFixed(0)}k/yr`:'No limit';
+  document.getElementById('bn-regions').textContent=student.regions.length?student.regions.join(', '):'All regions';
+  render();
+}
+
+// ── TIER (dynamic) ─────────────────────────────────────────────────────────
+function getTier(school){
+  if(!student.dat) return getTierFallback(school.dat);
+  const diff=school.dat-student.dat;
+  if(diff>=1.5) return 'Reach';
+  if(diff<=-1.5) return 'Safety';
+  return 'Target';
+}
+function getTierFallback(d){
+  if(d>=21) return 'Reach';
+  if(d>=19) return 'Target';
+  return 'Safety';
+}
+function tierColor(t){
+  return t==='Reach'?'#c0504d':t==='Target'?'#1a3a2f':'#3a6aaa';
+}
+
+// ── RENDER TABLE ───────────────────────────────────────────────────────────
+function render(){
+  const search=document.getElementById('search-input').value.toLowerCase();
+  const fState=document.getElementById('f-state').value;
+  const fRegion=document.getElementById('f-region').value;
+  const fTier=document.getElementById('f-tier').value||activeTier;
+  const fInstate=document.getElementById('f-instate').value;
+  const fBudget=parseInt(document.getElementById('f-budget').value)||null;
+
+  let data=SCHOOLS.filter(s=>{
+    if(search&&!s.name.toLowerCase().includes(search)&&!s.state.toLowerCase().includes(search)) return false;
+    if(fState&&s.state!==fState) return false;
+    if(fRegion&&s.region!==fRegion) return false;
+    const tier=getTier(s);
+    if(fTier&&tier!==fTier) return false;
+    if(fInstate==='friendly'&&s.instatePct>60) return false;
+    if(fInstate==='pref'&&s.instatePct<=60) return false;
+    if(fBudget&&s.oos1>fBudget) return false;
+    return true;
+  });
+
+  // sort
+  const {col,dir}=sortState;
+  data.sort((a,b)=>{
+    let av,bv;
+    if(col==='name'){return dir==='asc'?a.name.localeCompare(b.name):b.name.localeCompare(a.name);}
+    av=a[col];bv=b[col];
+    return dir==='asc'?av-bv:bv-av;
+  });
+
+  const tbody=document.getElementById('tbody');
+  tbody.innerHTML='';
+
+  data.forEach((s,i)=>{
+    const tier=getTier(s);
+    const onList=myList.has(s.name);
+    const isHome=student.state&&s.state===student.state;
+    const tClass=`tb-${tier.toLowerCase()}`;
+    const datW=Math.round(((s.dat-17)/(23-17))*100);
+    const gpaW=Math.round(((s.gpa-3.2)/(3.9-3.2))*100);
+    const youCost=isHome?s.is1:s.oos1;
+    const you4=isHome?s.is4:s.oos4;
+    const costClass=isHome?'cost-you':'cost-main';
+
+    const tr=document.createElement('tr');
+    if(onList) tr.classList.add('on-list');
+    tr.innerHTML=`
+      <td>
+        <div class="sname">${s.name}</div>
+        <div class="sstate">${s.state} · ${s.region}</div>
+        <a class="disco-link" href="https://www.discodent.com/schools/us/${s.slug}" target="_blank">DiscoDAT ↗</a>
+      </td>
+      <td><div class="sb-wrap"><span>${s.dat.toFixed(1)}</span><div class="mini-bar"><div class="mini-fill" style="width:${datW}%"></div></div></div></td>
+      <td><div class="sb-wrap"><span>${s.gpa.toFixed(2)}</span><div class="mini-bar"><div class="mini-fill" style="width:${gpaW}%"></div></div></div></td>
+      <td>${s.accept.toFixed(1)}%</td>
+      <td>
+        <div class="cost-main">$${(s.oos4/1000).toFixed(0)}k</div>
+        <div class="cost-sub">$${(s.oos1/1000).toFixed(0)}k/yr OOS</div>
+      </td>
+      <td>
+        <div class="${isHome?'cost-you':'cost-main'}">$${(s.is4/1000).toFixed(0)}k${isHome?' ★':''}</div>
+        <div class="cost-sub">$${(s.is1/1000).toFixed(0)}k/yr in-state</div>
+      </td>
+      <td><span class="tb ${tClass}">${tier}</span></td>
+      <td>${s.instate?`<span class="is-yes">↑ ${s.instatePct}% in-state</span>`:`<span class="is-no">OOS open</span>`}</td>
+      <td><button class="ba${onList?' added':''}" onclick="toggleCart('${s.name.replace(/'/g,"\\'")}',this)">${onList?'✓':'+'}</button></td>
+    `;
+    // expand row
+    const dr=document.createElement('tr');
+    dr.className='detail-row';
+    const wtag=w=>`<span class="wtag wtag-${w==='Very Important'?'vi':w==='Important'?'i':'si'}">${w}</span>`;
+    const reappNote=student.reapplicant?`<div class="strategy-note" style="border-color:#b8934a;"><strong>Re-applicant note:</strong> Farwa's approach for re-applicants is different. Your PS must directly address what has changed since your last application. Do not submit a similar essay.</div>`:'';
+    dr.innerHTML=`<td colspan="9"><div class="detail-inner">
+      <div><div class="dl">Personal Statement</div><div class="dv">${s.psW}</div>${wtag(s.psW)}</div>
+      <div><div class="dl">Supplemental Essays</div><div class="dv">${s.essW}</div>${wtag(s.essW)}</div>
+      <div><div class="dl">Activities & Resume</div><div class="dv">${s.actW}</div>${wtag(s.actW)}</div>
+      <div><div class="dl">Your Cost (4-yr)</div>
+        <div class="dv ${isHome?'cost-you':''}">$${(you4/1000).toFixed(0)}k${isHome?' (in-state ★)':' (OOS)'}</div>
+        <div class="ds">$${(youCost/1000).toFixed(0)}k/yr estimated</div>
+      </div>
+      <div><div class="dl">Strategy Note</div><div class="ds">${s.note}</div>${reappNote}</div>
+    </div></td>`;
+    tr.style.cursor='pointer';
+    tr.addEventListener('click',e=>{
+      if(e.target.classList.contains('ba')||e.target.tagName==='A') return;
+      dr.classList.toggle('open');
+    });
+    tbody.appendChild(tr);
+    tbody.appendChild(dr);
+  });
+
+  document.getElementById('count-badge').textContent=`${data.length} school${data.length!==1?'s':''}`;
+}
+
+function toggleCart(name,btn){
+  if(myList.has(name)){myList.delete(name);btn.classList.remove('added');btn.textContent='+';}
+  else{myList.add(name);btn.classList.add('added');btn.textContent='✓';}
+  btn.closest('tr').classList.toggle('on-list',myList.has(name));
+  updateCart();
+}
+
+function removeFromCart(name){
+  myList.delete(name);render();updateCart();
+}
+
+function updateCart(){
+  const items=[...myList].map(n=>SCHOOLS.find(s=>s.name===n)).filter(Boolean);
+  const n=items.length;
+  document.getElementById('cc').textContent=n;
+  if(!n){
+    document.getElementById('ca-dat').textContent='—';
+    document.getElementById('ca-gpa').textContent='—';
+    document.getElementById('ca-accept').textContent='—';
+    document.getElementById('cart-items').innerHTML='<div class="cart-empty">Add schools from the table.<br>Farwa will use this list in your strategy session.</div>';
+    document.getElementById('bal-advice').style.display='none';
+    document.getElementById('bb-r').style.width='33%';
+    document.getElementById('bb-t').style.width='34%';
+    document.getElementById('bb-s').style.width='33%';
+    document.getElementById('bl-r').textContent='0 Reach';
+    document.getElementById('bl-t').textContent='0 Target';
+    document.getElementById('bl-s').textContent='0 Safety';
+    return;
+  }
+  document.getElementById('ca-dat').textContent=(items.reduce((a,s)=>a+s.dat,0)/n).toFixed(1);
+  document.getElementById('ca-gpa').textContent=(items.reduce((a,s)=>a+s.gpa,0)/n).toFixed(2);
+  document.getElementById('ca-accept').textContent=(items.reduce((a,s)=>a+s.accept,0)/n).toFixed(1)+'%';
+
+  const reach=items.filter(s=>getTier(s)==='Reach').length;
+  const target=items.filter(s=>getTier(s)==='Target').length;
+  const safety=items.filter(s=>getTier(s)==='Safety').length;
+
+  document.getElementById('bb-r').style.width=`${Math.round(reach/n*100)}%`;
+  document.getElementById('bb-t').style.width=`${Math.round(target/n*100)}%`;
+  document.getElementById('bb-s').style.width=`${Math.round(safety/n*100)}%`;
+  document.getElementById('bl-r').textContent=`${reach} Reach`;
+  document.getElementById('bl-t').textContent=`${target} Target`;
+  document.getElementById('bl-s').textContent=`${safety} Safety`;
+
+  // balance advice
+  const adv=document.getElementById('bal-advice');
+  adv.style.display='block';
+  adv.className='balance-advice';
+  if(n<5){adv.className+=' advice-warn';adv.textContent=`${n} schools is a short list. Most applicants apply to 12–18 schools. Consider adding more.`;}
+  else if(reach/n>0.6){adv.className+=' advice-bad';adv.textContent='Your list is heavily weighted toward Reach schools. Add more Targets and Safeties to protect yourself.';}
+  else if(safety===0){adv.className+=' advice-warn';adv.textContent='No Safety schools on your list. Add at least 2–3 schools where your stats are comfortably above average.';}
+  else if(reach===0&&n>=5){adv.className+=' advice-warn';adv.textContent='No Reach schools on your list. If your stats are strong, adding 2–3 reaches is worth it.';}
+  else{adv.className+=' advice-good';adv.textContent=`Good balance. ${reach} Reach, ${target} Target, ${safety} Safety. Farwa has what she needs for your strategy session.`;}
+
+  // render items
+  const el=document.getElementById('cart-items');
+  el.innerHTML='';
+  ['Reach','Target','Safety'].forEach(tier=>{
+    const ti=items.filter(s=>getTier(s)===tier);
+    if(!ti.length) return;
+    const h=document.createElement('div');
+    h.className='cart-tier-heading';h.textContent=tier;el.appendChild(h);
+    ti.forEach(s=>{
+      const isHome=student.state&&s.state===student.state;
+      const cost=isHome?s.is1:s.oos1;
+      const d=document.createElement('div');
+      d.className='ci';
+      d.innerHTML=`<div class="ci-dot" style="background:${tierColor(tier)}"></div>
+        <div class="ci-info">
+          <div class="ci-name">${s.name}</div>
+          <div class="ci-meta">${s.state} · DAT ${s.dat} · ${s.accept}% accept · $${(cost/1000).toFixed(0)}k/yr${isHome?' (in-state ★)':''}</div>
+        </div>
+        <span class="ci-remove" onclick="removeFromCart('${s.name.replace(/'/g,"\\'")}')">✕</span>`;
+      el.appendChild(d);
+    });
+  });
+}
+
+function sortBy(col){
+  if(sortState.col===col){sortState.dir=sortState.dir==='desc'?'asc':'desc';}
+  else{sortState={col,dir:'desc'};}
+  render();
+}
+function setTab(tier,el){
+  activeTier=tier;
+  document.querySelectorAll('.tt').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  render();
+}
+
+function saveToPortal(){
+  if(!myList.size){alert('Add schools to your list first.');return;}
+  const items=[...myList].map(n=>SCHOOLS.find(s=>s.name===n)).filter(Boolean);
+  const payload={
+    studentName: student.name||'',
+    dat: student.dat||'',
+    gpa: student.gpa||'',
+    state: student.state||'',
+    savedAt: new Date().toISOString(),
+    schools: items.map(s=>({
+      name: s.name,
+      state: s.state,
+      region: s.region,
+      tier: getTier(s),
+      avgDat: s.dat,
+      avgGpa: s.gpa,
+      acceptRate: s.accept,
+      oos4yr: s.oos4,
+      inState4yr: s.is4,
+      note: s.note||'',
+    })),
+  };
+  try{
+    localStorage.setItem('acethedat.schoolListExport', JSON.stringify(payload));
+    const btn=document.getElementById('save-portal-btn');
+    if(btn){btn.textContent='✓ Saved to Portal';btn.style.background='var(--green)';btn.style.color='var(--cream)';}
+    setTimeout(()=>{if(btn){btn.textContent='Save to Portal';btn.style.background='';btn.style.color='';}},2500);
+  }catch(e){alert('Failed to save. Please try exporting as CSV instead.');}
+}
+
+function exportList(){
+  if(!myList.size){alert('Add schools to your list first.');return;}
+  const items=[...myList].map(n=>SCHOOLS.find(s=>s.name===n)).filter(Boolean);
+  const isHome=s=>student.state&&s.state===student.state;
+  const lines=[`Dental School List — ${student.name||'Student'} · DAT: ${student.dat||'—'} · GPA: ${student.gpa||'—'} · State: ${student.state||'—'}`,
+    '',
+    'School,State,Region,Tier,Avg DAT,Avg GPA,Accept %,4-yr OOS,4-yr In-State,Your 4-yr Cost,PS Weight,Essay Weight,Activity Weight,Strategy Note'];
+  items.forEach(s=>{
+    const tier=getTier(s);
+    const cost=isHome(s)?`$${(s.is4/1000).toFixed(0)}k (in-state)`:`$${(s.oos4/1000).toFixed(0)}k (OOS)`;
+    lines.push(`"${s.name}",${s.state},${s.region},${tier},${s.dat},${s.gpa},${s.accept}%,$${(s.oos4/1000).toFixed(0)}k,$${(s.is4/1000).toFixed(0)}k,${cost},"${s.psW}","${s.essW}","${s.actW}","${s.note}"`);
+  });
+  const blob=new Blob([lines.join('\n')],{type:'text/csv'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');
+  a.href=url;a.download=`${(student.name||'student').toLowerCase().replace(/\s+/g,'-')}-school-list.csv`;a.click();
+  URL.revokeObjectURL(url);
+}
+
+// populate state filter
+(function(){
+  const states=[...new Set(SCHOOLS.map(s=>s.state))].sort();
+  const sel=document.getElementById('f-state');
+  states.forEach(st=>{const o=document.createElement('option');o.value=st;o.textContent=st;sel.appendChild(o);});
+})();
+
+// init quiz
+renderQuiz();
+render();
+</script>
+</body>
+</html>

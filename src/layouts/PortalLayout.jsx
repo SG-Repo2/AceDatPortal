@@ -1,69 +1,175 @@
-import { useMemo, useState } from 'react';
-import { Outlet, useNavigate } from 'react-router-dom';
+import { useState, useEffect } from 'react';
+import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { usePortal } from '../app/providers/PortalProvider';
-import { CoachNotifications } from '../components/layout/CoachNotifications';
-import { coachNavigation, studentNavigation } from '../config/navigation';
-import { PortalHeader } from '../components/layout/PortalHeader';
-import { PortalSidebar } from '../components/layout/PortalSidebar';
-import { getCoachNotifications } from '../utils/selectors';
+import { studentNavigation, farwaStudentNavigation, coachNavigation, farwaNavigation } from '../config/navigation';
+import { LogOut, Menu, X, RefreshCw } from 'lucide-react';
 
 export function PortalLayout() {
-  const { currentProfile, profiles, students, selfAssessments, loginAsProfile, logout, markAssessmentReviewed } = usePortal();
+  const { currentProfile, logout, syncPending, farwaStudentIds } = usePortal();
+  const location = useLocation();
   const navigate = useNavigate();
-  const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isAppCoachAccount = currentProfile?.role === 'coach' && currentProfile?.homePath?.startsWith('/coach/farwa');
+  const isOnFarwaPages = location.pathname.startsWith('/coach/farwa');
+  const showFarwaNav = isAppCoachAccount || isOnFarwaPages;
+  const isFarwaStudent = currentProfile?.role === 'student' && farwaStudentIds.includes(currentProfile?.studentId);
+  const nav = currentProfile?.role === 'coach'
+    ? (showFarwaNav ? farwaNavigation : coachNavigation)
+    : (isFarwaStudent ? farwaStudentNavigation : studentNavigation);
 
-  const navigation = useMemo(
-    () => (currentProfile?.role === 'coach' ? coachNavigation : studentNavigation),
-    [currentProfile?.role],
-  );
-  const coachNotifications = useMemo(
-    () => (currentProfile?.role === 'coach' ? getCoachNotifications(students, selfAssessments) : []),
-    [currentProfile?.role, selfAssessments, students],
-  );
+  const handleLogout = () => { logout(); navigate('/login'); };
+  const handleNavClick = (to) => { navigate(to); setMobileMenuOpen(false); };
 
-  const handleProfileChange = (profileId) => {
-    const profile = profiles.find((item) => item.id === profileId);
-    if (!profile) return;
-    loginAsProfile(profile.id);
-    navigate(profile.homePath);
-  };
+  // Close menu on route change (back button, programmatic nav, etc.)
+  useEffect(() => {
+    setMobileMenuOpen(false);
+  }, [location.pathname]);
 
-  const handleLogout = () => {
-    logout();
-    navigate('/login');
-  };
+  // Close menu on Escape key
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    return () => document.removeEventListener('keydown', handleKeyDown);
+  }, [mobileMenuOpen]);
 
-  const handleMarkReviewed = (studentId) => {
-    markAssessmentReviewed(studentId);
-  };
+  // Lock body scroll when mobile menu is open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [mobileMenuOpen]);
 
   return (
-    <div className="portal-shell">
-      <PortalSidebar navigation={navigation} onClose={() => setSidebarOpen(false)} open={sidebarOpen} profile={currentProfile} />
-      <div className="portal-shell__main">
-        <PortalHeader
-          coachNotifications={
-            currentProfile?.role === 'coach' ? (
-              <CoachNotifications
-                notifications={coachNotifications}
-                onClose={() => setNotificationsOpen(false)}
-                onMarkReviewed={handleMarkReviewed}
-                onToggle={() => setNotificationsOpen((value) => !value)}
-                open={notificationsOpen}
-              />
-            ) : null
-          }
-          currentProfile={currentProfile}
-          onLogout={handleLogout}
-          onProfileChange={handleProfileChange}
-          onToggleSidebar={() => setSidebarOpen((open) => !open)}
-          profiles={profiles}
-        />
-        <main className="portal-shell__content">
+    <>
+      <a href="#main-content" className="skip-link">Skip to main content</a>
+      <nav className="nav" role="navigation" aria-label="Top navigation">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <button
+            className="mobile-menu-btn"
+            onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+            aria-label={mobileMenuOpen ? 'Close navigation' : 'Open navigation'}
+            aria-expanded={mobileMenuOpen}
+          >
+            {mobileMenuOpen ? <X size={20} /> : <Menu size={20} />}
+          </button>
+          <div className="nav-logo">Ace The <em>DAT</em></div>
+        </div>
+        <div className="nav-right">
+          <span className="nav-user-name">
+            {currentProfile?.name}
+          </span>
+          <span className="tag tag-muted nav-role-tag">
+            {currentProfile?.role === 'coach' ? 'Coach' : 'Student'}
+          </span>
+          {syncPending > 0 && (
+            <span className="sync-indicator" title={`${syncPending} change${syncPending > 1 ? 's' : ''} syncing...`}>
+              <RefreshCw size={13} className="spin" /> Syncing
+            </span>
+          )}
+          <button onClick={handleLogout} className="btn btn-subtle" style={{ padding: '5px 12px', fontSize: 11 }}>
+            <LogOut size={13} /> <span className="nav-logout-text">Log out</span>
+          </button>
+        </div>
+      </nav>
+      <div className="portal-shell">
+        {mobileMenuOpen && (
+          <div
+            className="mobile-overlay"
+            onClick={() => setMobileMenuOpen(false)}
+            aria-hidden="true"
+          />
+        )}
+        <aside
+          className={`portal-sidebar ${mobileMenuOpen ? 'mobile-open' : ''}`}
+          aria-label="Main navigation"
+        >
+          <div className="portal-sidebar-label">
+            {currentProfile?.role === 'coach'
+              ? (showFarwaNav ? 'Application Coaching' : 'Coach Tools')
+              : (isFarwaStudent ? 'Application Portal' : 'Study Portal')}
+          </div>
+          {/* Show back link when a non-app-coach is browsing Farwa's section */}
+          {!isAppCoachAccount && isOnFarwaPages && (
+            <div
+              onClick={() => handleNavClick('/coach/dashboard')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleNavClick('/coach/dashboard'); } }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 18px 10px',
+                marginBottom: 4,
+                borderBottom: '1px solid var(--border)',
+                color: 'var(--gold)',
+                fontWeight: 600,
+                fontSize: 12,
+                cursor: 'pointer',
+                transition: 'background 0.15s',
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.background = 'var(--gold-bg)'}
+              onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+            >
+              <span style={{ fontSize: 14 }}>←</span>
+              <span>Back to Coach Tools</span>
+            </div>
+          )}
+          {nav.map((item, index) => {
+            if (item.section) {
+              return (
+                <div key={`section-${item.section}`} className="portal-sidebar-label">
+                  {item.section}
+                </div>
+              );
+            }
+
+            const Icon = item.icon;
+            const active = !item.external && (location.pathname === item.to || location.pathname.startsWith(`${item.to}/`));
+
+            if (item.external) {
+              return (
+                <a
+                  key={item.to}
+                  className="nav-item"
+                  href={item.to}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{ textDecoration: 'none', color: 'inherit' }}
+                >
+                  <Icon size={16} />
+                  <span>{item.label}</span>
+                  <span style={{ marginLeft: 'auto', opacity: 0.4, fontSize: 11 }}>↗</span>
+                </a>
+              );
+            }
+
+            return (
+              <div
+                key={item.to}
+                className={`nav-item ${active ? 'active' : ''}`}
+                onClick={() => handleNavClick(item.to)}
+                role="button"
+                tabIndex={0}
+                aria-current={active ? 'page' : undefined}
+                onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleNavClick(item.to); } }}
+              >
+                <Icon size={16} />
+                <span>{item.label}</span>
+              </div>
+            );
+          })}
+        </aside>
+        <main className="portal-main" id="main-content" role="main">
           <Outlet />
         </main>
       </div>
-    </div>
+    </>
   );
 }
