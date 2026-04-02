@@ -26,6 +26,11 @@ export function getStudentSessions(sessions, studentId) {
     .sort((left, right) => compareByDateDesc(left.date, right.date));
 }
 
+export function isSessionCountedForUsage(session) {
+  const status = String(session?.status || 'Completed').trim().toLowerCase();
+  return status !== 'scheduled';
+}
+
 export function getCurrentWeeklyPlan(weeklyPlans, studentId, weekStart = getStartOfWeek()) {
   if (!weeklyPlans || !studentId) return null;
   const key = getPlanId(studentId, typeof weekStart === 'string' ? weekStart : toISODate(weekStart));
@@ -100,32 +105,30 @@ function getNetPaymentAmount(payment) {
 export function getStudentUsageSummary(student, sessions = []) {
   const totalPackageHours = Number(student?.totalPackageHours) || 0;
   const studentSessions = getStudentSessions(sessions, student?.id);
-
-  if (studentSessions.length === 0) {
-    const hoursUsed = Number(student?.usedHours) || 0;
-    const remainingHours = Number(student?.remainingHours) || Math.max(totalPackageHours - hoursUsed, 0);
-    return {
-      totalPackageHours,
-      hoursUsed,
-      usedHours: hoursUsed,
-      remainingHours,
-      sessionCount: 0,
-      latestSession: null,
-    };
-  }
-
-  const hoursUsed = studentSessions.reduce((sum, session) => (
+  const deliveredSessions = studentSessions.filter(isSessionCountedForUsage);
+  const baselineHoursUsed = Number(
+    student?.usageBaselineHours
+      ?? student?.hoursUsedBaseline
+      ?? (deliveredSessions.length === 0 ? student?.usedHours : 0),
+  ) || 0;
+  const loggedHoursUsed = deliveredSessions.reduce((sum, session) => (
     sum + (Number(session.hours ?? session.duration) || 0)
   ), 0);
-  const remainingHours = Math.max(totalPackageHours - hoursUsed, 0);
+  const hoursUsed = baselineHoursUsed + loggedHoursUsed;
+  const fallbackRemainingHours = Number(student?.remainingHours) || 0;
+  const remainingHours = totalPackageHours > 0
+    ? Math.max(totalPackageHours - hoursUsed, 0)
+    : fallbackRemainingHours;
 
   return {
     totalPackageHours,
     hoursUsed,
     usedHours: hoursUsed,
     remainingHours,
-    sessionCount: studentSessions.length,
+    sessionCount: deliveredSessions.length,
+    scheduledSessionCount: Math.max(studentSessions.length - deliveredSessions.length, 0),
     latestSession: studentSessions[0] || null,
+    latestDeliveredSession: deliveredSessions[0] || null,
   };
 }
 
@@ -134,22 +137,13 @@ export function getStudentPaymentSummary(student, payments = []) {
   const legacyAmountPaid = Number(student?.amountPaid) || 0;
   const legacyOutstanding = Number(student?.remainingBalance ?? student?.amountOwed) || 0;
   const basePackagePrice = Number(student?.packagePrice ?? (legacyAmountPaid + legacyOutstanding)) || 0;
-
-  if (studentPayments.length === 0) {
-    return {
-      packagePrice: basePackagePrice,
-      totalPaid: legacyAmountPaid,
-      amountPaid: legacyAmountPaid,
-      outstanding: legacyOutstanding,
-      remainingBalance: legacyOutstanding,
-      amountDue: legacyOutstanding,
-      amountOwed: legacyOutstanding,
-      paymentCount: 0,
-      latestPayment: null,
-    };
-  }
-
-  const totalPaid = studentPayments.reduce((sum, payment) => sum + getNetPaymentAmount(payment), 0);
+  const baselinePaid = Number(
+    student?.paymentBaselinePaid
+      ?? student?.amountPaidBaseline
+      ?? (studentPayments.length === 0 ? legacyAmountPaid : 0),
+  ) || 0;
+  const loggedPaid = studentPayments.reduce((sum, payment) => sum + getNetPaymentAmount(payment), 0);
+  const totalPaid = baselinePaid + loggedPaid;
   // If package price is unknown for a student, never show a negative balance.
   const packagePrice = Math.max(basePackagePrice, totalPaid);
   const outstanding = Math.max(packagePrice - totalPaid, 0);
@@ -205,7 +199,13 @@ export function getMqlStatsBySectionAndErrorType(mqlEntries, studentId) {
     }, {});
 }
 
-export function getStudentDirectory(students, payments, weeklyPlans, practiceTests = [], mqlEntries = [], sessions = []) {
+export function getStudentDirectory(students, {
+  payments = [],
+  weeklyPlans = {},
+  practiceTests = [],
+  mqlEntries = [],
+  sessions = [],
+} = {}) {
   return (Array.isArray(students) ? students : []).map((student) => {
     const derivedStudent = getDerivedStudent(student, { sessions, payments });
     const studentPayments = getStudentPayments(payments, student.id);
@@ -231,7 +231,13 @@ export function getStudentDirectory(students, payments, weeklyPlans, practiceTes
 }
 
 export function getCoachDashboardSnapshot({ students, sessions = [], payments, weeklyPlans, practiceTests = [], mqlEntries = [] }) {
-  const roster = getStudentDirectory(students, payments, weeklyPlans, practiceTests, mqlEntries, sessions);
+  const roster = getStudentDirectory(students, {
+    payments,
+    weeklyPlans,
+    practiceTests,
+    mqlEntries,
+    sessions,
+  });
   const totalCollected = roster.reduce((sum, student) => sum + (Number(student.amountPaid) || 0), 0);
   const totalOutstanding = roster.reduce((sum, student) => (
     sum + (Number(student.remainingBalance || student.amountOwed) || 0)

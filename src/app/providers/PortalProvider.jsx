@@ -18,7 +18,11 @@ import { compareByDateDesc, getStartOfWeek, toISODate } from '../../utils/date';
 import { sessions as sessionSeeds } from '../../data/sessions';
 import { normalizeStudentProgram } from '../../data/packageOptions';
 import { seedLocalPortalStorage } from '../../lib/localSeedStorage';
-import { getDerivedStudent, getStudentPaymentSummary } from '../../utils/selectors';
+import {
+  getCoachDashboardSnapshot,
+  getStudentDirectory,
+  isSessionCountedForUsage,
+} from '../../utils/selectors';
 
 // ── Airtable imports ────────────────────────────────────────────────
 import { isAirtableConfigured } from '../../lib/airtable/config';
@@ -242,6 +246,7 @@ function normalizeStudent(student) {
     totalPackageHours: Number(student.totalPackageHours || 0) || 0,
     usedHours: Number(student.usedHours || 0) || 0,
     remainingHours: Number(student.remainingHours || 0) || 0,
+    usageBaselineHours: Number(student.usageBaselineHours ?? student.hoursUsedBaseline ?? 0) || 0,
     weeklyCommitmentHours: Number(
       student.weeklyCommitmentHours
         ?? student.weeklyStudyHours
@@ -250,6 +255,7 @@ function normalizeStudent(student) {
     ) || 15,
     packagePrice,
     amountPaid,
+    paymentBaselinePaid: Number(student.paymentBaselinePaid ?? student.amountPaidBaseline ?? 0) || 0,
     remainingBalance,
     amountDue: remainingBalance,
     amountOwed: remainingBalance,
@@ -258,6 +264,48 @@ function normalizeStudent(student) {
     datScores,
     datDate: student.datDate || '',
   };
+}
+
+function getLoggedUsageHoursForStudent(studentId, sessions = []) {
+  return (Array.isArray(sessions) ? sessions : [])
+    .filter((session) => session.studentId === studentId && isSessionCountedForUsage(session))
+    .reduce((sum, session) => sum + (Number(session.hours ?? session.duration) || 0), 0);
+}
+
+function getLoggedPaymentTotalForStudent(studentId, payments = []) {
+  return (Array.isArray(payments) ? payments : [])
+    .filter((payment) => payment.studentId === studentId)
+    .reduce((sum, payment) => {
+      const amount = Number(payment?.amount) || 0;
+      if (!amount) return sum;
+      const signedAmount = payment?.kind === 'Refund' || payment?.kind === 'Adjustment'
+        ? -amount
+        : amount;
+      return sum + signedAmount;
+    }, 0);
+}
+
+function hydrateStudentBaselines(students, { sessions = [], payments = [] } = {}) {
+  return (Array.isArray(students) ? students : []).map((student) => {
+    const loggedUsageHours = getLoggedUsageHoursForStudent(student.id, sessions);
+    const loggedPaymentTotal = getLoggedPaymentTotalForStudent(student.id, payments);
+    const usageBaselineHours = Number(
+      student.usageBaselineHours
+        ?? student.hoursUsedBaseline
+        ?? Math.max((Number(student.usedHours) || 0) - loggedUsageHours, 0),
+    ) || 0;
+    const paymentBaselinePaid = Number(
+      student.paymentBaselinePaid
+        ?? student.amountPaidBaseline
+        ?? Math.max((Number(student.amountPaid) || 0) - loggedPaymentTotal, 0),
+    ) || 0;
+
+    return normalizeStudent({
+      ...student,
+      usageBaselineHours,
+      paymentBaselinePaid,
+    });
+  });
 }
 
 function getPlanTimestamp(plan) {
@@ -519,37 +567,6 @@ function normalizeStudentPayment(payment) {
   };
 }
 
-function getStudentPaymentSummaryDelta(payment) {
-  const amount = Number(payment?.amount) || 0;
-  if (!amount) {
-    return {
-      amountPaidDelta: 0,
-      remainingBalanceDelta: 0,
-    };
-  }
-
-  const isReversal = payment?.kind === 'Refund' || payment?.kind === 'Adjustment';
-  return {
-    amountPaidDelta: isReversal ? -amount : amount,
-    remainingBalanceDelta: isReversal ? amount : -amount,
-  };
-}
-
-function applyStudentPaymentSummary(student, payment, direction = 1) {
-  const { amountPaidDelta, remainingBalanceDelta } = getStudentPaymentSummaryDelta(payment);
-  const nextAmountPaid = (Number(student?.amountPaid) || 0) + (amountPaidDelta * direction);
-  const nextRemainingBalance = Math.max(
-    0,
-    (Number(student?.remainingBalance ?? student?.amountOwed) || 0) + (remainingBalanceDelta * direction),
-  );
-  return normalizeStudent({
-    ...student,
-    amountPaid: nextAmountPaid,
-    remainingBalance: nextRemainingBalance,
-    amountDue: nextRemainingBalance,
-  });
-}
-
 function normalizeTeamPayment(payment) {
   return {
     id: payment.id || payment._id || `team-${Date.now()}`,
@@ -624,7 +641,6 @@ export function PortalProvider({ children }) {
         const loadedStudents = atStudents
           .map(normalizeStudent)
           .filter(Boolean);
-        setStudents(loadedStudents);
 
         const loadedSessions = atSessions
           .map(normalizeSession)
@@ -642,6 +658,12 @@ export function PortalProvider({ children }) {
           .map(normalizeStudentPayment)
           .filter(Boolean);
         setStudentPayments(loadedStudentPayments);
+
+        const hydratedStudents = hydrateStudentBaselines(loadedStudents, {
+          sessions: loadedSessions,
+          payments: loadedStudentPayments,
+        });
+        setStudents(hydratedStudents);
 
         const loadedTeamPayments = atTeamPay
           .map(normalizeTeamPayment);
@@ -750,7 +772,7 @@ export function PortalProvider({ children }) {
           console.warn('[AceTheDAT] Data integrity warnings:', warnings);
         }
 
-        return { students: loadedStudents };
+        return { students: hydratedStudents };
       } catch (error) {
         console.error('[AceTheDAT] Airtable load failed, falling back to localStorage:', error);
         // Fall through to localStorage path
@@ -766,8 +788,6 @@ export function PortalProvider({ children }) {
     const storedStudents = filterLegacyDemoStudents(readLS(LS_STUDENTS) || [])
       .map(normalizeStudent)
       .filter(Boolean);
-    writeLS(LS_STUDENTS, storedStudents);
-    setStudents(storedStudents);
 
     const validStudentIds = new Set(storedStudents.map((student) => student.id));
 
@@ -810,13 +830,20 @@ export function PortalProvider({ children }) {
     writeLS(LS_STUDENT_PAYMENTS, storedStudentPayments);
     setStudentPayments(storedStudentPayments);
 
+    const hydratedStudents = hydrateStudentBaselines(storedStudents, {
+      sessions: storedSessions,
+      payments: storedStudentPayments,
+    });
+    writeLS(LS_STUDENTS, hydratedStudents);
+    setStudents(hydratedStudents);
+
     const storedTeamPayments = (Array.isArray(readLS(LS_TEAM_PAYMENTS)) ? readLS(LS_TEAM_PAYMENTS) : [])
       .map(normalizeTeamPayment)
       .sort((left, right) => compareByDateDesc(left.date, right.date));
     writeLS(LS_TEAM_PAYMENTS, storedTeamPayments);
     setTeamPayments(storedTeamPayments);
 
-    return { students: storedStudents, users };
+    return { students: hydratedStudents, users };
   }, []);
 
   // ── Bootstrap ─────────────────────────────────────────────────
@@ -1123,6 +1150,12 @@ export function PortalProvider({ children }) {
         updatedStudent = normalizeStudent({
           ...student,
           ...updates,
+          usageBaselineHours: updates.usageBaselineHours
+            ?? updates.hoursUsedBaseline
+            ?? (updates.usedHours !== undefined ? Number(updates.usedHours) || 0 : student.usageBaselineHours),
+          paymentBaselinePaid: updates.paymentBaselinePaid
+            ?? updates.amountPaidBaseline
+            ?? (updates.amountPaid !== undefined ? Number(updates.amountPaid) || 0 : student.paymentBaselinePaid),
           amountPaid: updates.amountPaid ?? student.amountPaid,
           remainingBalance: updates.remainingBalance ?? updates.amountOwed ?? student.remainingBalance,
           nextPaymentDate: updates.nextPaymentDate ?? updates.nextPaymentDue ?? student.nextPaymentDate,
@@ -1146,18 +1179,6 @@ export function PortalProvider({ children }) {
 
   const updateStudentSections = useCallback((studentId, sections) => {
     updateStudent(studentId, { sections });
-  }, [updateStudent]);
-
-  const updateStudentPaymentSummary = useCallback((studentId, summary) => {
-    const updates = {};
-    if (summary.packagePrice !== undefined) updates.packagePrice = Number(summary.packagePrice) || 0;
-    if (summary.amountPaid !== undefined) updates.amountPaid = Number(summary.amountPaid) || 0;
-    if (summary.remainingBalance !== undefined) {
-      updates.remainingBalance = Number(summary.remainingBalance) || 0;
-      updates.amountDue = Number(summary.remainingBalance) || 0;
-    }
-    if (summary.nextPaymentDate !== undefined) updates.nextPaymentDate = summary.nextPaymentDate || '';
-    updateStudent(studentId, updates);
   }, [updateStudent]);
 
   const saveSession = useCallback(async (sessionInput) => {
@@ -1588,60 +1609,18 @@ export function PortalProvider({ children }) {
       return nextPayments;
     });
 
-    setStudents((previousStudents) => {
-      const nextStudents = previousStudents.map((student) => {
-        if (student.id !== studentId) return student;
-        return applyStudentPaymentSummary(student, normalizedPayment);
-      }).filter(Boolean);
-      writeLS(LS_STUDENTS, nextStudents);
-      return nextStudents;
-    });
-
-    if (USE_AIRTABLE) {
-      const currentStudentRecord = students.find((student) => student.id === studentId);
-      if (currentStudentRecord?._id) {
-        const paymentSummary = getStudentPaymentSummary(
-          currentStudentRecord,
-          [
-            ...studentPayments.filter((existingPayment) => existingPayment.id !== normalizedPayment.id),
-            normalizedPayment,
-          ],
-        );
-        ATStudents.update(currentStudentRecord._id, {
-          amountPaid: paymentSummary.amountPaid,
-          remainingBalance: paymentSummary.remainingBalance,
-        }).catch((err) => {
-          console.error('[AceTheDAT] Airtable payment summary sync failed:', err);
-        });
-      }
-    }
-
     return normalizedPayment;
-  }, [studentPayments, students]);
+  }, []);
 
   const deleteStudentPayment = useCallback(async (paymentId) => {
     let airtableId = null;
-    let removedPayment = null;
-
     setStudentPayments((previousPayments) => {
       const target = previousPayments.find((p) => p.id === paymentId);
-      removedPayment = target || null;
       airtableId = target?._id;
       const nextPayments = previousPayments.filter((payment) => payment.id !== paymentId);
       writeLS(LS_STUDENT_PAYMENTS, nextPayments);
       return nextPayments;
     });
-
-    if (removedPayment?.studentId) {
-      setStudents((previousStudents) => {
-        const nextStudents = previousStudents.map((student) => {
-          if (student.id !== removedPayment.studentId) return student;
-          return applyStudentPaymentSummary(student, removedPayment, -1);
-        }).filter(Boolean);
-        writeLS(LS_STUDENTS, nextStudents);
-        return nextStudents;
-      });
-    }
 
     if (USE_AIRTABLE && airtableId) {
       try {
@@ -1651,23 +1630,7 @@ export function PortalProvider({ children }) {
         setError(`Failed to delete payment: ${err.message || 'Unknown error'}`);
       }
     }
-
-    if (USE_AIRTABLE && removedPayment?.studentId) {
-      const currentStudentRecord = students.find((student) => student.id === removedPayment.studentId);
-      if (currentStudentRecord?._id) {
-        const paymentSummary = getStudentPaymentSummary(
-          currentStudentRecord,
-          studentPayments.filter((payment) => payment.id !== paymentId),
-        );
-        ATStudents.update(currentStudentRecord._id, {
-          amountPaid: paymentSummary.amountPaid,
-          remainingBalance: paymentSummary.remainingBalance,
-        }).catch((err) => {
-          console.error('[AceTheDAT] Airtable payment summary sync failed:', err);
-        });
-      }
-    }
-  }, [studentPayments, students]);
+  }, []);
 
   const saveTeamPayment = useCallback(async (payment) => {
     const normalizedPayment = normalizeTeamPayment(payment);
@@ -1725,16 +1688,30 @@ export function PortalProvider({ children }) {
   ), [studentPayments]);
 
   const derivedStudents = useMemo(() => (
-    students.map((student) => getDerivedStudent(student, {
-      sessions,
+    getStudentDirectory(students, {
       payments: studentPayments,
-    }))
-  ), [students, sessions, studentPayments]);
+      weeklyPlans,
+      practiceTests,
+      mqlEntries,
+      sessions,
+    })
+  ), [students, studentPayments, weeklyPlans, practiceTests, mqlEntries, sessions]);
 
   const derivedCurrentStudent = useMemo(() => {
     if (!currentStudent?.id) return null;
     return derivedStudents.find((student) => student.id === currentStudent.id) || null;
   }, [currentStudent, derivedStudents]);
+
+  const coachDashboard = useMemo(() => (
+    getCoachDashboardSnapshot({
+      students,
+      sessions,
+      payments: studentPayments,
+      weeklyPlans,
+      practiceTests,
+      mqlEntries,
+    })
+  ), [students, sessions, studentPayments, weeklyPlans, practiceTests, mqlEntries]);
 
   // ── Farwa CRUD (extracted to useFarwaData.js) ──────────────────
   const farwaCrud = useMemo(() => createFarwaCrud({
@@ -1757,14 +1734,23 @@ export function PortalProvider({ children }) {
 
   const paymentSummaries = useMemo(() => (
     derivedStudents.reduce((collection, student) => {
+      const outstanding = Number(student.remainingBalance || student.amountOwed) || 0;
       collection[student.id] = {
         studentId: student.id,
-        ...getStudentPaymentSummary(student, studentPayments),
+        packagePrice: Number(student.packagePrice) || 0,
+        totalPaid: Number(student.amountPaid) || 0,
+        amountPaid: Number(student.amountPaid) || 0,
+        outstanding,
+        remainingBalance: outstanding,
+        amountDue: outstanding,
+        amountOwed: outstanding,
+        paymentCount: Number(student.paymentCount) || 0,
+        latestPayment: student.latestPayment || null,
         nextPaymentDate: student.nextPaymentDate || '',
       };
       return collection;
     }, {})
-  ), [derivedStudents, studentPayments]);
+  ), [derivedStudents]);
 
   // ── Context value ─────────────────────────────────────────────
   const value = useMemo(() => ({
@@ -1773,6 +1759,7 @@ export function PortalProvider({ children }) {
     currentProfile,
     currentStudent: derivedCurrentStudent,
     students: derivedStudents,
+    coachDashboard,
     sessions,
     weeklyPlan,
     weeklyPlans,
@@ -1803,7 +1790,6 @@ export function PortalProvider({ children }) {
     addStudent,
     updateStudent,
     updateStudentSections,
-    updateStudentPaymentSummary,
     saveSession,
     toggleTask,
     saveNote,
@@ -1850,6 +1836,7 @@ export function PortalProvider({ children }) {
     currentProfile,
     derivedCurrentStudent,
     derivedStudents,
+    coachDashboard,
     sessions,
     weeklyPlan,
     weeklyPlans,
@@ -1877,7 +1864,6 @@ export function PortalProvider({ children }) {
     addStudent,
     updateStudent,
     updateStudentSections,
-    updateStudentPaymentSummary,
     saveSession,
     toggleTask,
     saveNote,
@@ -1935,6 +1921,4 @@ export function usePortal() {
 export const __testables = {
   normalizeStudent,
   normalizeMqlEntry,
-  getStudentPaymentSummaryDelta,
-  applyStudentPaymentSummary,
 };

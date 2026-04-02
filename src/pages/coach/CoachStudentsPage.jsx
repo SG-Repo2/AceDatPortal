@@ -4,20 +4,16 @@ import { Users } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { Badge } from '../../components/common/Badge';
 import { PageShell } from '../../components/common/PageShell';
-import { getStudentDirectory } from '../../utils/selectors';
 import { formatCurrency, formatHours } from '../../utils/formatters';
 
 const statusOptions = ['All', 'Active', 'Pending', 'Completed', 'Cleared'];
 
 export function CoachStudentsPage() {
-  const { students, sessions, payments, weeklyPlans, selfAssessments } = usePortal();
+  const { students } = usePortal();
   const [query, setQuery] = useState('');
   const [status, setStatus] = useState('All');
 
-  const roster = useMemo(
-    () => getStudentDirectory(students, sessions, payments, weeklyPlans, selfAssessments),
-    [payments, selfAssessments, sessions, students, weeklyPlans],
-  );
+  const roster = useMemo(() => students, [students]);
 
   const filteredStudents = roster.filter((student) => {
     const matchesStatus = status === 'All' || student.status === status;

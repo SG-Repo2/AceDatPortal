@@ -3,11 +3,11 @@ import { useEffect, useMemo, useState } from 'react';
 import { Clock3, DollarSign, Target } from 'lucide-react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { PageShell } from '../../components/common/PageShell';
-import { getCoachDashboardSnapshot } from '../../utils/selectors';
 import { formatCurrency } from '../../utils/formatters';
 
 export function CoachDashboardPage() {
   const {
+    coachDashboard,
     students,
     sessions,
     payments,
@@ -18,15 +18,7 @@ export function CoachDashboardPage() {
     saveSession,
     saveStudentPayment,
   } = usePortalWithToast();
-
-  const dashboard = getCoachDashboardSnapshot({
-    students,
-    sessions,
-    payments,
-    weeklyPlans,
-    practiceTests,
-    mqlEntries,
-  });
+  const dashboard = coachDashboard;
 
   const [sessionForm, setSessionForm] = useState({
     studentId: '',

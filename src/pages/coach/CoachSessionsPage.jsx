@@ -7,6 +7,7 @@ import { PageShell } from '../../components/common/PageShell';
 import { SectionCard } from '../../components/common/SectionCard';
 import { formatDate } from '../../utils/date';
 import { formatHours } from '../../utils/formatters';
+import { isSessionCountedForUsage } from '../../utils/selectors';
 
 const statusOptions = ['All', 'Completed', 'Scheduled'];
 
@@ -19,7 +20,9 @@ export function CoachSessionsPage() {
     [sessions, status],
   );
 
-  const deliveredHours = sessions.reduce((sum, session) => sum + session.hours, 0);
+  const deliveredHours = sessions.reduce((sum, session) => (
+    sum + (isSessionCountedForUsage(session) ? session.hours : 0)
+  ), 0);
   const scheduledSessions = sessions.filter((session) => session.status === 'Scheduled').length;
 
   return (

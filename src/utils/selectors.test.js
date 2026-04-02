@@ -40,6 +40,43 @@ describe('derived student summaries', () => {
     });
   });
 
+  it('does not consume package hours for scheduled sessions', () => {
+    const summary = getStudentUsageSummary(
+      { id: 'S01', totalPackageHours: 20, usedHours: 6, remainingHours: 14 },
+      [
+        { id: 'SES-1', studentId: 'S01', date: '2026-04-03', hours: 2, status: 'Scheduled' },
+      ],
+    );
+
+    expect(summary).toMatchObject({
+      hoursUsed: 6,
+      remainingHours: 14,
+      sessionCount: 0,
+      scheduledSessionCount: 1,
+    });
+  });
+
+  it('adds new completed sessions on top of an explicit usage baseline', () => {
+    const summary = getStudentUsageSummary(
+      {
+        id: 'S01',
+        totalPackageHours: 20,
+        usedHours: 6,
+        remainingHours: 14,
+        usageBaselineHours: 6,
+      },
+      [
+        { id: 'SES-1', studentId: 'S01', date: '2026-04-03', hours: 2, status: 'Completed' },
+      ],
+    );
+
+    expect(summary).toMatchObject({
+      hoursUsed: 8,
+      remainingHours: 12,
+      sessionCount: 1,
+    });
+  });
+
   it('derives payment summary from payments when payment history exists', () => {
     const summary = getStudentPaymentSummary(
       { id: 'S01', amountPaid: 1200, remainingBalance: 800 },
@@ -70,6 +107,27 @@ describe('derived student summaries', () => {
       amountPaid: 500,
       remainingBalance: 0,
       outstanding: 0,
+    });
+  });
+
+  it('adds new payments on top of an explicit payment baseline', () => {
+    const summary = getStudentPaymentSummary(
+      {
+        id: 'S01',
+        packagePrice: 2000,
+        amountPaid: 1200,
+        remainingBalance: 800,
+        paymentBaselinePaid: 1200,
+      },
+      [
+        { id: 'PAY-1', studentId: 'S01', date: '2026-04-02', amount: 300, kind: 'Payment' },
+      ],
+    );
+
+    expect(summary).toMatchObject({
+      amountPaid: 1500,
+      remainingBalance: 500,
+      paymentCount: 1,
     });
   });
 
