@@ -4,6 +4,7 @@ import { __testables } from './PortalProvider';
 const {
   normalizeStudent,
   normalizeMqlEntry,
+  hydrateStudentBaselines,
 } = __testables;
 
 describe('PortalProvider contract normalizers', () => {
@@ -89,5 +90,110 @@ describe('PortalProvider contract normalizers', () => {
 
     expect(entry.errorType).toBe('Brain Fart');
     expect(entry.explanation).toBe('Rushed a familiar setup.');
+  });
+});
+
+describe('hydrateStudentBaselines', () => {
+  it('infers baselines from stale usedHours/amountPaid when no explicit baselines exist', () => {
+    // Simulates a raw Airtable student with no baseline fields.
+    const raw = [
+      { id: 'S01', name: 'Arianna', usedHours: 10, amountPaid: 1500, totalPackageHours: 20, packagePrice: 3000 },
+    ];
+    const sessions = [
+      { id: 'SES-1', studentId: 'S01', date: '2026-04-01', hours: 3, status: 'Completed' },
+    ];
+    const payments = [
+      { id: 'PAY-1', studentId: 'S01', date: '2026-04-01', amount: 500, kind: 'Payment' },
+    ];
+
+    const [student] = hydrateStudentBaselines(raw, { sessions, payments });
+
+    // Baseline = stale value minus what's already in the ledger.
+    expect(student.usageBaselineHours).toBe(7);   // 10 - 3
+    expect(student.paymentBaselinePaid).toBe(1000); // 1500 - 500
+  });
+
+  it('uses explicit baselines when they exist on the raw record', () => {
+    const raw = [
+      {
+        id: 'S01', name: 'Arianna',
+        usedHours: 10, amountPaid: 1500,
+        totalPackageHours: 20, packagePrice: 3000,
+        usageBaselineHours: 4,
+        paymentBaselinePaid: 800,
+      },
+    ];
+    const sessions = [
+      { id: 'SES-1', studentId: 'S01', date: '2026-04-01', hours: 3, status: 'Completed' },
+    ];
+    const payments = [
+      { id: 'PAY-1', studentId: 'S01', date: '2026-04-01', amount: 500, kind: 'Payment' },
+    ];
+
+    const [student] = hydrateStudentBaselines(raw, { sessions, payments });
+
+    // Explicit baselines win over inference.
+    expect(student.usageBaselineHours).toBe(4);
+    expect(student.paymentBaselinePaid).toBe(800);
+  });
+
+  it('does not let baselines go negative when ledger exceeds stale totals', () => {
+    const raw = [
+      { id: 'S01', name: 'Arianna', usedHours: 2, amountPaid: 100, totalPackageHours: 20, packagePrice: 3000 },
+    ];
+    const sessions = [
+      { id: 'SES-1', studentId: 'S01', date: '2026-04-01', hours: 5, status: 'Completed' },
+    ];
+    const payments = [
+      { id: 'PAY-1', studentId: 'S01', date: '2026-04-01', amount: 500, kind: 'Payment' },
+    ];
+
+    const [student] = hydrateStudentBaselines(raw, { sessions, payments });
+
+    expect(student.usageBaselineHours).toBe(0);   // max(2 - 5, 0)
+    expect(student.paymentBaselinePaid).toBe(0);   // max(100 - 500, 0)
+  });
+
+  it('infers baselines correctly when student has zero stale values and no ledger entries', () => {
+    const raw = [
+      { id: 'S01', name: 'Arianna', usedHours: 0, amountPaid: 0, totalPackageHours: 20, packagePrice: 3000 },
+    ];
+
+    const [student] = hydrateStudentBaselines(raw, { sessions: [], payments: [] });
+
+    expect(student.usageBaselineHours).toBe(0);
+    expect(student.paymentBaselinePaid).toBe(0);
+  });
+
+  it('treats normalizeStudent-defaulted 0 differently from explicit 0 baseline', () => {
+    // This is the exact bug we fixed: normalizeStudent was converting
+    // undefined baselines to 0, which prevented hydration from inferring
+    // the correct values.
+    const normalizedFirst = normalizeStudent({
+      id: 'S01', name: 'Arianna', usedHours: 10, amountPaid: 1500,
+      totalPackageHours: 20, packagePrice: 3000,
+      // No usageBaselineHours or paymentBaselinePaid — simulates missing from Airtable.
+    });
+
+    // After normalization, baselines are 0 — indistinguishable from "not set".
+    expect(normalizedFirst.usageBaselineHours).toBe(0);
+
+    // If we hydrate the normalized record, we get 0 baseline (wrong!).
+    const [hydFromNormalized] = hydrateStudentBaselines([normalizedFirst], {
+      sessions: [{ id: 'SES-1', studentId: 'S01', date: '2026-04-01', hours: 3, status: 'Completed' }],
+      payments: [],
+    });
+    // normalizeStudent set usageBaselineHours to 0, so hydration sees it as "explicitly 0".
+    expect(hydFromNormalized.usageBaselineHours).toBe(0);
+
+    // If we hydrate the RAW record (correct approach), we get the right baseline.
+    const [hydFromRaw] = hydrateStudentBaselines([{
+      id: 'S01', name: 'Arianna', usedHours: 10, amountPaid: 1500,
+      totalPackageHours: 20, packagePrice: 3000,
+    }], {
+      sessions: [{ id: 'SES-1', studentId: 'S01', date: '2026-04-01', hours: 3, status: 'Completed' }],
+      payments: [],
+    });
+    expect(hydFromRaw.usageBaselineHours).toBe(7); // 10 - 3
   });
 });

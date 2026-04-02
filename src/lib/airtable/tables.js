@@ -34,6 +34,10 @@ function studentFromAirtable(r) {
     status: r['Status'] || 'Active',
     amountPaid: Number(r['Amount Paid']) || 0,
     remainingBalance: Number(r['Balance Due']) || 0,
+    // Baseline fields — intentionally undefined when absent so hydration
+    // can detect "not set" vs "explicitly 0".
+    usageBaselineHours: r['Usage Baseline Hours'] != null ? Number(r['Usage Baseline Hours']) : undefined,
+    paymentBaselinePaid: r['Payment Baseline Paid'] != null ? Number(r['Payment Baseline Paid']) : undefined,
     nextPaymentDate: r['Next Payment Due'] || '',
     weeklyCommitmentHours: Number(r['Weekly Commitment Hours']) || 15,
     coachNote: r['Notes'] || '',
@@ -70,6 +74,8 @@ function studentToAirtable(s) {
   if (s.status !== undefined) fields['Status'] = s.status;
   if (s.amountPaid !== undefined) fields['Amount Paid'] = Number(s.amountPaid) || 0;
   if (s.remainingBalance !== undefined) fields['Balance Due'] = Number(s.remainingBalance) || 0;
+  if (s.usageBaselineHours !== undefined) fields['Usage Baseline Hours'] = Number(s.usageBaselineHours) || 0;
+  if (s.paymentBaselinePaid !== undefined) fields['Payment Baseline Paid'] = Number(s.paymentBaselinePaid) || 0;
   if (s.nextPaymentDate !== undefined) fields['Next Payment Due'] = s.nextPaymentDate || null;
   if (s.weeklyCommitmentHours !== undefined) fields['Weekly Commitment Hours'] = Number(s.weeklyCommitmentHours) || 15;
   if (s.coachNote !== undefined) fields['Notes'] = s.coachNote;

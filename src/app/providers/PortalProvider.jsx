@@ -285,20 +285,25 @@ function getLoggedPaymentTotalForStudent(studentId, payments = []) {
     }, 0);
 }
 
+function hasExplicitBaseline(student, ...keys) {
+  return keys.some((key) => student[key] != null && student[key] !== '');
+}
+
 function hydrateStudentBaselines(students, { sessions = [], payments = [] } = {}) {
   return (Array.isArray(students) ? students : []).map((student) => {
     const loggedUsageHours = getLoggedUsageHoursForStudent(student.id, sessions);
     const loggedPaymentTotal = getLoggedPaymentTotalForStudent(student.id, payments);
-    const usageBaselineHours = Number(
-      student.usageBaselineHours
-        ?? student.hoursUsedBaseline
-        ?? Math.max((Number(student.usedHours) || 0) - loggedUsageHours, 0),
-    ) || 0;
-    const paymentBaselinePaid = Number(
-      student.paymentBaselinePaid
-        ?? student.amountPaidBaseline
-        ?? Math.max((Number(student.amountPaid) || 0) - loggedPaymentTotal, 0),
-    ) || 0;
+
+    // Only use an explicit baseline when the raw record actually has one.
+    // normalizeStudent defaults missing baselines to 0, which hides the
+    // "not set" state.  We must check the RAW fields before that happens.
+    const usageBaselineHours = hasExplicitBaseline(student, 'usageBaselineHours', 'hoursUsedBaseline')
+      ? (Number(student.usageBaselineHours ?? student.hoursUsedBaseline) || 0)
+      : Math.max((Number(student.usedHours) || 0) - loggedUsageHours, 0);
+
+    const paymentBaselinePaid = hasExplicitBaseline(student, 'paymentBaselinePaid', 'amountPaidBaseline')
+      ? (Number(student.paymentBaselinePaid ?? student.amountPaidBaseline) || 0)
+      : Math.max((Number(student.amountPaid) || 0) - loggedPaymentTotal, 0);
 
     return normalizeStudent({
       ...student,
@@ -638,9 +643,10 @@ export function PortalProvider({ children }) {
           ATWeeklyPlans.list(),
         ]);
 
-        const loadedStudents = atStudents
-          .map(normalizeStudent)
-          .filter(Boolean);
+        // Raw Airtable records — do NOT normalizeStudent before hydration.
+        // hydrateStudentBaselines needs the raw fields to detect whether
+        // baseline values are explicitly set vs. absent.
+        const rawStudents = atStudents;
 
         const loadedSessions = atSessions
           .map(normalizeSession)
@@ -659,11 +665,30 @@ export function PortalProvider({ children }) {
           .filter(Boolean);
         setStudentPayments(loadedStudentPayments);
 
-        const hydratedStudents = hydrateStudentBaselines(loadedStudents, {
+        // Hydrate baselines from raw records, then normalize inside.
+        const hydratedStudents = hydrateStudentBaselines(rawStudents, {
           sessions: loadedSessions,
           payments: loadedStudentPayments,
-        });
+        }).filter(Boolean);
         setStudents(hydratedStudents);
+
+        // Persist computed baselines to Airtable for students that were
+        // missing them.  This is a one-time back-fill — once the fields
+        // exist in Airtable the hydration path reads them directly.
+        hydratedStudents.forEach((student) => {
+          const raw = rawStudents.find((r) => r._id === student._id);
+          if (!raw?._id) return;
+          const needsBaselineWrite =
+            raw.usageBaselineHours == null || raw.paymentBaselinePaid == null;
+          if (needsBaselineWrite) {
+            ATStudents.update(raw._id, {
+              usageBaselineHours: student.usageBaselineHours,
+              paymentBaselinePaid: student.paymentBaselinePaid,
+            }).catch((err) => {
+              console.error(`[AceTheDAT] Baseline back-fill failed for ${student.name}:`, err);
+            });
+          }
+        });
 
         const loadedTeamPayments = atTeamPay
           .map(normalizeTeamPayment);
@@ -736,11 +761,11 @@ export function PortalProvider({ children }) {
 
         // ── Data integrity checks ─────────────────────────────────
         const warnings = [];
-        const studentIds = new Set(loadedStudents.map((s) => s.id));
+        const studentIds = new Set(hydratedStudents.map((s) => s.id));
 
         // Check for duplicate student IDs
         const idCounts = {};
-        loadedStudents.forEach((s) => { idCounts[s.id] = (idCounts[s.id] || 0) + 1; });
+        hydratedStudents.forEach((s) => { idCounts[s.id] = (idCounts[s.id] || 0) + 1; });
         Object.entries(idCounts).forEach(([id, count]) => {
           if (count > 1) warnings.push(`Duplicate student ID: ${id} (${count} records)`);
         });
@@ -785,11 +810,14 @@ export function PortalProvider({ children }) {
     const users = normalizeUsers(readLS(LS_USERS));
     writeLS(LS_USERS, users);
 
-    const storedStudents = filterLegacyDemoStudents(readLS(LS_STUDENTS) || [])
-      .map(normalizeStudent)
-      .filter(Boolean);
+    // Keep raw localStorage records for hydration — same fix as Airtable path.
+    const rawStoredStudents = filterLegacyDemoStudents(readLS(LS_STUDENTS) || []);
 
-    const validStudentIds = new Set(storedStudents.map((student) => student.id));
+    // We still need a quick ID set for scoping other tables.
+    // Use raw .id (localStorage records already have portal IDs).
+    const validStudentIds = new Set(
+      rawStoredStudents.map((student) => student.id).filter(Boolean),
+    );
 
     const storedSessions = filterStudentScopedList(readLS(LS_SESSIONS) || sessionSeeds, validStudentIds)
       .map(normalizeSession)
@@ -830,10 +858,11 @@ export function PortalProvider({ children }) {
     writeLS(LS_STUDENT_PAYMENTS, storedStudentPayments);
     setStudentPayments(storedStudentPayments);
 
-    const hydratedStudents = hydrateStudentBaselines(storedStudents, {
+    // Hydrate from raw records so baseline detection works correctly.
+    const hydratedStudents = hydrateStudentBaselines(rawStoredStudents, {
       sessions: storedSessions,
       payments: storedStudentPayments,
-    });
+    }).filter(Boolean);
     writeLS(LS_STUDENTS, hydratedStudents);
     setStudents(hydratedStudents);
 
@@ -1921,4 +1950,5 @@ export function usePortal() {
 export const __testables = {
   normalizeStudent,
   normalizeMqlEntry,
+  hydrateStudentBaselines,
 };
