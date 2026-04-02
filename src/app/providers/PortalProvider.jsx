@@ -261,6 +261,9 @@ function normalizeStudent(student) {
     amountOwed: remainingBalance,
     nextPaymentDate,
     nextPaymentDue: nextPaymentDate,
+    installmentCount: Number(student.installmentCount || 0) || 0,
+    installmentAmount: Number(student.installmentAmount || 0) || 0,
+    nextInstallmentDate: student.nextInstallmentDate || '',
     datScores,
     datDate: student.datDate || '',
   };

@@ -203,6 +203,7 @@ export function CoachStudentDetailPage() {
                   name: student.name,
                   email: student.email,
                   phone: student.phone,
+                  coach: student.coach || 'Thomas',
                   testDate: student.testDate,
                   program: normalizeStudentProgram(student.program),
                   phase: student.phase,
@@ -211,6 +212,9 @@ export function CoachStudentDetailPage() {
                   totalPackageHours: student.totalPackageHours || '',
                   weeklyCommitmentHours: student.weeklyCommitmentHours || 15,
                   nextPaymentDate: student.nextPaymentDate || '',
+                  installmentCount: student.installmentCount || '',
+                  installmentAmount: student.installmentAmount || '',
+                  nextInstallmentDate: student.nextInstallmentDate || '',
                   coachNote: student.coachNote || '',
                 });
               }}
@@ -242,6 +246,9 @@ export function CoachStudentDetailPage() {
               { label: 'Package Hours', key: 'totalPackageHours', type: 'number' },
               { label: 'Weekly Study Hours', key: 'weeklyCommitmentHours', type: 'number' },
               { label: 'Next Payment Due', key: 'nextPaymentDate', type: 'date' },
+              { label: '# of Installments', key: 'installmentCount', type: 'number' },
+              { label: 'Installment Amount ($)', key: 'installmentAmount', type: 'number' },
+              { label: 'Next Installment Due', key: 'nextInstallmentDate', type: 'date' },
               { label: 'Phase', key: 'phase' },
               { label: 'Status', key: 'status' },
             ].map(field => (
@@ -261,6 +268,20 @@ export function CoachStudentDetailPage() {
                   <option key={option} value={option}>{option}</option>
                 ))}
               </select>
+            </div>
+            <div>
+              <label className="form-label">Assigned Coach</label>
+              <select
+                className="form-select"
+                value={editData.coach || 'Thomas'}
+                onChange={e => setEditData(prev => ({ ...prev, coach: e.target.value }))}
+              >
+                <option value="Thomas">Thomas</option>
+                <option value="Farwa">Farwa</option>
+              </select>
+              <div style={{ fontSize: 11, color: 'var(--text-lo)', marginTop: 4 }}>
+                Students assigned to Farwa appear in her portal
+              </div>
             </div>
             <div style={{ gridColumn: '1 / -1' }}>
               <label className="form-label">Coach Note</label>

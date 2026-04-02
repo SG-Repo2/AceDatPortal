@@ -35,6 +35,9 @@ function studentFromAirtable(r) {
     amountPaid: Number(r['Amount Paid']) || 0,
     remainingBalance: Number(r['Balance Due']) || 0,
     nextPaymentDate: r['Next Payment Due'] || '',
+    installmentCount: Number(r['Installment Count']) || 0,
+    installmentAmount: Number(r['Installment Amount']) || 0,
+    nextInstallmentDate: r['Next Installment Date'] || '',
     weeklyCommitmentHours: Number(r['Weekly Commitment Hours']) || 15,
     coachNote: r['Notes'] || '',
     color: r['Color'] || '#C9A84C',
@@ -71,6 +74,9 @@ function studentToAirtable(s) {
   if (s.amountPaid !== undefined) fields['Amount Paid'] = Number(s.amountPaid) || 0;
   if (s.remainingBalance !== undefined) fields['Balance Due'] = Number(s.remainingBalance) || 0;
   if (s.nextPaymentDate !== undefined) fields['Next Payment Due'] = s.nextPaymentDate || null;
+  if (s.installmentCount !== undefined) fields['Installment Count'] = Number(s.installmentCount) || 0;
+  if (s.installmentAmount !== undefined) fields['Installment Amount'] = Number(s.installmentAmount) || 0;
+  if (s.nextInstallmentDate !== undefined) fields['Next Installment Date'] = s.nextInstallmentDate || null;
   if (s.weeklyCommitmentHours !== undefined) fields['Weekly Commitment Hours'] = Number(s.weeklyCommitmentHours) || 15;
   if (s.coachNote !== undefined) fields['Notes'] = s.coachNote;
   if (s.color !== undefined) fields['Color'] = s.color;
