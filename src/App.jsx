@@ -25,6 +25,7 @@ const StudentWeeklyPlan = lazy(() => import('./pages/student/StudentWeeklyPlan')
 const ChangePasswordPage = lazy(() => import('./pages/student/ChangePasswordPage').then((m) => ({ default: m.ChangePasswordPage })));
 const StudentStatementEditorPage = lazy(() => import('./pages/student/StudentStatementEditorPage').then((m) => ({ default: m.StudentStatementEditorPage })));
 const CoachOnboardStudentPage = lazy(() => import('./pages/coach/CoachOnboardStudentPage').then((m) => ({ default: m.CoachOnboardStudentPage })));
+const StudentStrategyGuidePage = lazy(() => import('./pages/student/StudentStrategyGuidePage').then((m) => ({ default: m.StudentStrategyGuidePage })));
 
 // ── Farwa application coaching pages (v3 rebuild) ────────────
 const FarwaDashboardPage = lazy(() => import('./pages/farwa/FarwaDashboardPage').then((m) => ({ default: m.FarwaDashboardPage })));
@@ -111,6 +112,7 @@ export default function App() {
                   <Route path="student/mql-simple" element={<RequireRole role="student"><StudentMQL /></RequireRole>} />
                   <Route path="student/payments" element={<RequireRole role="student"><StudentPaymentsPage /></RequireRole>} />
                   <Route path="student/personal-statement" element={<RequireRole role="student"><StudentStatementEditorPage /></RequireRole>} />
+                  <Route path="student/strategy-guide" element={<RequireRole role="student"><StudentStrategyGuidePage /></RequireRole>} />
                   <Route path="student/settings" element={<RequireRole role="student"><ChangePasswordPage /></RequireRole>} />
                   <Route path="student/sections" element={<Navigate replace to="/student/practice-tests" />} />
                   <Route path="student/check-in" element={<Navigate replace to="/student/practice-tests" />} />

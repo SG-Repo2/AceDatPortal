@@ -29,6 +29,7 @@ export const studentNavigation = [
   { label: 'Weekly Plan', to: '/student/weekly-plan', icon: CalendarDays },
   { label: 'Practice Tests', to: '/student/practice-tests', icon: LineChart },
   { label: 'MQL', to: '/student/mql', icon: NotebookText },
+  { label: 'Strategy Guides', to: '/student/strategy-guide', icon: BookOpen },
   { label: 'Payments', to: '/student/payments', icon: CreditCard },
   { label: 'Settings', to: '/student/settings', icon: Settings },
 ];

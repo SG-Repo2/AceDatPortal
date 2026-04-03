@@ -3140,3 +3140,91 @@ details.panel > div {
 .theme-toggle:hover svg {
   transform: rotate(15deg);
 }
+
+/* ═════════════════════════════════════════════════════════════════
+   TODAY DASHBOARD — Haniyeh-inspired premium styles
+   ═════════════════════════════════════════════════════════════════ */
+
+/* Task row hover */
+.today-task-row {
+  transition: all 0.2s ease;
+}
+.today-task-row:hover {
+  border-color: var(--gold-border) !important;
+  box-shadow: 0 2px 8px rgba(201, 168, 76, 0.06);
+}
+
+/* Completed task animation */
+@keyframes taskComplete {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.02); }
+  100% { transform: scale(1); }
+}
+.today-task-row:active {
+  animation: taskComplete 0.3s ease;
+}
+
+/* Details/summary styling for collapsible panels */
+details.panel > summary {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 14px 20px;
+  user-select: none;
+}
+details.panel > summary::-webkit-details-marker {
+  display: none;
+}
+details.panel[open] > summary {
+  border-bottom: 1px solid var(--border);
+}
+details.panel[open] > summary span:last-child::after {
+  content: 'collapse';
+}
+details.panel:not([open]) > summary span:last-child::after {
+  content: 'expand';
+}
+details.panel > summary span:last-child {
+  font-size: 0;
+}
+
+/* Strategy guide section cards */
+.strategy-card-header:hover {
+  background: var(--bg-surface-hover);
+}
+
+/* Premium stat card micro-animation */
+.stat-card {
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+.stat-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-glow);
+}
+
+/* Smooth page entrance */
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+.animate-in {
+  animation: slideUp 0.35s ease-out;
+}
+
+/* Week progress bar pulse when complete */
+@keyframes pulseGlow {
+  0%, 100% { box-shadow: none; }
+  50% { box-shadow: 0 0 12px rgba(74, 222, 128, 0.2); }
+}
+
+/* Golden accent link on hover */
+a.btn.btn-subtle:hover {
+  border-color: var(--gold-border);
+  color: var(--gold);
+}
