@@ -3,14 +3,14 @@ import { getStartOfWeek, toISODate } from '../../utils/date';
 export const DAY_KEYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 export const SUBJECTS = {
-  Bio: { label: 'Biology', color: '#2f6c4f', surface: '#edf6ef' },
-  GChem: { label: 'General Chemistry', color: '#2e5daa', surface: '#eef4ff' },
-  OChem: { label: 'Organic Chemistry', color: '#7a4ec4', surface: '#f4efff' },
-  PAT: { label: 'Perceptual Ability', color: '#b57b18', surface: '#fff6e4' },
-  RC: { label: 'Reading Comprehension', color: '#148175', surface: '#ebfaf7' },
-  QR: { label: 'Quantitative Reasoning', color: '#b7483e', surface: '#feefed' },
-  Strategy: { label: 'Strategy', color: '#735c41', surface: '#f7f2eb' },
-  App: { label: 'Application Support', color: '#8d5a9f', surface: '#f8effb' },
+  Bio: { label: 'Biology', color: '#4ade80', surface: 'rgba(74,222,128,0.08)' },
+  GChem: { label: 'General Chemistry', color: '#60a5fa', surface: 'rgba(96,165,250,0.08)' },
+  OChem: { label: 'Organic Chemistry', color: '#c084fc', surface: 'rgba(192,132,252,0.08)' },
+  PAT: { label: 'Perceptual Ability', color: '#fbbf24', surface: 'rgba(251,191,36,0.08)' },
+  RC: { label: 'Reading Comprehension', color: '#2dd4bf', surface: 'rgba(45,212,191,0.08)' },
+  QR: { label: 'Quantitative Reasoning', color: '#fb7185', surface: 'rgba(251,113,133,0.08)' },
+  Strategy: { label: 'Strategy', color: '#c9a84c', surface: 'rgba(201,168,76,0.08)' },
+  App: { label: 'Application Support', color: '#a78bfa', surface: 'rgba(167,139,250,0.08)' },
 };
 
 export const DAT_SECTION_CODES = ['BIO', 'GCH', 'OCH', 'PAT', 'RCT', 'QRT'];
