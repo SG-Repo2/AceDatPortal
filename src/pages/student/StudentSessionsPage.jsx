@@ -9,14 +9,14 @@ import { formatHours } from '../../utils/formatters';
 import { getStudentProgressSeries, getStudentSessions } from '../../utils/selectors';
 
 export function StudentSessionsPage() {
-  const { currentStudent, sessions } = usePortal();
+  const { currentStudent, sessions, practiceTests } = usePortal();
 
   if (!currentStudent) {
     return <EmptyState description="Choose a student demo profile to view session history." title="Student profile missing" />;
   }
 
   const studentSessions = getStudentSessions(sessions, currentStudent.id);
-  const progressSeries = getStudentProgressSeries(currentStudent).map((point) => ({ label: point.label, score: point.score }));
+  const progressSeries = (getStudentProgressSeries(currentStudent, practiceTests) || []).map((point) => ({ label: point.label, score: point.score }));
 
   return (
     <PageShell

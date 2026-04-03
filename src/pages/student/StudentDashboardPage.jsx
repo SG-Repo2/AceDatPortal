@@ -208,12 +208,13 @@ export function StudentDashboardPage() {
 
   // ── Streak (consecutive days with at least one completed task) ──
   const streak = useMemo(() => {
-    if (!weeklyPlan?.days) return 0;
-    const todayIndex = weeklyPlan.days.findIndex((day) => day.isToday);
+    const days = weeklyPlan?.days;
+    if (!Array.isArray(days) || days.length === 0) return 0;
+    const todayIndex = days.findIndex((day) => day.isToday);
     if (todayIndex < 0) return 0;
     let count = 0;
     for (let i = todayIndex; i >= 0; i--) {
-      const dayTasks = weeklyPlan.days[i]?.tasks || [];
+      const dayTasks = days[i]?.tasks || [];
       if (dayTasks.length === 0) continue; // skip rest days
       const hasCompleted = dayTasks.some((task) => taskCompletion[`${currentStudent.id}:${task.id}`]);
       if (hasCompleted) count++;
@@ -430,7 +431,7 @@ export function StudentDashboardPage() {
           <div className="stat-card-label">Practice Tests</div>
           <div className="stat-card-value">{(practiceTests || []).length}</div>
           <div className="stat-card-sub">
-            {(practiceTests || []).length ? `Latest: PT ${practiceTests[practiceTests.length - 1].testNumber}` : 'None yet'}
+            {(practiceTests || []).length ? `Latest: PT ${(practiceTests[practiceTests.length - 1]?.testNumber) || '?'}` : 'None yet'}
           </div>
         </div>
         <div className="stat-card">

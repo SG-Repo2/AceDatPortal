@@ -187,8 +187,9 @@ export function StudentWeeklyPlanPage() {
     return <div style={{ padding: 30, color: 'var(--text-muted)' }}>No weekly plan assigned yet.</div>;
   }
 
-  const activeDay = weeklyPlan.days[activeDayIndex] || weeklyPlan.days[0];
-  const activeTasks = activeDay.tasks || [];
+  const days = weeklyPlan.days || [];
+  const activeDay = days[activeDayIndex] || days[0] || null;
+  const activeTasks = activeDay?.tasks || [];
   const activeCompleted = activeTasks.filter((t) => taskCompletion[`${currentStudent.id}:${t.id}`]).length;
   const activeMinutes = activeTasks.reduce((s, t) => s + (t.minutes || t.mins || 0), 0);
 
@@ -243,7 +244,7 @@ export function StudentWeeklyPlanPage() {
         display: 'grid', gridTemplateColumns: 'repeat(7, 1fr)', gap: 6,
         marginBottom: 20,
       }}>
-        {weeklyPlan.days.map((day, index) => {
+        {(weeklyPlan.days || []).map((day, index) => {
           const dayTasks = day.tasks || [];
           const dayDone = dayTasks.filter((t) => taskCompletion[`${currentStudent.id}:${t.id}`]).length;
           return (

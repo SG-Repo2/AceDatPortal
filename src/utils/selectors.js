@@ -85,10 +85,14 @@ export function getStudentProgressSeries(student, practiceTests = []) {
   const tests = getStudentPracticeTests(practiceTests, student?.id);
   return tests.map((test) => ({
     label: `PT ${test.testNumber}`,
-    score: DAT_SECTION_CODES
-      .map((code) => getSectionScore(test, code))
-      .filter((value) => value !== null)
-      .reduce((sum, value, _, values) => sum + (value / values.length), 0),
+    score: (() => {
+      const scores = DAT_SECTION_CODES
+        .map((code) => getSectionScore(test, code))
+        .filter((value) => value !== null);
+      return scores.length > 0
+        ? scores.reduce((sum, value) => sum + value, 0) / scores.length
+        : 0;
+    })(),
   }));
 }
 

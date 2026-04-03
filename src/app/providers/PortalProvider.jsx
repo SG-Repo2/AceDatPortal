@@ -906,48 +906,59 @@ export function PortalProvider({ children }) {
   // ── Bootstrap ─────────────────────────────────────────────────
   useEffect(() => {
     (async () => {
-      const storedSession = readLS(LS_SESSION);
-      const { students: loadedStudents } = await loadAllData(storedSession);
-
-      if (storedSession?.role) {
-        // Check session expiration (24 hours)
-        const loginAge = Date.now() - (storedSession.loginAt || 0);
-        const MAX_SESSION_AGE = 24 * 60 * 60 * 1000; // 24 hours
-        if (loginAge > MAX_SESSION_AGE) {
-          if (typeof window !== 'undefined') {
-            window.localStorage.removeItem(LS_SESSION);
-          }
-          setLoading(false);
-          return;
+      try {
+        const storedSession = readLS(LS_SESSION);
+        let loadedStudents = [];
+        try {
+          const result = await loadAllData(storedSession);
+          loadedStudents = result?.students || [];
+        } catch (loadErr) {
+          console.error('[Bootstrap] Data load failed:', loadErr);
+          // Continue with empty data so the app still renders
         }
 
-        const restoredStudent = storedSession.studentId
-          ? (loadedStudents || []).find((student) => student.id === storedSession.studentId) || null
-          : null;
-
-        if (storedSession.role === 'student' && !restoredStudent) {
-          if (typeof window !== 'undefined') {
-            window.localStorage.removeItem(LS_SESSION);
+        if (storedSession?.role) {
+          // Check session expiration (24 hours)
+          const loginAge = Date.now() - (storedSession.loginAt || 0);
+          const MAX_SESSION_AGE = 24 * 60 * 60 * 1000; // 24 hours
+          if (loginAge > MAX_SESSION_AGE) {
+            if (typeof window !== 'undefined') {
+              window.localStorage.removeItem(LS_SESSION);
+            }
+            setLoading(false);
+            return;
           }
-          setLoading(false);
-          return;
-        }
 
-        setSession(storedSession);
-        setCurrentProfile({
-          id: storedSession.profileId,
-          role: storedSession.role,
-          name: storedSession.name,
-          email: storedSession.email || '',
-          studentId: storedSession.studentId || null,
-          homePath: storedSession.homePath || (storedSession.role === 'coach' ? '/coach/dashboard' : '/student/dashboard'),
-          label: storedSession.role === 'coach' ? 'Coach Workspace' : `${storedSession.name} Portal`,
-        });
-        setCurrentStudent(restoredStudent);
-        
-        // Track last active timestamp
-        const lastActiveKey = `acethedat.lastActive.${storedSession.email}`;
-        localStorage.setItem(lastActiveKey, Date.now().toString());
+          const restoredStudent = storedSession.studentId
+            ? loadedStudents.find((student) => student.id === storedSession.studentId) || null
+            : null;
+
+          if (storedSession.role === 'student' && !restoredStudent) {
+            if (typeof window !== 'undefined') {
+              window.localStorage.removeItem(LS_SESSION);
+            }
+            setLoading(false);
+            return;
+          }
+
+          setSession(storedSession);
+          setCurrentProfile({
+            id: storedSession.profileId,
+            role: storedSession.role,
+            name: storedSession.name,
+            email: storedSession.email || '',
+            studentId: storedSession.studentId || null,
+            homePath: storedSession.homePath || (storedSession.role === 'coach' ? '/coach/dashboard' : '/student/dashboard'),
+            label: storedSession.role === 'coach' ? 'Coach Workspace' : `${storedSession.name} Portal`,
+          });
+          setCurrentStudent(restoredStudent);
+
+          // Track last active timestamp
+          const lastActiveKey = `acethedat.lastActive.${storedSession.email}`;
+          localStorage.setItem(lastActiveKey, Date.now().toString());
+        }
+      } catch (err) {
+        console.error('[Bootstrap] Unexpected error:', err);
       }
 
       setLoading(false);
@@ -962,68 +973,86 @@ export function PortalProvider({ children }) {
 
   // ── Auth ──────────────────────────────────────────────────────
   const loginWithCredentials = useCallback(async (email, password) => {
-    let credential = null;
-    const hashedPw = await hashPassword(password);
+    try {
+      let credential = null;
+      const hashedPw = await hashPassword(password);
 
-    if (USE_AIRTABLE) {
-      const user = await ATUsers.findByEmail(email.trim());
-      if (user && (user.password === password || user.password === hashedPw)) {
-        credential = user;
-      }
-    }
-
-    // Fall back to localStorage / bootstrap
-    if (!credential) {
-      const users = normalizeUsers(readLS(LS_USERS));
-      writeLS(LS_USERS, users);
-      credential = users[email.trim().toLowerCase()];
-      if (!credential || (credential.password !== password && credential.password !== hashedPw)) {
-        return { success: false, error: 'Invalid email or password' };
-      }
-    }
-
-    const nextSession = {
-      email: credential.email,
-      profileId: credential.profileId,
-      role: credential.role,
-      name: credential.name,
-      studentId: credential.studentId,
-      homePath: credential.homePath,
-      loginAt: Date.now(),
-    };
-
-    writeLS(LS_SESSION, nextSession);
-    setSession(nextSession);
-
-    const profile = {
-      id: credential.profileId,
-      role: credential.role,
-      name: credential.name,
-      email: credential.email,
-      studentId: credential.studentId,
-      homePath: credential.homePath,
-      label: credential.role === 'coach' ? 'Coach Workspace' : `${credential.name} Portal`,
-    };
-    setCurrentProfile(profile);
-
-    const { students: loadedStudents } = await loadAllData({ role: credential.role, studentId: credential.studentId });
-    if (credential.studentId) {
-      const foundStudent = (loadedStudents || []).find((student) => student.id === credential.studentId) || null;
-      if (!foundStudent) {
-        if (typeof window !== 'undefined') {
-          window.localStorage.removeItem(LS_SESSION);
+      if (USE_AIRTABLE) {
+        try {
+          const user = await ATUsers.findByEmail(email.trim());
+          if (user && (user.password === password || user.password === hashedPw)) {
+            credential = user;
+          }
+        } catch (airtableErr) {
+          console.error('[Login] Airtable auth lookup failed:', airtableErr);
+          // Fall through to localStorage
         }
-        setSession(null);
-        setCurrentProfile(null);
-        setCurrentStudent(null);
-        return { success: false, error: 'This student account is no longer active.' };
       }
-      setCurrentStudent(foundStudent);
-    } else {
-      setCurrentStudent(null);
-    }
 
-    return { success: true, profile };
+      // Fall back to localStorage / bootstrap
+      if (!credential) {
+        const users = normalizeUsers(readLS(LS_USERS));
+        writeLS(LS_USERS, users);
+        credential = users[email.trim().toLowerCase()];
+        if (!credential || (credential.password !== password && credential.password !== hashedPw)) {
+          return { success: false, error: 'Invalid email or password' };
+        }
+      }
+
+      const nextSession = {
+        email: credential.email,
+        profileId: credential.profileId,
+        role: credential.role,
+        name: credential.name,
+        studentId: credential.studentId,
+        homePath: credential.homePath,
+        loginAt: Date.now(),
+      };
+
+      writeLS(LS_SESSION, nextSession);
+      setSession(nextSession);
+
+      const profile = {
+        id: credential.profileId,
+        role: credential.role,
+        name: credential.name,
+        email: credential.email,
+        studentId: credential.studentId,
+        homePath: credential.homePath,
+        label: credential.role === 'coach' ? 'Coach Workspace' : `${credential.name} Portal`,
+      };
+      setCurrentProfile(profile);
+
+      let loadedStudents = [];
+      try {
+        const result = await loadAllData({ role: credential.role, studentId: credential.studentId });
+        loadedStudents = result?.students || [];
+      } catch (loadErr) {
+        console.error('[Login] Data load failed:', loadErr);
+        // Continue with empty data — the student can still see the shell
+      }
+
+      if (credential.studentId) {
+        const foundStudent = loadedStudents.find((student) => student.id === credential.studentId) || null;
+        if (!foundStudent) {
+          if (typeof window !== 'undefined') {
+            window.localStorage.removeItem(LS_SESSION);
+          }
+          setSession(null);
+          setCurrentProfile(null);
+          setCurrentStudent(null);
+          return { success: false, error: 'This student account is no longer active.' };
+        }
+        setCurrentStudent(foundStudent);
+      } else {
+        setCurrentStudent(null);
+      }
+
+      return { success: true, profile };
+    } catch (err) {
+      console.error('[Login] Unexpected error:', err);
+      return { success: false, error: 'Something went wrong during login. Please try again.' };
+    }
   }, [loadAllData]);
 
   const logout = useCallback(() => {

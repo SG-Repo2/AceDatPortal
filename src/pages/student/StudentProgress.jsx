@@ -6,7 +6,7 @@ export function StudentProgress() {
 
   if (!currentStudent || !weeklyPlan) return <div style={{ color: 'var(--text-lo)', padding: 40 }}>No data available.</div>;
 
-  const allTasks = weeklyPlan.days.flatMap(d => d.tasks);
+  const allTasks = (weeklyPlan.days || []).flatMap(d => d.tasks || []);
   const totalDone = allTasks.filter(t => taskCompletion[`${currentStudent?.id}:${t.id}`]).length;
   const totalTasks = allTasks.length;
   const weekPct = totalTasks > 0 ? Math.round(totalDone / totalTasks * 100) : 0;
@@ -20,9 +20,10 @@ export function StudentProgress() {
   });
 
   // Daily completion
-  const dayStats = weeklyPlan.days.map(d => {
-    const done = d.tasks.filter(t => taskCompletion[`${currentStudent?.id}:${t.id}`]).length;
-    return { label: d.short, done, total: d.tasks.length, pct: d.tasks.length > 0 ? Math.round(done / d.tasks.length * 100) : 0 };
+  const dayStats = (weeklyPlan.days || []).map(d => {
+    const tasks = d.tasks || [];
+    const done = tasks.filter(t => taskCompletion[`${currentStudent?.id}:${t.id}`]).length;
+    return { label: d.short, done, total: tasks.length, pct: tasks.length > 0 ? Math.round(done / tasks.length * 100) : 0 };
   });
 
   const totalMins = allTasks.reduce((a, t) => a + (t.mins || 0), 0);
@@ -103,7 +104,7 @@ export function StudentProgress() {
           <span className="panel-title">Current Section Scores</span>
           <span className="tag tag-muted">Baseline</span>
         </div>
-        {Object.entries(currentStudent.sections).map(([sec, val]) => (
+        {Object.entries(currentStudent.sections || {}).map(([sec, val]) => (
           <div key={sec} className="score-bar">
             <div className="score-bar-label">{sec}</div>
             <div className="score-bar-track">
