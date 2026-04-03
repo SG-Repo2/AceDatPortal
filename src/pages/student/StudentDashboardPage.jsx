@@ -1,12 +1,11 @@
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { DashboardSkeleton } from '../../components/LoadingSkeleton';
-import { PracticeTestTrendChart } from '../../components/charts/PracticeTestTrendChart';
 import { WelcomeModal } from '../../components/WelcomeModal';
-import { getMqlStatsBySection, getMqlStatsBySectionAndErrorType, getStudentTrendSeries, getStudentUsageSummary } from '../../utils/selectors';
+import { getMqlStatsBySection, getStudentTrendSeries, getStudentUsageSummary } from '../../utils/selectors';
 import { formatHours } from '../../utils/formatters';
-import { PageShell } from '../../components/common/PageShell';
+import { SUBJECTS, DAT_SECTION_CODES, SECTION_CODE_TO_KEY, calculateStudyAllocation } from '../../features/schedules/utils';
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -15,14 +14,184 @@ function getGreeting() {
   return 'Good evening';
 }
 
+function getTodayDayKey() {
+  return new Date().toLocaleDateString('en-US', { weekday: 'long' });
+}
+
+/** SVG ring progress indicator — Haniyeh-inspired */
+function ProgressRing({ percent, size = 88, stroke = 6, label }) {
+  const radius = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference - (Math.min(percent, 100) / 100) * circumference;
+  const color = percent >= 80 ? 'var(--success)' : percent >= 40 ? 'var(--gold)' : 'var(--danger)';
+
+  return (
+    <div style={{ position: 'relative', width: size, height: size, flexShrink: 0 }}>
+      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
+        <circle cx={size / 2} cy={size / 2} r={radius} fill="none" stroke="var(--border)" strokeWidth={stroke} />
+        <circle
+          cx={size / 2} cy={size / 2} r={radius}
+          fill="none" stroke={color} strokeWidth={stroke}
+          strokeDasharray={circumference} strokeDashoffset={offset}
+          strokeLinecap="round"
+          style={{ transition: 'stroke-dashoffset 0.6s ease' }}
+        />
+      </svg>
+      <div style={{
+        position: 'absolute', inset: 0,
+        display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center',
+      }}>
+        <span style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-hi)', lineHeight: 1 }}>{Math.round(percent)}%</span>
+        {label && <span style={{ fontSize: 10, color: 'var(--text-lo)', marginTop: 2 }}>{label}</span>}
+      </div>
+    </div>
+  );
+}
+
+/** Streak counter pill */
+function StreakBadge({ count }) {
+  if (!count) return null;
+  return (
+    <span style={{
+      display: 'inline-flex', alignItems: 'center', gap: 4,
+      padding: '4px 10px', borderRadius: 'var(--r-pill)',
+      background: 'var(--gold-bg)', border: '1px solid var(--gold-border)',
+      fontSize: 12, fontWeight: 700, color: 'var(--gold)',
+    }}>
+      <span style={{ fontSize: 14 }}>&#x1F525;</span> {count} day streak
+    </span>
+  );
+}
+
+/** Single task row with completion toggle and quality signals */
+function TaskRow({ task, done, onToggle, studentId }) {
+  const subjectMeta = task.section ? SUBJECTS[task.section] : null;
+
+  return (
+    <button
+      type="button"
+      onClick={onToggle}
+      className="today-task-row"
+      style={{
+        display: 'flex', alignItems: 'center', gap: 14,
+        width: '100%', textAlign: 'left', cursor: 'pointer',
+        padding: '14px 16px', borderRadius: 'var(--r-md)',
+        border: '1px solid var(--border)',
+        background: done ? 'var(--success-bg)' : 'var(--bg-panel-hover)',
+        opacity: done ? 0.7 : 1,
+        transition: 'all 0.2s ease',
+      }}
+    >
+      {/* Checkbox */}
+      <div style={{
+        width: 22, height: 22, borderRadius: 6, flexShrink: 0,
+        border: done ? 'none' : '2px solid var(--border)',
+        background: done ? 'var(--success)' : 'transparent',
+        display: 'flex', alignItems: 'center', justifyContent: 'center',
+        transition: 'all 0.2s ease',
+      }}>
+        {done && (
+          <svg width="13" height="10" viewBox="0 0 13 10" fill="none">
+            <path d="M1.5 5L5 8.5L11.5 1.5" stroke="#09160e" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+          </svg>
+        )}
+      </div>
+
+      {/* Content */}
+      <div style={{ flex: 1, minWidth: 0 }}>
+        {subjectMeta && (
+          <div style={{
+            fontSize: 11, fontWeight: 700, letterSpacing: '0.03em',
+            color: subjectMeta.color, marginBottom: 3,
+          }}>
+            {subjectMeta.label}
+          </div>
+        )}
+        <div style={{
+          fontSize: 14, fontWeight: 500,
+          color: 'var(--text-hi)',
+          textDecoration: done ? 'line-through' : 'none',
+          overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap',
+        }}>
+          {task.text || 'Study task'}
+        </div>
+        {task.note && (
+          <div style={{ fontSize: 12, color: 'var(--text-lo)', marginTop: 2 }}>
+            {task.note}
+          </div>
+        )}
+      </div>
+
+      {/* Duration badge */}
+      <div style={{
+        fontSize: 12, fontWeight: 600, color: 'var(--text-mid)',
+        padding: '3px 8px', borderRadius: 'var(--r-sm)',
+        background: 'var(--bg-surface)',
+        whiteSpace: 'nowrap',
+      }}>
+        {task.minutes || task.mins || 0}m
+      </div>
+    </button>
+  );
+}
+
+/** Coach card — prominent card for coach notes */
+function CoachCard({ note, coachName = 'Coach' }) {
+  if (!note) return null;
+  return (
+    <div style={{
+      padding: '18px 20px', borderRadius: 'var(--r-lg)',
+      background: 'linear-gradient(135deg, var(--gold-bg) 0%, var(--bg-panel) 100%)',
+      border: '1px solid var(--gold-border)',
+      marginBottom: 20,
+    }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 10 }}>
+        <div style={{
+          width: 34, height: 34, borderRadius: '50%',
+          background: 'var(--gold)', color: '#09160e',
+          display: 'flex', alignItems: 'center', justifyContent: 'center',
+          fontSize: 14, fontWeight: 800,
+        }}>
+          {coachName[0]}
+        </div>
+        <div>
+          <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)' }}>Note from {coachName}</div>
+          <div style={{ fontSize: 11, color: 'var(--text-lo)' }}>Your coach</div>
+        </div>
+      </div>
+      <div style={{ fontSize: 14, color: 'var(--text-hi)', lineHeight: 1.6 }}>{note}</div>
+    </div>
+  );
+}
+
+/** Compact section score pill used in the weekly overview */
+function SectionPill({ code, hours }) {
+  const key = SECTION_CODE_TO_KEY[code];
+  const meta = SUBJECTS[key];
+  if (!meta) return null;
+  return (
+    <div style={{
+      padding: '8px 12px', borderRadius: 'var(--r-md)',
+      background: meta.surface, border: `1px solid ${meta.color}22`,
+      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
+    }}>
+      <span style={{ fontSize: 11, fontWeight: 700, color: meta.color }}>{key}</span>
+      <span style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-hi)' }}>{hours}h</span>
+    </div>
+  );
+}
+
 export function StudentDashboardPage() {
   const {
     currentStudent,
     sessions,
     weeklyPlan,
     taskCompletion,
+    toggleTask,
     practiceTests,
     mqlEntries,
+    notes,
+    saveNote,
   } = usePortal();
 
   const usageSummary = useMemo(
@@ -34,125 +203,244 @@ export function StudentDashboardPage() {
     return <DashboardSkeleton />;
   }
 
-  const allTasks = weeklyPlan?.days?.flatMap((day) => day.tasks || []) || [];
-  const completedTasks = allTasks.filter((task) => taskCompletion[`${currentStudent.id}:${task.id}`]).length;
-  const studentTests = practiceTests.filter((test) => test.studentId === currentStudent.id);
-  const studentTestSeries = getStudentTrendSeries(practiceTests, currentStudent.id);
-  const mqlBySection = getMqlStatsBySection(mqlEntries, currentStudent.id);
-  const mqlBySectionAndErrorType = getMqlStatsBySectionAndErrorType(mqlEntries, currentStudent.id);
+  // ── Today's data ────────────────────────────────────────
+  const todayLabel = getTodayDayKey();
+  const todayDay = weeklyPlan?.days?.find((day) => day.isToday) || weeklyPlan?.days?.[0];
+  const todayTasks = todayDay?.tasks || [];
+  const todayCompleted = todayTasks.filter((task) => taskCompletion[`${currentStudent.id}:${task.id}`]).length;
+  const todayTotal = todayTasks.length;
+  const todayPct = todayTotal > 0 ? Math.round((todayCompleted / todayTotal) * 100) : 0;
+  const todayDone = todayTotal > 0 && todayCompleted === todayTotal;
 
+  // ── Weekly data ─────────────────────────────────────────
+  const allTasks = weeklyPlan?.days?.flatMap((day) => day.tasks || []) || [];
+  const weekCompleted = allTasks.filter((task) => taskCompletion[`${currentStudent.id}:${task.id}`]).length;
+  const weekTotal = allTasks.length;
+  const weekPct = weekTotal > 0 ? Math.round((weekCompleted / weekTotal) * 100) : 0;
+
+  // ── Streak (consecutive days with at least one completed task) ──
+  const streak = useMemo(() => {
+    if (!weeklyPlan?.days) return 0;
+    const todayIndex = weeklyPlan.days.findIndex((day) => day.isToday);
+    if (todayIndex < 0) return 0;
+    let count = 0;
+    for (let i = todayIndex; i >= 0; i--) {
+      const dayTasks = weeklyPlan.days[i]?.tasks || [];
+      if (dayTasks.length === 0) continue; // skip rest days
+      const hasCompleted = dayTasks.some((task) => taskCompletion[`${currentStudent.id}:${task.id}`]);
+      if (hasCompleted) count++;
+      else break;
+    }
+    return count;
+  }, [weeklyPlan, taskCompletion, currentStudent]);
+
+  // ── Study allocation for section pills ──────────────────
+  const studentPTs = practiceTests.filter((test) => test.studentId === currentStudent.id);
+  const studentMQL = mqlEntries.filter((entry) => entry.studentId === currentStudent.id);
+  const allocation = useMemo(() => calculateStudyAllocation({
+    ...currentStudent,
+    practiceTests: studentPTs,
+    mqlEntries: studentMQL,
+  }), [currentStudent, studentPTs, studentMQL]);
+
+  // ── MQL stats ───────────────────────────────────────────
+  const mqlBySection = getMqlStatsBySection(mqlEntries, currentStudent.id);
+  const totalMql = Object.values(mqlBySection).reduce((sum, count) => sum + count, 0);
+
+  // ── Greeting & motivational message ─────────────────────
   const greeting = getGreeting();
-  const weeklyPct = allTasks.length > 0 ? Math.round((completedTasks / allTasks.length) * 100) : 0;
+  const motivationalMessage = todayDone
+    ? "All tasks done today — great work!"
+    : todayTotal > 0
+      ? `${todayTotal - todayCompleted} task${todayTotal - todayCompleted === 1 ? '' : 's'} left today. You've got this.`
+      : 'No tasks scheduled for today.';
+
+  // ── Today's note ────────────────────────────────────────
+  const todayNoteKey = todayDay ? `${currentStudent.id}:${todayDay.id}` : null;
+  const todayNote = todayNoteKey ? (notes[todayNoteKey] || '') : '';
 
   return (
-    <PageShell
-      variant="dashboard"
-      eyebrow="Student Dashboard"
-      title={`${greeting}, ${currentStudent.name}`}
-      subtitle={completedTasks > 0
-        ? `You've completed ${completedTasks} of ${allTasks.length} tasks this week — ${weeklyPct >= 70 ? 'keep the momentum going!' : 'keep pushing!'}`
-        : 'Track your DAT progress with practice tests, MQL patterns, and your weekly plan.'}
-    >
+    <div className="animate-in" style={{ maxWidth: 820, margin: '0 auto' }}>
       <WelcomeModal studentName={currentStudent?.name} />
 
-      {/* Coach Note */}
-      {currentStudent.coachNote && (
-        <div className="coach-card">
-          <div className="flex-between mb-sm">
-            <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <div className="coach-avatar">T</div>
-              <div>
-                <div style={{ fontSize: 'var(--text-sm, 13px)', fontWeight: 700, color: 'var(--gold)' }}>Coach Note</div>
-                <div style={{ fontSize: 11, color: 'var(--text-lo)' }}>From your coach</div>
-              </div>
-            </div>
+      {/* ── Hero: Greeting + Progress Ring ── */}
+      <div style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        gap: 24, padding: '28px 0 20px', flexWrap: 'wrap',
+      }}>
+        <div style={{ flex: 1, minWidth: 200 }}>
+          <div style={{ fontSize: 13, color: 'var(--text-lo)', fontWeight: 600, letterSpacing: '0.05em', textTransform: 'uppercase', marginBottom: 4 }}>
+            {todayLabel}
           </div>
-          <div className="coach-note-text">{currentStudent.coachNote}</div>
+          <h1 style={{
+            fontSize: 28, fontWeight: 800, color: 'var(--text-hi)',
+            fontFamily: "'Playfair Display', serif", margin: '0 0 8px',
+          }}>
+            {greeting}, {currentStudent.name?.split(' ')[0] || 'Student'}
+          </h1>
+          <p style={{ fontSize: 15, color: 'var(--text-mid)', margin: 0, lineHeight: 1.5 }}>
+            {motivationalMessage}
+          </p>
+          <div style={{ marginTop: 10, display: 'flex', gap: 10, alignItems: 'center', flexWrap: 'wrap' }}>
+            <StreakBadge count={streak} />
+            {weekTotal > 0 && (
+              <span style={{ fontSize: 12, color: 'var(--text-lo)' }}>
+                Week: {weekCompleted}/{weekTotal} tasks ({weekPct}%)
+              </span>
+            )}
+          </div>
         </div>
-      )}
+        {todayTotal > 0 && <ProgressRing percent={todayPct} label="today" />}
+      </div>
 
-      {/* Stats */}
-      <div className="stat-grid stat-grid-4 mb-md">
+      {/* ── Coach Note ── */}
+      <CoachCard note={currentStudent.coachNote} coachName="Coach" />
+
+      {/* ── Today's Tasks (PRIMARY ACTION ZONE) ── */}
+      <div style={{
+        background: 'var(--bg-panel)',
+        borderRadius: 'var(--r-lg)',
+        border: '1px solid var(--border)',
+        marginBottom: 20,
+        overflow: 'hidden',
+      }}>
+        <div style={{
+          padding: '16px 20px',
+          borderBottom: '1px solid var(--border)',
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+        }}>
+          <div>
+            <h2 style={{ margin: 0, fontSize: 17, fontWeight: 700, color: 'var(--text-hi)' }}>
+              Today's Plan
+            </h2>
+            <span style={{ fontSize: 12, color: 'var(--text-lo)' }}>
+              {todayCompleted} of {todayTotal} complete
+              {todayTotal > 0 && ` · ${todayTasks.reduce((sum, t) => sum + (t.minutes || t.mins || 0), 0)} min total`}
+            </span>
+          </div>
+          <Link to="/student/weekly-plan" style={{
+            fontSize: 12, fontWeight: 600, color: 'var(--gold)',
+            textDecoration: 'none', padding: '6px 12px',
+            borderRadius: 'var(--r-sm)', border: '1px solid var(--gold-border)',
+          }}>
+            Full Week
+          </Link>
+        </div>
+
+        <div style={{ padding: '16px 20px', display: 'grid', gap: 8 }}>
+          {todayTasks.length > 0 ? todayTasks.map((task) => (
+            <TaskRow
+              key={task.id}
+              task={task}
+              done={!!taskCompletion[`${currentStudent.id}:${task.id}`]}
+              onToggle={() => toggleTask(task.id)}
+              studentId={currentStudent.id}
+            />
+          )) : (
+            <div style={{
+              padding: 30, textAlign: 'center',
+              color: 'var(--text-muted)', fontSize: 14,
+            }}>
+              {weekTotal > 0
+                ? "No tasks scheduled for today. Enjoy your rest day!"
+                : "No weekly plan yet. Ask your coach to publish one."}
+            </div>
+          )}
+        </div>
+
+        {/* Daily reflection / notes */}
+        {todayDay && (
+          <div style={{ padding: '0 20px 16px' }}>
+            <textarea
+              className="form-textarea"
+              value={todayNote}
+              onChange={(e) => saveNote(todayDay.id, e.target.value)}
+              placeholder="How did today's study go? Any reflections for your coach..."
+              style={{ minHeight: 60, fontSize: 13 }}
+            />
+          </div>
+        )}
+      </div>
+
+      {/* ── Stats Row ── */}
+      <div style={{
+        display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
+        gap: 12, marginBottom: 20,
+      }}>
         <div className="stat-card">
-          <div className="stat-card-label">Plan Progress</div>
-          <div className="stat-card-value" style={{ color: 'var(--gold)' }}>{completedTasks}/{allTasks.length}</div>
-          <div className="stat-card-sub">tasks completed this week</div>
+          <div className="stat-card-label">Week Progress</div>
+          <div className="stat-card-value" style={{ color: 'var(--gold)' }}>{weekPct}%</div>
+          <div className="stat-card-sub">{weekCompleted}/{weekTotal} tasks</div>
         </div>
         <div className="stat-card">
           <div className="stat-card-label">Practice Tests</div>
-          <div className="stat-card-value">{studentTests.length}</div>
-          <div className="stat-card-sub">{studentTests.length ? `latest PT ${studentTests[studentTests.length - 1].testNumber}` : 'no tests yet'}</div>
+          <div className="stat-card-value">{studentPTs.length}</div>
+          <div className="stat-card-sub">
+            {studentPTs.length ? `Latest: PT ${studentPTs[studentPTs.length - 1].testNumber}` : 'None yet'}
+          </div>
         </div>
         <div className="stat-card">
           <div className="stat-card-label">MQL Entries</div>
-          <div className="stat-card-value" style={{ color: 'var(--success)' }}>{Object.values(mqlBySection).reduce((sum, count) => sum + count, 0)}</div>
-          <div className="stat-card-sub">manual missed question logs</div>
+          <div className="stat-card-value" style={{ color: 'var(--success)' }}>{totalMql}</div>
+          <div className="stat-card-sub">missed question logs</div>
         </div>
         <div className="stat-card">
-          <div className="stat-card-label">Hours Used</div>
+          <div className="stat-card-label">Hours</div>
           <div className="stat-card-value" style={{ color: 'var(--gold)' }}>
             {formatHours(usageSummary?.hoursUsed || 0)}
           </div>
           <div className="stat-card-sub">
-            {usageSummary?.sessionCount || 0} sessions · {formatHours(usageSummary?.remainingHours || 0)} of {usageSummary?.totalPackageHours || 0} remaining
+            {formatHours(usageSummary?.remainingHours || 0)} of {usageSummary?.totalPackageHours || 0} remaining
           </div>
         </div>
       </div>
 
-      {/* Practice Test Trends */}
-      <div className="panel mb-md">
-        <div className="panel-header">
-          <span className="panel-title">Practice Test Trends</span>
-          <Link className="btn btn-gold" to="/student/practice-tests">Log Practice Test</Link>
+      {/* ── Study Allocation ── */}
+      <div style={{
+        background: 'var(--bg-panel)', borderRadius: 'var(--r-lg)',
+        border: '1px solid var(--border)', padding: '16px 20px',
+        marginBottom: 20,
+      }}>
+        <div style={{
+          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
+          marginBottom: 14,
+        }}>
+          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--text-hi)' }}>
+            Recommended Hours This Week
+          </h3>
+          <Link to="/student/weekly-plan" style={{ fontSize: 12, color: 'var(--gold)', textDecoration: 'none' }}>
+            View Plan
+          </Link>
         </div>
-        <PracticeTestTrendChart tests={studentTests} />
-        {studentTestSeries.length > 0 && (
-          <p style={{ marginTop: 12, fontSize: 12, color: 'var(--text-lo)' }}>
-            Line chart plots BIO, GCH, OCH, PAT, RCT, and QRT trends across saved practice tests.
-          </p>
-        )}
-      </div>
-
-      {/* Bottom Grid */}
-      <div className="resp-grid-2col">
-        <div className="panel">
-          <div className="panel-header">
-            <span className="panel-title">MQL Summary</span>
-            <Link className="btn btn-subtle" to="/student/mql">Open MQL</Link>
-          </div>
-          <div style={{ display: 'grid', gap: 12 }}>
-            {Object.keys(mqlBySectionAndErrorType).length > 0 ? Object.entries(mqlBySectionAndErrorType).map(([section, counts]) => (
-              <div key={section} className="card-interactive" style={{ padding: '12px 14px', cursor: 'default' }}>
-                <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 8 }}>
-                  {section} ({mqlBySection[section] || 0})
-                </div>
-                <div style={{ display: 'grid', gap: 6, fontSize: 12, color: 'var(--text-lo)' }}>
-                  {Object.entries(counts).map(([errorType, count]) => (
-                    <div key={errorType} className="flex-between">
-                      <span>{errorType}</span>
-                      <strong style={{ color: 'var(--text-hi)' }}>{count}</strong>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )) : (
-              <div style={{ color: 'var(--text-muted)', fontSize: 13 }}>No MQL entries yet.</div>
-            )}
-          </div>
-        </div>
-
-        <div className="panel">
-          <div className="panel-header">
-            <span className="panel-title">Quick Links</span>
-          </div>
-          <div style={{ display: 'grid', gap: 10 }}>
-            <Link className="btn btn-subtle" to="/student/weekly-plan">View Weekly Plan</Link>
-            <Link className="btn btn-subtle" to="/student/practice-tests">Add Practice Test</Link>
-            <Link className="btn btn-subtle" to="/student/mql">Add MQL Entry</Link>
-            <Link className="btn btn-subtle" to="/student/payments">View Payments</Link>
-          </div>
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(auto-fit, minmax(72px, 1fr))',
+          gap: 8,
+        }}>
+          {DAT_SECTION_CODES.map((code) => (
+            <SectionPill key={code} code={code} hours={allocation[code] || 0} />
+          ))}
         </div>
       </div>
-    </PageShell>
+
+      {/* ── Quick Actions ── */}
+      <div style={{
+        display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))',
+        gap: 10, marginBottom: 28,
+      }}>
+        <Link className="btn btn-gold" to="/student/practice-tests" style={{ textAlign: 'center' }}>
+          Log Practice Test
+        </Link>
+        <Link className="btn btn-subtle" to="/student/mql" style={{ textAlign: 'center' }}>
+          Log MQL Entry
+        </Link>
+        <Link className="btn btn-subtle" to="/student/weekly-plan" style={{ textAlign: 'center' }}>
+          Weekly Plan
+        </Link>
+        <Link className="btn btn-subtle" to="/student/strategy-guide" style={{ textAlign: 'center' }}>
+          Strategy Guides
+        </Link>
+      </div>
+    </div>
   );
 }
