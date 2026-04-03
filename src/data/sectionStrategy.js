@@ -36,13 +36,17 @@ export const SECTION_STRATEGIES = {
           detail: 'Bio gives you 90 seconds per question. Practice under time pressure so you learn to move through easy questions fast and bank time for harder ones.',
         },
       ],
-      watchFor: 'Bio anxiety spiral: spending 3+ hours per day on Bio because it feels like there is always more. Set a hard cap on Bio review time and trust your MQL to guide you to the highest-ROI topics.',
+      watchFor: [
+        'Bio anxiety spiral — spending 3+ hours per day on Bio because it feels like there is always more. Set a hard cap on Bio review time.',
+        'Passive re-reading instead of active recall. If you are just highlighting notes, you are creating an illusion of mastery.',
+        'Trying to memorize every taxonomy detail. Focus on high-yield systems and use your MQL to target weak spots.',
+      ],
       highYield: ['Cell Biology & Molecular Biology', 'Genetics & Inheritance', 'Anatomy & Physiology (organ systems)', 'Developmental Biology', 'Ecology, Evolution, & Classification'],
-      studyModes: {
-        learn: 'Systems-based content review with concept mapping',
-        quiz: 'Timed question banks organized by system',
-        review: 'MQL-driven gap-fill targeting missed concepts',
-      },
+      studyModes: [
+        { name: 'Learn Mode', description: 'Systems-based content review with concept mapping. Organize by organ system, not by chapter.' },
+        { name: 'Quiz Mode', description: 'Timed question banks organized by system. Practice under the 90-second-per-question DAT pace.' },
+        { name: 'Review Mode', description: 'MQL-driven gap-fill targeting your most-missed concepts. Let your error data guide your review.' },
+      ],
     },
   },
 
@@ -75,13 +79,17 @@ export const SECTION_STRATEGIES = {
           detail: 'Real DAT GChem questions mix topics. One question is acid-base, the next is thermodynamics, the next is electrochemistry. Practice in mixed sets so you learn to identify what type of problem you are looking at, not just solve the type you expect.',
         },
       ],
-      watchFor: 'The calculation trap: spending 3+ minutes on a single computation. If you cannot set up the solution in 30 seconds, flag it and move on. Come back with fresh eyes.',
+      watchFor: [
+        'The calculation trap — spending 3+ minutes on a single computation. If you cannot set up the solution in 30 seconds, flag it and move on.',
+        'Over-memorizing formulas without understanding when to apply them. The DAT tests conceptual understanding, not formula recall.',
+        'Doing blocked practice (all acid-base, then all thermo). The real DAT mixes topics — train that way.',
+      ],
       highYield: ['Acid-Base Chemistry (pH, buffers, titrations)', 'Thermodynamics & Thermochemistry', 'Chemical Kinetics', 'Equilibrium (Ksp, Kp, Kc)', 'Electrochemistry (galvanic/electrolytic)', 'Atomic Structure & Periodicity'],
-      studyModes: {
-        learn: 'Conceptual review with worked examples and principle mapping',
-        quiz: 'Mixed-topic timed problem sets with estimation practice',
-        review: 'Error-type analysis from MQL to distinguish knowledge gaps from execution errors',
-      },
+      studyModes: [
+        { name: 'Learn Mode', description: 'Conceptual review with worked examples. Focus on understanding principles and relationships, not memorizing formulas.' },
+        { name: 'Quiz Mode', description: 'Mixed-topic timed problem sets with estimation practice. Train the 15-second setup habit.' },
+        { name: 'Review Mode', description: 'Error-type analysis from your MQL. Distinguish knowledge gaps from execution errors to fix the right thing.' },
+      ],
     },
   },
 
@@ -114,13 +122,17 @@ export const SECTION_STRATEGIES = {
           detail: 'Draw the product. Check: Does it have the right number of carbons? Is stereochemistry correct (retention, inversion, or racemization)? Does the product make sense given the conditions? If the answer does not look right, go back to step 2.',
         },
       ],
-      watchFor: 'Memorization addiction: spending hours making flashcards for individual reactions instead of practicing the decision tree on novel problems. If you cannot classify a reaction you have never seen, your flashcards are not working.',
+      watchFor: [
+        'Memorization addiction — making flashcards for individual reactions instead of practicing the decision tree on novel problems.',
+        'Skipping the classification step and jumping straight to product prediction. If you cannot name the reaction type, you are guessing.',
+        'Ignoring stereochemistry. Many DAT OChem questions hinge on whether the product has retention, inversion, or racemization.',
+      ],
       highYield: ['SN1/SN2/E1/E2 Decision Framework', 'Carbonyl Chemistry (aldehydes, ketones, carboxylic acid derivatives)', 'Aromatic Chemistry (EAS, directing effects)', 'Stereochemistry (R/S, E/Z, optical activity)', 'Oxidation/Reduction Patterns', 'Acid-Base Ranking (pKa trends)'],
-      studyModes: {
-        learn: 'Decision tree walkthrough: classify before solving, every time',
-        quiz: 'Reaction prediction sets: given reactants + conditions, predict product',
-        review: 'MQL-driven gap analysis: which decision tree step is breaking down?',
-      },
+      studyModes: [
+        { name: 'Learn Mode', description: 'Decision tree walkthrough — classify the molecule, reaction type, and conditions before solving. Every time.' },
+        { name: 'Quiz Mode', description: 'Reaction prediction sets: given reactants + conditions, predict the product using the 5-step framework.' },
+        { name: 'Review Mode', description: 'MQL-driven gap analysis — identify which decision tree step is breaking down for your missed questions.' },
+      ],
       decisionTree: {
         title: 'The OChem 5-Step Decision Tree',
         description: 'Use this framework for every OChem question. Do not skip steps. The goal is systematic classification, not pattern matching from memory.',
@@ -164,13 +176,17 @@ export const SECTION_STRATEGIES = {
           detail: 'The PAT section is not ordered by difficulty. You can skip around. Start with your fastest types to bank time, then tackle your slower types with extra seconds.',
         },
       ],
-      watchFor: 'Spending all PAT time on keyholes because they feel hardest. Keyholes are only 15 of 90 questions. Improving your weakest sub-skill by 2 questions is worth more than improving your hardest by 1.',
+      watchFor: [
+        'Spending all PAT time on keyholes because they feel hardest. Keyholes are only 15 of 90 questions.',
+        'Doing marathon PAT sessions (90+ min) instead of daily 15-20 minute drills. Frequency beats duration for spatial skills.',
+        'Not tracking time per question type. If you do not know your pace, you cannot budget time on test day.',
+      ],
       highYield: ['Keyholes (Apertures) — 15 questions', 'Top/Front/End Views — 15 questions', 'Angle Ranking — 15 questions', 'Hole Punching — 15 questions', 'Cube Counting — 15 questions', 'Pattern Folding — 15 questions'],
-      studyModes: {
-        learn: 'Strategy walkthrough for each sub-skill type with worked examples',
-        quiz: 'Timed sub-skill drills (one type at a time, then mixed)',
-        review: 'Sub-skill score tracking to identify which type needs the most drill time',
-      },
+      studyModes: [
+        { name: 'Learn Mode', description: 'Strategy walkthrough for each sub-skill type with worked examples. Master each type individually before mixing.' },
+        { name: 'Quiz Mode', description: 'Timed sub-skill drills — one type per session for the first two weeks, then mixed sets to simulate the real test.' },
+        { name: 'Review Mode', description: 'Sub-skill score tracking to identify which question type needs the most drill time. Focus on your weakest type.' },
+      ],
     },
   },
 
@@ -203,13 +219,17 @@ export const SECTION_STRATEGIES = {
           detail: 'If a question takes more than 90 seconds, pick your best guess and move on. One hard question is not worth two easy questions. Budget: 3 minutes for passage mapping, 12-14 minutes for questions, per passage.',
         },
       ],
-      watchFor: 'Reading every word carefully on the first pass. This is the #1 time killer. Your first pass should be structural (what is where), not comprehensive (what does it all mean).',
+      watchFor: [
+        'Reading every word carefully on the first pass. Your first pass should be structural (what is where), not comprehensive.',
+        'Re-reading the entire passage for each question instead of hunting in the specific paragraph your structure map points to.',
+        'Spending 2+ minutes on a single question. Pick your best guess at 90 seconds and move on — one hard question is not worth two easy ones.',
+      ],
       highYield: ['Passage Structure Mapping', 'Main Idea vs. Detail Questions', 'Inference Questions (what is implied, not stated)', 'Tone and Author Intent', 'Vocabulary in Context'],
-      studyModes: {
-        learn: 'Passage mapping practice: skim structure, predict question types',
-        quiz: 'Full timed passages (16-17 min each) with strict cutoffs',
-        review: 'Question-type analysis: which RC question types are you missing and why?',
-      },
+      studyModes: [
+        { name: 'Learn Mode', description: 'Passage mapping practice — skim for structure, identify paragraph roles, and predict question types before answering.' },
+        { name: 'Quiz Mode', description: 'Full timed passages (16-17 min each) with strict cutoffs. Practice the real pacing from day one.' },
+        { name: 'Review Mode', description: 'Question-type analysis from your MQL — identify which RC question types you are missing and why.' },
+      ],
     },
   },
 
@@ -242,13 +262,17 @@ export const SECTION_STRATEGIES = {
           detail: 'QR gives you 45 minutes for 40 questions (67 seconds each). If a problem takes more than 90 seconds, mark your best guess and move on. The points are equal: a hard question is not worth more than an easy one you skip.',
         },
       ],
-      watchFor: 'The precision trap: trying to compute an exact decimal when the answer choices are spread far apart. If choices are 12, 24, 48, and 96, you do not need the third decimal place.',
+      watchFor: [
+        'The precision trap — computing exact decimals when the answer choices are spread far apart. If choices are 12, 24, 48, and 96, estimation is enough.',
+        'Rushing to calculate before setting up the problem. 15 seconds of setup prevents 2 minutes of wrong-path math.',
+        'Neglecting probability and statistics. These topics consistently appear and many students under-prepare them.',
+      ],
       highYield: ['Probability & Combinatorics', 'Statistics (mean, median, mode, standard deviation)', 'Algebra & Word Problems', 'Geometry & Measurement', 'Percentages, Ratios, & Proportions', 'Applied Math & Conversions'],
-      studyModes: {
-        learn: 'Problem-type classification: identify the pattern before solving',
-        quiz: 'Mixed-topic timed sets with 67-second-per-question target',
-        review: 'Setup-focused review: for each missed question, identify where the translation went wrong',
-      },
+      studyModes: [
+        { name: 'Learn Mode', description: 'Problem-type classification — identify the pattern and write the setup before touching a calculator.' },
+        { name: 'Quiz Mode', description: 'Mixed-topic timed sets targeting 67 seconds per question. Practice estimation before full calculation.' },
+        { name: 'Review Mode', description: 'Setup-focused review from your MQL — for each missed question, pinpoint where the word-to-equation translation failed.' },
+      ],
     },
   },
 };

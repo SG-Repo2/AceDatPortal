@@ -3228,3 +3228,18 @@ a.btn.btn-subtle:hover {
   border-color: var(--gold-border);
   color: var(--gold);
 }
+
+/* Strategy guide expand animation */
+@keyframes fadeSlideIn {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Strategy card hover */
+.strategy-card {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+.strategy-card:hover {
+  border-color: rgba(245,240,232,0.12) !important;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.2);
+}
