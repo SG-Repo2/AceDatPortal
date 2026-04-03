@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { BookOpen, ChevronDown, AlertTriangle, Zap, Target, Brain } from 'lucide-react';
+import { BookOpen, ChevronDown, AlertTriangle, Zap, Target, Brain, Star } from 'lucide-react';
 import { PageShell } from '../../components/common/PageShell';
 import { SECTION_STRATEGIES, getSectionStatus } from '../../data/sectionStrategy';
 import { SUBJECTS } from '../../features/schedules/utils';
@@ -344,6 +344,28 @@ function SectionCard({ sectionKey, strategy, avgScore, expanded, onToggle }) {
                 {studyModeItems.map((mode, i) => (
                   <StudyModeCard key={i} mode={mode} color={color} />
                 ))}
+              </div>
+            </div>
+          )}
+
+          {/* Test Day Tip */}
+          {approach.testDayTip && (
+            <div style={{
+              marginBottom: 24, padding: '16px 18px', borderRadius: 'var(--r-md)',
+              background: 'linear-gradient(135deg, var(--gold-bg) 0%, transparent 60%)',
+              border: '1px solid var(--gold-border)',
+              boxShadow: '0 0 12px rgba(201,168,76,0.08)',
+            }}>
+              <div style={{
+                display: 'flex', alignItems: 'center', gap: 8,
+                marginBottom: 8, fontSize: 12, fontWeight: 700,
+                color: 'var(--gold)', letterSpacing: '0.06em', textTransform: 'uppercase',
+              }}>
+                <Star size={13} />
+                Test Day Tip
+              </div>
+              <div style={{ fontSize: 14, color: 'var(--text-hi)', lineHeight: 1.7 }}>
+                {approach.testDayTip}
               </div>
             </div>
           )}
