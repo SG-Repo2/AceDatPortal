@@ -2,10 +2,12 @@ import { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { usePortal } from '../app/providers/PortalProvider';
 import { studentNavigation, farwaStudentNavigation, coachNavigation, farwaNavigation } from '../config/navigation';
-import { LogOut, Menu, X, RefreshCw } from 'lucide-react';
+import { LogOut, Menu, X, RefreshCw, Sun, Moon } from 'lucide-react';
+import { useTheme } from '../app/providers/ThemeProvider';
 
 export function PortalLayout() {
   const { currentProfile, logout, syncPending, farwaStudentIds } = usePortal();
+  const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -72,6 +74,14 @@ export function PortalLayout() {
               <RefreshCw size={13} className="spin" /> Syncing
             </span>
           )}
+          <button
+            className="theme-toggle"
+            onClick={toggleTheme}
+            title={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+            aria-label={theme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            {theme === 'dark' ? <Sun size={15} /> : <Moon size={15} />}
+          </button>
           <button onClick={handleLogout} className="btn btn-subtle" style={{ padding: '5px 12px', fontSize: 11 }}>
             <LogOut size={13} /> <span className="nav-logout-text">Log out</span>
           </button>

@@ -2880,3 +2880,228 @@ details.panel > div {
     margin: 0.5in;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════
+   LIGHT THEME OVERRIDES
+   Cream-based warm aesthetic — toggled via data-theme="light" on <html>
+   ═══════════════════════════════════════════════════════════════════ */
+
+[data-theme="light"] {
+  /* ── Background System ── */
+  --bg-deep: #f8f4ee;
+  --bg-base: #f4f0e8;
+  --bg-panel: #f0ebe2;
+  --bg-panel-elevated: #ffffff;
+  --bg-panel-hover: #eae5da;
+  --bg-surface: rgba(0,0,0,0.03);
+  --bg-surface-hover: rgba(0,0,0,0.05);
+
+  /* ── Brand (slightly adjusted for light bg) ── */
+  --gold: #b8934a;
+  --gold-light: #d4aa6a;
+  --gold-dim: #8C7235;
+  --gold-bg: rgba(184,147,74,0.1);
+  --gold-border: rgba(184,147,74,0.25);
+  --forest: #1a3a2f;
+  --forest-light: #2d5244;
+
+  /* ── Text ── */
+  --text-hi: rgba(28,28,26,0.88);
+  --text-mid: rgba(28,28,26,0.6);
+  --text-lo: rgba(28,28,26,0.4);
+  --text-muted: rgba(28,28,26,0.22);
+  --ivory: #1c1c1a;
+
+  /* ── Status (adjusted for light bg) ── */
+  --success: #2d6b47;
+  --success-bg: rgba(45,107,71,0.08);
+  --success-border: rgba(45,107,71,0.2);
+  --warning: #9a6b1a;
+  --warning-bg: rgba(154,107,26,0.08);
+  --warning-border: rgba(154,107,26,0.2);
+  --danger: #b03030;
+  --danger-bg: rgba(176,48,48,0.08);
+  --danger-border: rgba(176,48,48,0.2);
+  --info: #2563eb;
+  --info-bg: rgba(37,99,235,0.08);
+  --info-border: rgba(37,99,235,0.2);
+  --purple: #7c3aed;
+  --purple-bg: rgba(124,58,237,0.08);
+  --purple-border: rgba(124,58,237,0.2);
+
+  /* ── Borders & Shadows ── */
+  --border: rgba(28,28,26,0.1);
+  --border-accent: rgba(184,147,74,0.3);
+  --shadow-sm: 0 4px 12px rgba(0,0,0,0.06);
+  --shadow-md: 0 8px 24px rgba(0,0,0,0.08);
+  --shadow-glow: 0 0 20px rgba(184,147,74,0.06);
+}
+
+/* ── Body overrides for light mode ── */
+[data-theme="light"] body {
+  background: #f8f4ee;
+  color: rgba(28,28,26,0.6);
+}
+
+/* Remove dark ambient gradients in light mode */
+[data-theme="light"] body::before {
+  background:
+    radial-gradient(ellipse 80% 55% at 10% 0%, rgba(184,147,74,0.04) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 45% at 90% 100%, rgba(26,58,47,0.03) 0%, transparent 60%),
+    linear-gradient(160deg, #f8f4ee 0%, #f4f0e8 55%, #f0ebe2 100%);
+}
+
+/* Softer gold accent line in light mode */
+[data-theme="light"] body::after {
+  background: linear-gradient(90deg, transparent, rgba(184,147,74,0.4) 40%, rgba(184,147,74,0.4) 60%, transparent);
+}
+
+/* ── Nav / Header ── */
+[data-theme="light"] .nav {
+  background: rgba(248,244,238,0.95);
+  backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
+  border-bottom: 1px solid rgba(28,28,26,0.08);
+}
+
+[data-theme="light"] .nav-logo { color: #1a3a2f; }
+
+[data-theme="light"] .nav-user-name { color: rgba(28,28,26,0.7); }
+
+/* ── Sidebar ── */
+[data-theme="light"] .portal-sidebar {
+  background: #f0ebe2;
+  border-right: 1px solid rgba(28,28,26,0.08);
+}
+
+[data-theme="light"] .nav-item:hover {
+  background: rgba(0,0,0,0.04);
+}
+[data-theme="light"] .nav-item.active {
+  background: var(--gold-bg);
+  color: var(--gold);
+}
+
+/* ── Scrollbar (light) ── */
+[data-theme="light"] ::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.12); }
+[data-theme="light"] ::-webkit-scrollbar-thumb:hover { background: rgba(0,0,0,0.2); }
+
+/* ── Cards and surfaces ── */
+[data-theme="light"] .card-interactive,
+[data-theme="light"] .card-stat {
+  background: #ffffff;
+  border-color: rgba(28,28,26,0.08);
+}
+[data-theme="light"] .card-interactive:hover,
+[data-theme="light"] .card-stat:hover {
+  background: #fafaf8;
+  border-color: rgba(184,147,74,0.25);
+}
+
+/* ── Buttons ── */
+[data-theme="light"] .btn-subtle {
+  color: rgba(28,28,26,0.5);
+  border-color: rgba(28,28,26,0.1);
+}
+[data-theme="light"] .btn-subtle:hover {
+  background: rgba(0,0,0,0.04);
+  color: rgba(28,28,26,0.7);
+}
+
+/* ── Form inputs ── */
+[data-theme="light"] .form-input,
+[data-theme="light"] .form-select,
+[data-theme="light"] .form-textarea {
+  background: #ffffff;
+  border-color: rgba(28,28,26,0.12);
+  color: rgba(28,28,26,0.88);
+}
+[data-theme="light"] .form-input:focus,
+[data-theme="light"] .form-select:focus,
+[data-theme="light"] .form-textarea:focus {
+  border-color: var(--gold);
+}
+[data-theme="light"] .form-input::placeholder,
+[data-theme="light"] .form-textarea::placeholder {
+  color: rgba(28,28,26,0.3);
+}
+
+/* ── Tags/badges ── */
+[data-theme="light"] .tag-muted {
+  background: rgba(28,28,26,0.06);
+  color: rgba(28,28,26,0.5);
+}
+
+/* ── Tables ── */
+[data-theme="light"] .table-wrap {
+  background: #ffffff;
+  border-color: rgba(28,28,26,0.08);
+}
+[data-theme="light"] .tbl th {
+  background: #f4f0e8;
+  color: rgba(28,28,26,0.5);
+  border-color: rgba(28,28,26,0.08);
+}
+[data-theme="light"] .tbl td {
+  border-color: rgba(28,28,26,0.06);
+  color: rgba(28,28,26,0.7);
+}
+[data-theme="light"] .tbl tr:hover td {
+  background: #fafaf8;
+}
+
+/* ── Sync indicator ── */
+[data-theme="light"] .sync-indicator { color: var(--gold); }
+
+/* ── Login page ── */
+[data-theme="light"] .login-container {
+  background: #ffffff;
+  border-color: rgba(28,28,26,0.1);
+}
+
+/* ── Student cards ── */
+[data-theme="light"] .student-card {
+  background: #ffffff;
+  border-color: rgba(28,28,26,0.08);
+}
+[data-theme="light"] .student-card:hover {
+  border-color: rgba(184,147,74,0.3);
+  background: #fafaf8;
+}
+
+/* ── Tab buttons ── */
+[data-theme="light"] .tab-btn {
+  color: rgba(28,28,26,0.5);
+}
+[data-theme="light"] .tab-btn.active,
+[data-theme="light"] .tab-btn:hover {
+  color: var(--gold);
+}
+
+/* ═════════════════════════════════════════════════════════════════
+   THEME TOGGLE BUTTON
+   ═════════════════════════════════════════════════════════════════ */
+.theme-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-sm);
+  background: var(--bg-surface);
+  color: var(--text-mid);
+  cursor: pointer;
+  transition: all var(--duration-base) var(--ease-default);
+  flex-shrink: 0;
+}
+.theme-toggle:hover {
+  background: var(--gold-bg);
+  border-color: var(--gold-border);
+  color: var(--gold);
+}
+.theme-toggle svg {
+  transition: transform var(--duration-slow) var(--ease-default);
+}
+.theme-toggle:hover svg {
+  transform: rotate(15deg);
+}

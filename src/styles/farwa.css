@@ -748,6 +748,117 @@
   flex-shrink: 0;
 }
 
+/* ═══════════════════════════════════════════════════════════════
+   FARWA DARK MODE OVERRIDES
+   When data-theme="dark", swap cream colors for dark equivalents
+   ═══════════════════════════════════════════════════════════════ */
+
+[data-theme="dark"] {
+  --fw-green: #4ade80;
+  --fw-gl: #6ee7a0;
+  --fw-cream: var(--bg-deep, #050c07);
+  --fw-cd: var(--bg-panel, #111810);
+  --fw-gold: #C9A84C;
+  --fw-gll: #E2C97A;
+  --fw-bd: var(--border, rgba(245,240,232,0.07));
+  --fw-muted: rgba(244,237,224,0.55);
+  --fw-hint: rgba(244,237,224,0.35);
+  --fw-red: #f87171;
+  --fw-redl: rgba(248,113,113,0.08);
+  --fw-amber: #eab308;
+  --fw-amberl: rgba(234,179,8,0.08);
+  --fw-em: #4ade80;
+  --fw-eml: rgba(74,222,128,0.08);
+  --fw-ink: rgba(244,237,224,0.88);
+}
+
+[data-theme="dark"] .fw-page { color: var(--fw-ink); }
+
+/* Cards, tables, forms get dark backgrounds */
+[data-theme="dark"] .fw-stat-card,
+[data-theme="dark"] .fw-card,
+[data-theme="dark"] .fw-table-wrap,
+[data-theme="dark"] .fw-cycle-card,
+[data-theme="dark"] .fw-doc-card,
+[data-theme="dark"] .fw-progress-student,
+[data-theme="dark"] .fw-note,
+[data-theme="dark"] .fw-hs-card,
+[data-theme="dark"] .fw-pay-card,
+[data-theme="dark"] .fw-ps-editor-wrap,
+[data-theme="dark"] .fw-ps-stat-card,
+[data-theme="dark"] .fw-ps-limits-card,
+[data-theme="dark"] .fw-grammarly-box,
+[data-theme="dark"] .fw-accordion,
+[data-theme="dark"] .fw-guide-item {
+  background: var(--bg-panel-elevated, #161E13);
+  border-color: var(--border, rgba(245,240,232,0.07));
+}
+
+[data-theme="dark"] .fw-table tr.data-row:hover td,
+[data-theme="dark"] .fw-accordion-header:hover {
+  background: var(--bg-surface-hover, rgba(255,255,255,0.04));
+}
+
+[data-theme="dark"] .fw-accordion-header {
+  background: var(--bg-panel-elevated, #161E13);
+  color: var(--fw-ink);
+}
+
+[data-theme="dark"] .fw-accordion-body {
+  background: var(--bg-panel, #111810);
+  border-color: var(--border);
+}
+
+[data-theme="dark"] .fw-note-green {
+  background: rgba(74,222,128,0.06);
+  border-left-color: #4ade80;
+}
+
+/* Form inputs in dark */
+[data-theme="dark"] .fw-input,
+[data-theme="dark"] .fw-form-group input,
+[data-theme="dark"] .fw-form-group select,
+[data-theme="dark"] .fw-form-group textarea,
+[data-theme="dark"] .fw-ps-textarea,
+[data-theme="dark"] .fw-notes-area,
+[data-theme="dark"] .fw-add-milestone input {
+  background: var(--bg-panel, #111810);
+  border-color: var(--border);
+  color: var(--fw-ink);
+}
+
+[data-theme="dark"] .fw-add-form {
+  background: var(--bg-panel, #111810);
+  border-color: var(--border);
+}
+
+[data-theme="dark"] .fw-ps-bar-wrap {
+  background: var(--bg-panel, #111810);
+}
+
+/* Stat values use gold instead of green for dark mode contrast */
+[data-theme="dark"] .fw-stat-value,
+[data-theme="dark"] .fw-hs-val,
+[data-theme="dark"] .fw-pay-card-value,
+[data-theme="dark"] .fw-ps-count-num,
+[data-theme="dark"] .fw-ps-stat-card-value,
+[data-theme="dark"] .fw-table td.money {
+  color: var(--gold, #C9A84C);
+}
+
+/* Ghost buttons */
+[data-theme="dark"] .fw-btn-ghost {
+  border-color: var(--border);
+  color: var(--fw-muted);
+}
+[data-theme="dark"] .fw-btn-ghost:hover {
+  border-color: var(--gold-border);
+  color: var(--fw-ink);
+}
+
+/* Checklist */
+[data-theme="dark"] .fw-checklist li { color: var(--fw-ink); }
+
 /* ── RESPONSIVE ── */
 @media (max-width: 768px) {
   .fw-page { padding: 1.5rem 1rem 3rem; }

@@ -6,6 +6,7 @@ import { ErrorBoundary } from './components/ErrorBoundary';
 import { ToastProvider } from './components/Toast';
 import { DashboardSkeleton } from './components/LoadingSkeleton';
 import { LoginPage } from './pages/auth/LoginPage';
+import { ThemeProvider } from './app/providers/ThemeProvider';
 
 // ── Lazy-loaded pages (code-split per route) ──────────────────────
 const CoachDashboard = lazy(() => import('./pages/coach/CoachDashboard').then((m) => ({ default: m.CoachDashboard })));
@@ -96,6 +97,7 @@ export default function App() {
       <PortalProvider>
         <ToastProvider>
           <BrowserRouter>
+            <ThemeProvider>
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
@@ -151,6 +153,7 @@ export default function App() {
                 <Route path="*" element={<Navigate replace to="/" />} />
               </Routes>
             </Suspense>
+            </ThemeProvider>
           </BrowserRouter>
         </ToastProvider>
       </PortalProvider>
