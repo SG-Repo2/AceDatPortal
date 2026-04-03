@@ -26,7 +26,10 @@ export function onQueueChange(fn) {
 // ── Persist / restore ───────────────────────────────────────────────
 function persist() {
   try {
-    localStorage.setItem(LS_RETRY_QUEUE, JSON.stringify(queue));
+    // Only persist metadata (label, retries, etc.) — functions can't be serialized.
+    // The queue is primarily an in-memory retry mechanism for the current page session.
+    const serializable = queue.map(({ operation, ...rest }) => rest);
+    localStorage.setItem(LS_RETRY_QUEUE, JSON.stringify(serializable));
   } catch { /* storage full or unavailable */ }
 }
 
@@ -34,7 +37,13 @@ function restore() {
   try {
     const stored = localStorage.getItem(LS_RETRY_QUEUE);
     if (stored) {
-      queue = JSON.parse(stored).filter((item) => item.retries < MAX_RETRIES);
+      // Note: `operation` functions cannot survive JSON serialization,
+      // so restored items are discarded (they'd have null operations).
+      // The queue only retries within the current page session.
+      const parsed = JSON.parse(stored).filter(
+        (item) => item.retries < MAX_RETRIES && typeof item.operation === 'function'
+      );
+      queue = parsed;
     }
   } catch { /* ignore */ }
 }

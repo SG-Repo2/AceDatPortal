@@ -789,7 +789,7 @@ export function PortalProvider({ children }) {
         // Check for duplicate MQL entries (same student + question source + section)
         const mqlFingerprints = new Map();
         loadedMql.forEach((e) => {
-          const key = `${e.studentId}|${e.section}|${e.questionSource}`;
+          const key = `${e.studentId}|${e.section}|${e.questionReference}`;
           mqlFingerprints.set(key, (mqlFingerprints.get(key) || 0) + 1);
         });
         const dupeCount = [...mqlFingerprints.values()].filter((c) => c > 1).length;
@@ -1218,8 +1218,22 @@ export function PortalProvider({ children }) {
     const normalizedSession = normalizeSession(sessionInput);
     if (!normalizedSession) return null;
 
+    // Guardrail: validate session hours are reasonable (0-24 range)
+    if (normalizedSession.hours < 0 || normalizedSession.hours > 24) {
+      console.warn(`[AceTheDAT] Session hours out of range: ${normalizedSession.hours}`);
+      normalizedSession.hours = Math.max(0, Math.min(24, normalizedSession.hours));
+      normalizedSession.duration = normalizedSession.hours;
+    }
+
+    // Guardrail: verify student exists
+    const sessionStudent = students.find((student) => student.id === normalizedSession.studentId);
+    if (!sessionStudent) {
+      console.error(`[AceTheDAT] Cannot save session: student ${normalizedSession.studentId} not found`);
+      return null;
+    }
+
     if (!normalizedSession.studentName) {
-      normalizedSession.studentName = students.find((student) => student.id === normalizedSession.studentId)?.name || '';
+      normalizedSession.studentName = sessionStudent.name || '';
     }
 
     if (USE_AIRTABLE) {
@@ -1495,7 +1509,8 @@ export function PortalProvider({ children }) {
         normalizedEntry._id = atEntry._id;
       } catch (err) {
         console.error('[AceTheDAT] Airtable create MQL failed:', err);
-        setError(`Failed to save MQL entry: ${err.message || 'Unknown error'}`);
+        setError(`Failed to save MQL entry — retrying...`);
+        enqueueRetry(`Save MQL entry ${normalizedEntry.id}`, () => ATMQLEntries.create(normalizedEntry));
       }
     }
 
@@ -1530,7 +1545,8 @@ export function PortalProvider({ children }) {
         await ATMQLEntries.update(airtableId, updates);
       } catch (err) {
         console.error('[AceTheDAT] Airtable update MQL failed:', err);
-        setError(`Failed to update MQL entry: ${err.message || 'Unknown error'}`);
+        setError(`Failed to update MQL entry — retrying...`);
+        enqueueRetry(`Update MQL entry ${entryId}`, () => ATMQLEntries.update(airtableId, updates));
       }
     }
   }, []);
@@ -1551,7 +1567,8 @@ export function PortalProvider({ children }) {
         await ATMQLEntries.delete(airtableId);
       } catch (err) {
         console.error('[AceTheDAT] Airtable delete MQL failed:', err);
-        setError(`Failed to delete MQL entry: ${err.message || 'Unknown error'}`);
+        setError(`Failed to delete MQL entry — retrying...`);
+        enqueueRetry(`Delete MQL entry ${entryId}`, () => ATMQLEntries.delete(airtableId));
       }
     }
   }, []);
@@ -1587,7 +1604,16 @@ export function PortalProvider({ children }) {
         }
       } catch (err) {
         console.error('[AceTheDAT] Airtable save practice test failed:', err);
-        setError(`Failed to save practice test: ${err.message || 'Unknown error'}`);
+        setError(`Failed to save practice test — retrying...`);
+        enqueueRetry(`Save practice test ${normalizedRecord.testNumber}`, () => {
+          const existing2 = practiceTests.find(
+            (t) => t.studentId === studentId && t.testNumber === normalizedRecord.testNumber
+          );
+          if (existing2 && existing2._id) {
+            return ATPracticeTests.update(existing2._id, normalizedRecord);
+          }
+          return ATPracticeTests.create(normalizedRecord);
+        });
       }
     }
 
@@ -1619,7 +1645,10 @@ export function PortalProvider({ children }) {
         }
       } catch (err) {
         console.error('[AceTheDAT] Airtable delete practice test failed:', err);
-        setError(`Failed to delete practice test: ${err.message || 'Unknown error'}`);
+        setError(`Failed to delete practice test — retrying...`);
+        if (record?._id) {
+          enqueueRetry(`Delete practice test ${recordId}`, () => ATPracticeTests.delete(record._id));
+        }
       }
     }
 
@@ -1643,6 +1672,15 @@ export function PortalProvider({ children }) {
       studentId,
     });
     if (!normalizedPayment) return null;
+
+    // Guardrail: validate payment amount is reasonable
+    if (normalizedPayment.amount < 0) {
+      console.warn(`[AceTheDAT] Negative payment amount: ${normalizedPayment.amount}. Use kind='Refund' for returns.`);
+      normalizedPayment.amount = Math.abs(normalizedPayment.amount);
+    }
+    if (normalizedPayment.amount > 50000) {
+      console.warn(`[AceTheDAT] Unusually large payment amount: ${normalizedPayment.amount}`);
+    }
 
     if (USE_AIRTABLE) {
       try {
@@ -1705,7 +1743,8 @@ export function PortalProvider({ children }) {
         normalizedPayment._id = atPay._id;
       } catch (err) {
         console.error('[AceTheDAT] Airtable create team payment failed:', err);
-        setError(`Failed to save team payment: ${err.message || 'Unknown error'}`);
+        setError(`Failed to save team payment — retrying...`);
+        enqueueRetry(`Save team payment ${normalizedPayment.id}`, () => ATPayments.create({ ...normalizedPayment, isTeamPayout: true }));
       }
     }
 
@@ -1736,7 +1775,8 @@ export function PortalProvider({ children }) {
         await ATPayments.delete(airtableId);
       } catch (err) {
         console.error('[AceTheDAT] Airtable delete team payment failed:', err);
-        setError(`Failed to delete team payment: ${err.message || 'Unknown error'}`);
+        setError(`Failed to delete team payment — retrying...`);
+        enqueueRetry(`Delete team payment ${airtableId}`, () => ATPayments.delete(airtableId));
       }
     }
   }, []);

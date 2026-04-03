@@ -61,9 +61,9 @@ export function StudentPaymentsPage() {
     return <div style={{ padding: 30, color: 'var(--text-muted)' }}>Loading your payments...</div>;
   }
 
-  const pkgPrice = paymentSummary?.packagePrice || currentStudent.packagePrice || 0;
-  const amtPaid = paymentSummary?.amountPaid || currentStudent.amountPaid || 0;
-  const balance = paymentSummary?.outstanding || currentStudent.remainingBalance || 0;
+  const pkgPrice = paymentSummary?.packagePrice ?? currentStudent.packagePrice ?? 0;
+  const amtPaid = paymentSummary?.amountPaid ?? currentStudent.amountPaid ?? 0;
+  const balance = paymentSummary?.outstanding ?? currentStudent.remainingBalance ?? 0;
   const installmentCount = Number(currentStudent.installmentCount) || 0;
   const installmentAmount = Number(currentStudent.installmentAmount) || 0;
   const nextInstallmentDate = currentStudent.nextInstallmentDate || '';
