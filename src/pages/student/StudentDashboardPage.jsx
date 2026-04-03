@@ -4,7 +4,7 @@ import { usePortal } from '../../app/providers/PortalProvider';
 import { DashboardSkeleton } from '../../components/LoadingSkeleton';
 import { WelcomeModal } from '../../components/WelcomeModal';
 import { getMqlStatsBySection, getStudentTrendSeries, getStudentUsageSummary } from '../../utils/selectors';
-import { formatHours } from '../../utils/formatters';
+import { formatHours, formatCurrency } from '../../utils/formatters';
 import { SUBJECTS } from '../../features/schedules/utils';
 
 function getGreeting() {
@@ -269,6 +269,57 @@ export function StudentDashboardPage() {
 
       {/* ── Coach Note ── */}
       <CoachCard note={currentStudent.coachNote} coachName="Coach" />
+
+      {/* ── Next Installment Banner ── */}
+      {(currentStudent.installmentAmount > 0 || currentStudent.nextInstallmentDate) && (
+        <div style={{
+          padding: '18px 20px', borderRadius: 'var(--r-lg)',
+          background: 'var(--bg-panel)',
+          border: '1px solid var(--border)',
+          marginBottom: 20,
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          gap: 16, flexWrap: 'wrap',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div style={{
+              width: 42, height: 42, borderRadius: 12,
+              background: 'var(--gold-bg)', border: '1px solid var(--gold-border)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 20,
+            }}>
+              💳
+            </div>
+            <div>
+              <div style={{ fontSize: 12, color: 'var(--text-lo)', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                Next Installment
+              </div>
+              <div style={{ fontSize: 22, fontWeight: 800, color: 'var(--text-hi)', marginTop: 2 }}>
+                {formatCurrency(currentStudent.installmentAmount || 0)}
+              </div>
+            </div>
+          </div>
+          {currentStudent.nextInstallmentDate && (
+            <div style={{ textAlign: 'right' }}>
+              <div style={{ fontSize: 12, color: 'var(--text-lo)', fontWeight: 600 }}>Due</div>
+              <div style={{
+                fontSize: 15, fontWeight: 700, marginTop: 2,
+                color: (() => {
+                  const due = new Date(currentStudent.nextInstallmentDate + 'T00:00:00');
+                  const now = new Date();
+                  const daysUntil = Math.ceil((due - now) / (1000 * 60 * 60 * 24));
+                  if (daysUntil < 0) return 'var(--danger)';
+                  if (daysUntil <= 7) return 'var(--gold)';
+                  return 'var(--text-hi)';
+                })(),
+              }}>
+                {new Date(currentStudent.nextInstallmentDate + 'T00:00:00').toLocaleDateString('en-US', {
+                  month: 'long', day: 'numeric', year: 'numeric',
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* ── Today's Tasks (PRIMARY ACTION ZONE) ── */}
       <div style={{

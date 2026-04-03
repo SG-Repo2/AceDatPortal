@@ -241,20 +241,39 @@ export function CoachStudentDetailPage() {
               { label: 'Full Name', key: 'name' },
               { label: 'Email', key: 'email' },
               { label: 'Phone', key: 'phone' },
-              { label: 'Test Date', key: 'testDate', type: 'date' },
+              { label: 'Test Date', key: 'testDate', type: 'date', clearable: true },
               { label: 'Package Total ($)', key: 'packagePrice', type: 'number' },
               { label: 'Package Hours', key: 'totalPackageHours', type: 'number' },
               { label: 'Weekly Study Hours', key: 'weeklyCommitmentHours', type: 'number' },
-              { label: 'Next Payment Due', key: 'nextPaymentDate', type: 'date' },
-              { label: '# of Installments', key: 'installmentCount', type: 'number' },
-              { label: 'Installment Amount ($)', key: 'installmentAmount', type: 'number' },
-              { label: 'Next Installment Due', key: 'nextInstallmentDate', type: 'date' },
+              { label: 'Next Payment Due', key: 'nextPaymentDate', type: 'date', clearable: true },
+              { label: '# of Installments', key: 'installmentCount', type: 'number', clearable: true },
+              { label: 'Installment Amount ($)', key: 'installmentAmount', type: 'number', clearable: true },
+              { label: 'Next Installment Due', key: 'nextInstallmentDate', type: 'date', clearable: true },
               { label: 'Phase', key: 'phase' },
               { label: 'Status', key: 'status' },
             ].map(field => (
               <div key={field.key}>
                 <label className="form-label">{field.label}</label>
-                <input className="form-input" type={field.type || 'text'} value={editData[field.key] || ''} onChange={e => setEditData(prev => ({ ...prev, [field.key]: e.target.value }))} />
+                <div style={{ display: 'flex', gap: 6, alignItems: 'center' }}>
+                  <input className="form-input" style={{ flex: 1 }} type={field.type || 'text'} value={editData[field.key] || ''} onChange={e => setEditData(prev => ({ ...prev, [field.key]: e.target.value }))} />
+                  {field.clearable && editData[field.key] && (
+                    <button
+                      type="button"
+                      onClick={() => setEditData(prev => ({ ...prev, [field.key]: '' }))}
+                      title={`Clear ${field.label}`}
+                      style={{
+                        width: 32, height: 32, borderRadius: 8, flexShrink: 0,
+                        border: '1px solid rgba(239,68,68,0.25)',
+                        background: 'rgba(239,68,68,0.1)',
+                        color: '#ef4444', cursor: 'pointer',
+                        display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: 16, lineHeight: 1,
+                      }}
+                    >
+                      ×
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
             <div>
@@ -586,6 +605,18 @@ export function CoachStudentDetailPage() {
                 {formatHours(usageSummary?.remainingHours || 0)} / {usageSummary?.totalPackageHours || 0}
               </div>
             </div>
+            {(student.installmentAmount > 0 || student.nextInstallmentDate) && (
+              <div style={{ padding: '12px 14px', borderRadius: 12, background: 'var(--gold-bg)', border: '1px solid var(--gold-border)' }}>
+                <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 600 }}>Next Installment</div>
+                <div style={{ fontSize: 18, fontWeight: 700, color: 'var(--text-hi)', marginTop: 6 }}>
+                  {formatCurrency(student.installmentAmount || 0)}
+                </div>
+                <div style={{ fontSize: 11, color: 'var(--text-lo)', marginTop: 2 }}>
+                  due: {student.nextInstallmentDate || 'not set'}
+                  {student.installmentCount > 0 && ` · ${student.installmentCount} installments`}
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
