@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { DashboardSkeleton } from '../../components/LoadingSkeleton';
 import { WelcomeModal } from '../../components/WelcomeModal';
-import { getMqlStatsBySection, getStudentTrendSeries, getStudentUsageSummary } from '../../utils/selectors';
+import { getMqlStatsBySection, getStudentTrendSeries, getStudentUsageSummary, getNextScheduledSession } from '../../utils/selectors';
 import { formatHours, formatCurrency } from '../../utils/formatters';
 import { SUBJECTS } from '../../features/schedules/utils';
 
@@ -182,6 +182,11 @@ export function StudentDashboardPage() {
     [currentStudent, sessions],
   );
 
+  const nextSession = useMemo(
+    () => currentStudent ? getNextScheduledSession(sessions, currentStudent.id) : null,
+    [currentStudent, sessions],
+  );
+
   if (!currentStudent) {
     return <DashboardSkeleton />;
   }
@@ -266,6 +271,81 @@ export function StudentDashboardPage() {
         </div>
         {todayTotal > 0 && <ProgressRing percent={todayPct} label="today" />}
       </div>
+
+      {/* ── Next Session Card ── */}
+      {nextSession && (
+        <div style={{
+          padding: '20px 22px', borderRadius: 'var(--r-lg)',
+          background: 'linear-gradient(135deg, rgba(74,222,128,0.08) 0%, var(--bg-panel) 100%)',
+          border: '1px solid rgba(74,222,128,0.2)',
+          marginBottom: 20,
+          display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+          gap: 16, flexWrap: 'wrap',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
+            <div style={{
+              width: 46, height: 46, borderRadius: 12,
+              background: 'rgba(74,222,128,0.12)', border: '1px solid rgba(74,222,128,0.25)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 22,
+            }}>
+              📹
+            </div>
+            <div>
+              <div style={{ fontSize: 12, color: 'var(--text-lo)', fontWeight: 600, letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+                Next Session
+              </div>
+              <div style={{ fontSize: 18, fontWeight: 800, color: 'var(--text-hi)', marginTop: 2 }}>
+                {new Date(nextSession.date + 'T00:00:00').toLocaleDateString('en-US', {
+                  weekday: 'long', month: 'long', day: 'numeric',
+                })}
+              </div>
+              {nextSession.startTime && (
+                <div style={{ fontSize: 14, color: 'var(--text-mid)', fontWeight: 600, marginTop: 2 }}>
+                  {nextSession.startTime}
+                </div>
+              )}
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 10, alignItems: 'center' }}>
+            {(() => {
+              const sessionDate = new Date(nextSession.date + 'T00:00:00');
+              const now = new Date();
+              const daysUntil = Math.ceil((sessionDate - now) / (1000 * 60 * 60 * 24));
+              const label = daysUntil === 0 ? 'Today' : daysUntil === 1 ? 'Tomorrow' : `In ${daysUntil} days`;
+              return (
+                <span style={{
+                  padding: '5px 12px', borderRadius: 'var(--r-pill)',
+                  background: daysUntil <= 1 ? 'var(--gold-bg)' : 'var(--bg-surface)',
+                  border: `1px solid ${daysUntil <= 1 ? 'var(--gold-border)' : 'var(--border)'}`,
+                  fontSize: 12, fontWeight: 700,
+                  color: daysUntil <= 1 ? 'var(--gold)' : 'var(--text-mid)',
+                }}>
+                  {label}
+                </span>
+              );
+            })()}
+            {nextSession.zoomLink && (
+              <a
+                href={nextSession.zoomLink}
+                target="_blank"
+                rel="noopener noreferrer"
+                style={{
+                  display: 'inline-flex', alignItems: 'center', gap: 6,
+                  padding: '8px 16px', borderRadius: 'var(--r-md)',
+                  background: '#2D8CFF', color: '#fff',
+                  fontSize: 13, fontWeight: 700, textDecoration: 'none',
+                  transition: 'opacity 0.15s',
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.opacity = '0.85'}
+                onMouseLeave={(e) => e.currentTarget.style.opacity = '1'}
+              >
+                Join Zoom
+              </a>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* ── Coach Note ── */}
       <CoachCard note={currentStudent.coachNote} coachName="Coach" />

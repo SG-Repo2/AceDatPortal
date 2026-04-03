@@ -31,6 +31,14 @@ export function isSessionCountedForUsage(session) {
   return status !== 'scheduled';
 }
 
+/** Return the next upcoming scheduled session for a student (date >= today). */
+export function getNextScheduledSession(sessions, studentId) {
+  const today = toISODate(new Date());
+  return (Array.isArray(sessions) ? sessions : [])
+    .filter((s) => s.studentId === studentId && String(s.status).toLowerCase() === 'scheduled' && s.date >= today)
+    .sort((a, b) => compareByDateAsc(a.date, b.date))[0] || null;
+}
+
 export function getCurrentWeeklyPlan(weeklyPlans, studentId, weekStart = getStartOfWeek()) {
   if (!weeklyPlans || !studentId) return null;
   const key = getPlanId(studentId, typeof weekStart === 'string' ? weekStart : toISODate(weekStart));

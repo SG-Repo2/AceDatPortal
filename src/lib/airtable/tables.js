@@ -154,6 +154,9 @@ function sessionFromAirtable(r) {
     note: r['Notes'] || '',
     nextSteps: r['Next Steps'] || '',
     status: r['Status'] || 'Completed',
+    zoomLink: r['Zoom Link'] || '',
+    startTime: r['Start Time'] || '',
+    calendarEventId: r['Calendar Event ID'] || '',
   };
 }
 
@@ -172,6 +175,9 @@ function sessionToAirtable(s) {
   if (s.note !== undefined) fields['Notes'] = s.note;
   if (s.nextSteps !== undefined) fields['Next Steps'] = s.nextSteps;
   if (s.status !== undefined) fields['Status'] = s.status;
+  if (s.zoomLink !== undefined) fields['Zoom Link'] = s.zoomLink;
+  if (s.startTime !== undefined) fields['Start Time'] = s.startTime;
+  if (s.calendarEventId !== undefined) fields['Calendar Event ID'] = s.calendarEventId;
   return fields;
 }
 
