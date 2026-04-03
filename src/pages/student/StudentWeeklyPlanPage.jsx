@@ -1,9 +1,9 @@
-import { useMemo, useState } from 'react';
-import { CalendarDays, Check, Clock, TrendingUp } from 'lucide-react';
+import { useState } from 'react';
+import { CalendarDays, Check, Clock } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { PageShell } from '../../components/common/PageShell';
 import { DAT_SECTIONS, MQL_ERROR_TYPES, WEEKDAY_META, createEmptySectionScores } from '../../data/manualWorkflow';
-import { calculateStudyAllocation, SUBJECTS, SECTION_CODE_TO_KEY, DAT_SECTION_CODES } from '../../features/schedules/utils';
+import { SUBJECTS } from '../../features/schedules/utils';
 
 /* ─── Week Progress Bar ─── */
 function WeekOverview({ days, taskCompletion, studentId }) {
@@ -40,41 +40,6 @@ function WeekOverview({ days, taskCompletion, studentId }) {
           transition: 'width 0.4s ease',
         }} />
       </div>
-    </div>
-  );
-}
-
-/* ─── Section Allocation Row ─── */
-function AllocationRow({ suggestedHours }) {
-  return (
-    <div style={{
-      display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: 8,
-      marginBottom: 20,
-    }}>
-      {DAT_SECTION_CODES.map((code) => {
-        const key = SECTION_CODE_TO_KEY[code];
-        const meta = SUBJECTS[key];
-        const hours = suggestedHours[code] || 0;
-        return (
-          <div key={code} style={{
-            padding: '12px 8px', borderRadius: 'var(--r-md)',
-            background: 'var(--bg-panel)', border: `1px solid ${meta?.color}20`,
-            textAlign: 'center', position: 'relative', overflow: 'hidden',
-          }}>
-            {/* Subtle color accent at top */}
-            <div style={{
-              position: 'absolute', top: 0, left: 0, right: 0, height: 2,
-              background: meta?.color, opacity: 0.5,
-            }} />
-            <div style={{ fontSize: 11, fontWeight: 700, color: meta?.color, letterSpacing: '0.02em' }}>
-              {key}
-            </div>
-            <div style={{ fontSize: 20, fontWeight: 800, color: 'var(--text-hi)', marginTop: 4 }}>
-              {hours}h
-            </div>
-          </div>
-        );
-      })}
     </div>
   );
 }
@@ -218,14 +183,6 @@ export function StudentWeeklyPlanPage() {
     correction: '',
   });
 
-  const studentPTs = currentStudent ? practiceTests.filter((t) => t.studentId === currentStudent.id) : [];
-  const studentMQLs = currentStudent ? mqlEntries.filter((e) => e.studentId === currentStudent.id) : [];
-  const suggestedHours = useMemo(() => (
-    currentStudent
-      ? calculateStudyAllocation({ ...currentStudent, practiceTests: studentPTs, mqlEntries: studentMQLs })
-      : {}
-  ), [currentStudent, studentPTs, studentMQLs]);
-
   if (!currentStudent || !weeklyPlan) {
     return <div style={{ padding: 30, color: 'var(--text-muted)' }}>No weekly plan assigned yet.</div>;
   }
@@ -280,19 +237,6 @@ export function StudentWeeklyPlanPage() {
     <PageShell icon={CalendarDays} title="Weekly Plan" subtitle={weeklyPlan.weekLabel}>
       {/* Week progress */}
       <WeekOverview days={weeklyPlan.days} taskCompletion={taskCompletion} studentId={currentStudent.id} />
-
-      {/* Section allocation */}
-      <div style={{ marginBottom: 4 }}>
-        <div style={{
-          display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10,
-          fontSize: 12, fontWeight: 700, color: 'var(--text-lo)',
-          letterSpacing: '0.06em', textTransform: 'uppercase',
-        }}>
-          <TrendingUp size={13} />
-          Recommended Hours This Week
-        </div>
-        <AllocationRow suggestedHours={suggestedHours} />
-      </div>
 
       {/* Day selector */}
       <div style={{

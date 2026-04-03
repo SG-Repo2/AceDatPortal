@@ -5,7 +5,7 @@ import { DashboardSkeleton } from '../../components/LoadingSkeleton';
 import { WelcomeModal } from '../../components/WelcomeModal';
 import { getMqlStatsBySection, getStudentTrendSeries, getStudentUsageSummary } from '../../utils/selectors';
 import { formatHours } from '../../utils/formatters';
-import { SUBJECTS, DAT_SECTION_CODES, SECTION_CODE_TO_KEY, calculateStudyAllocation } from '../../features/schedules/utils';
+import { SUBJECTS } from '../../features/schedules/utils';
 
 function getGreeting() {
   const hour = new Date().getHours();
@@ -164,23 +164,6 @@ function CoachCard({ note, coachName = 'Coach' }) {
   );
 }
 
-/** Compact section score pill used in the weekly overview */
-function SectionPill({ code, hours }) {
-  const key = SECTION_CODE_TO_KEY[code];
-  const meta = SUBJECTS[key];
-  if (!meta) return null;
-  return (
-    <div style={{
-      padding: '8px 12px', borderRadius: 'var(--r-md)',
-      background: meta.surface, border: `1px solid ${meta.color}22`,
-      display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 2,
-    }}>
-      <span style={{ fontSize: 11, fontWeight: 700, color: meta.color }}>{key}</span>
-      <span style={{ fontSize: 16, fontWeight: 800, color: 'var(--text-hi)' }}>{hours}h</span>
-    </div>
-  );
-}
-
 export function StudentDashboardPage() {
   const {
     currentStudent,
@@ -233,15 +216,6 @@ export function StudentDashboardPage() {
     }
     return count;
   }, [weeklyPlan, taskCompletion, currentStudent]);
-
-  // ── Study allocation for section pills ──────────────────
-  const studentPTs = practiceTests.filter((test) => test.studentId === currentStudent.id);
-  const studentMQL = mqlEntries.filter((entry) => entry.studentId === currentStudent.id);
-  const allocation = useMemo(() => calculateStudyAllocation({
-    ...currentStudent,
-    practiceTests: studentPTs,
-    mqlEntries: studentMQL,
-  }), [currentStudent, studentPTs, studentMQL]);
 
   // ── MQL stats ───────────────────────────────────────────
   const mqlBySection = getMqlStatsBySection(mqlEntries, currentStudent.id);
@@ -392,34 +366,6 @@ export function StudentDashboardPage() {
           <div className="stat-card-sub">
             {formatHours(usageSummary?.remainingHours || 0)} of {usageSummary?.totalPackageHours || 0} remaining
           </div>
-        </div>
-      </div>
-
-      {/* ── Study Allocation ── */}
-      <div style={{
-        background: 'var(--bg-panel)', borderRadius: 'var(--r-lg)',
-        border: '1px solid var(--border)', padding: '16px 20px',
-        marginBottom: 20,
-      }}>
-        <div style={{
-          display: 'flex', justifyContent: 'space-between', alignItems: 'center',
-          marginBottom: 14,
-        }}>
-          <h3 style={{ margin: 0, fontSize: 15, fontWeight: 700, color: 'var(--text-hi)' }}>
-            Recommended Hours This Week
-          </h3>
-          <Link to="/student/weekly-plan" style={{ fontSize: 12, color: 'var(--gold)', textDecoration: 'none' }}>
-            View Plan
-          </Link>
-        </div>
-        <div style={{
-          display: 'grid',
-          gridTemplateColumns: 'repeat(auto-fit, minmax(72px, 1fr))',
-          gap: 8,
-        }}>
-          {DAT_SECTION_CODES.map((code) => (
-            <SectionPill key={code} code={code} hours={allocation[code] || 0} />
-          ))}
         </div>
       </div>
 
