@@ -196,7 +196,7 @@ export const SECTION_STRATEGIES = {
     icon: '📖',
     statusLevels: ['Building Foundation', 'Developing', 'Solid', 'Strong', 'Elite'],
     approach: {
-      premise: 'RC is not about reading fast. It is about reading strategically. The DAT gives you 3 passages with 50 minutes (16-17 minutes per passage). Students who try to understand every sentence run out of time. Students who map the passage structure and then hunt for answers score higher with time to spare.',
+      premise: 'RC is not about reading fast. It is about reading strategically. The DAT gives you 3 passages with 60 minutes (20 minutes per passage). Students who try to understand every sentence run out of time. Students who map the passage structure and then hunt for answers score higher with time to spare.',
       protocol: [
         {
           step: '1. Skim for structure first (2-3 minutes)',
@@ -216,7 +216,7 @@ export const SECTION_STRATEGIES = {
         },
         {
           step: '5. Manage your time with hard cutoffs',
-          detail: 'If a question takes more than 90 seconds, pick your best guess and move on. One hard question is not worth two easy questions. Budget: 3 minutes for passage mapping, 12-14 minutes for questions, per passage.',
+          detail: 'If a question takes more than 90 seconds, pick your best guess and move on. One hard question is not worth two easy questions. Budget: 3-4 minutes for passage mapping, 16-17 minutes for questions, per passage.',
         },
       ],
       watchFor: [
@@ -227,7 +227,7 @@ export const SECTION_STRATEGIES = {
       highYield: ['Passage Structure Mapping', 'Main Idea vs. Detail Questions', 'Inference Questions (what is implied, not stated)', 'Tone and Author Intent', 'Vocabulary in Context'],
       studyModes: [
         { name: 'Learn Mode', description: 'Passage mapping practice — skim for structure, identify paragraph roles, and predict question types before answering.' },
-        { name: 'Quiz Mode', description: 'Full timed passages (16-17 min each) with strict cutoffs. Practice the real pacing from day one.' },
+        { name: 'Quiz Mode', description: 'Full timed passages (20 min each) with strict cutoffs. Practice the real pacing from day one.' },
         { name: 'Review Mode', description: 'Question-type analysis from your MQL — identify which RC question types you are missing and why.' },
       ],
     },
