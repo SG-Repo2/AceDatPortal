@@ -18,7 +18,7 @@ export function CoachDashboardPage() {
     saveSession,
     saveStudentPayment,
   } = usePortalWithToast();
-  const dashboard = coachDashboard;
+  const dashboard = coachDashboard || { metrics: [], roster: [] };
 
   const [sessionForm, setSessionForm] = useState({
     studentId: '',
@@ -224,7 +224,7 @@ export function CoachDashboardPage() {
       )}
 
       <div className="stat-grid stat-grid-4 mb-md">
-        {dashboard.metrics.map((metric) => (
+        {(dashboard.metrics || []).map((metric) => (
           <div key={metric.label} className="stat-card">
             <div className="stat-card-label">{metric.label}</div>
             <div
@@ -247,7 +247,7 @@ export function CoachDashboardPage() {
             <Link className="btn btn-gold" to="/coach/students">Manage Students</Link>
           </div>
           <div style={{ display: 'grid', gap: 10 }}>
-            {dashboard.roster.map((student) => (
+            {(dashboard.roster || []).map((student) => (
               <Link key={student.id} to={`/coach/students/${student.id}`} className="roster-card">
                 <div className="roster-card__row">
                   <div>
