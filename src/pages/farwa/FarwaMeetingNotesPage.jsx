@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { useToast } from '../../components/Toast';
 
 const SESSION_TYPES = ['Ace Writing', 'DAT Support', 'Strategy Call', 'Other'];
 
@@ -26,6 +27,7 @@ export function FarwaMeetingNotesPage() {
     saveMeetingNote,
     deleteMeetingNote,
   } = usePortal();
+  const { showToast } = useToast();
 
   const farwaStudents = useMemo(
     () => students.filter(s => farwaStudentIds.includes(s.id)),
@@ -49,7 +51,7 @@ export function FarwaMeetingNotesPage() {
   const handleSubmit = useCallback((e) => {
     e.preventDefault();
     if (!form.student || !form.date) {
-      alert('Student and Date are required');
+      showToast('Student and Date are required', 'warning');
       return;
     }
 

@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { useToast } from '../../components/Toast';
 
 function emptyForm() {
   return {
@@ -22,6 +23,7 @@ export function FarwaHoursPage() {
     saveSession,
     deleteSession,
   } = usePortal();
+  const { showToast } = useToast();
 
   const farwaStudents = useMemo(
     () => students.filter(s => farwaStudentIds.includes(s.id)),
@@ -66,7 +68,7 @@ export function FarwaHoursPage() {
   const handleSubmit = useCallback((e) => {
     e.preventDefault();
     if (!form.student || !form.date) {
-      alert('Student and Date are required');
+      showToast('Student and Date are required', 'warning');
       return;
     }
 

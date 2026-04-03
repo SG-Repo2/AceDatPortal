@@ -61,7 +61,7 @@ export function FarwaCyclePage() {
       nextStatus = 'todo';
     }
 
-    updateCycleStage(record.id, { [stageKey]: nextStatus });
+    updateCycleStage(record._id, { [stageKey]: nextStatus });
   }, [getCycleRecord, saveCycleStage, updateCycleStage]);
 
   return (

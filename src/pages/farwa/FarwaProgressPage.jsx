@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { useToast } from '../../components/Toast';
 
 function emptyForm() {
   return {
@@ -16,6 +17,7 @@ export function FarwaProgressPage() {
     saveMilestone,
     deleteMilestone,
   } = usePortal();
+  const { showToast } = useToast();
 
   const farwaStudents = useMemo(
     () => students.filter(s => farwaStudentIds.includes(s.id)),
@@ -56,7 +58,7 @@ export function FarwaProgressPage() {
   const handleAddMilestone = useCallback((studentId) => {
     const form = studentForms[studentId] || emptyForm();
     if (!form.title.trim()) {
-      alert('Milestone title is required');
+      showToast('Milestone title is required', 'warning');
       return;
     }
 

@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { useToast } from '../../components/Toast';
 
 function emptyForm() {
   return {
@@ -18,6 +19,7 @@ export function FarwaPaymentsPage() {
     saveTeamPayment,
     deleteTeamPayment,
   } = usePortal();
+  const { showToast } = useToast();
 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm());
@@ -61,7 +63,7 @@ export function FarwaPaymentsPage() {
   const handleSubmit = useCallback((e) => {
     e.preventDefault();
     if (!form.date || !form.amount) {
-      alert('Date and Amount are required');
+      showToast('Date and Amount are required', 'warning');
       return;
     }
 

@@ -1,8 +1,10 @@
 import React, { useState, useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { useToast } from '../../components/Toast';
 
 export function FarwaFlagsPage() {
   const { coachFlags = [], saveCoachFlag, updateCoachFlag, deleteCoachFlag, students = [] } = usePortal();
+  const { showToast } = useToast();
 
   const flags = coachFlags;
 
@@ -28,7 +30,7 @@ export function FarwaFlagsPage() {
   // Handle form submission
   const handleAddFlag = useCallback((formData) => {
     if (!formData.date || !formData.studentId || !formData.description.trim()) {
-      alert('Date, Student, and Flag description are required');
+      showToast('Date, Student, and Flag description are required', 'warning');
       return;
     }
 
