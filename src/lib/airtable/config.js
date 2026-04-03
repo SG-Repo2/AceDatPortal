@@ -24,6 +24,10 @@ export const AIRTABLE_CONFIG = {
     meetingNotes: 'Meeting Notes',
     schoolLists: 'School Lists',
     milestones: 'Milestones',
+    coachFlags: 'Coach Flags',
+    cycleStages: 'Cycle Stages',
+    documentStatus: 'Document Status',
+    coachSessionNotes: 'Coach Session Notes',
   },
 };
 

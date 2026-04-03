@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
 
 const DOC_TYPES = [
@@ -15,17 +15,8 @@ const STATUS_LABELS = {
   done: 'Finalized'
 };
 
-const LS_KEY = 'acethedat_farwa_docs';
-
 export function FarwaDocsPage() {
-  const { students, farwaStudentIds } = usePortal();
-  const [docStatuses, setDocStatuses] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(LS_KEY)) || {};
-    } catch {
-      return {};
-    }
-  });
+  const { students, farwaStudentIds, documentStatus, saveDocumentStatus, updateDocumentStatus } = usePortal();
 
   // Get farwa students
   const farwaStudents = useMemo(() => {
@@ -34,30 +25,35 @@ export function FarwaDocsPage() {
 
   // Get status for a document
   const getDocStatus = useCallback((studentId, docKey) => {
-    const studentDocs = docStatuses[studentId];
-    if (studentDocs && studentDocs[docKey]) {
-      return studentDocs[docKey];
+    const record = documentStatus.find(d => d.studentId === studentId);
+    if (record && record[docKey]) {
+      return record[docKey];
     }
     return 'todo'; // default
-  }, [docStatuses]);
+  }, [documentStatus]);
 
   // Handle status badge click - cycle through statuses
   const handleStatusClick = useCallback((studentId, docKey) => {
-    setDocStatuses(prev => {
-      const updated = { ...prev };
-      if (!updated[studentId]) {
-        updated[studentId] = {};
-      }
+    const record = documentStatus.find(d => d.studentId === studentId);
+    const currentStatus = getDocStatus(studentId, docKey);
+    const currentIdx = STATUS_CYCLE.indexOf(currentStatus);
+    const nextIdx = (currentIdx + 1) % STATUS_CYCLE.length;
+    const nextStatus = STATUS_CYCLE[nextIdx];
 
-      const currentStatus = getDocStatus(studentId, docKey);
-      const currentIdx = STATUS_CYCLE.indexOf(currentStatus);
-      const nextIdx = (currentIdx + 1) % STATUS_CYCLE.length;
-      updated[studentId][docKey] = STATUS_CYCLE[nextIdx];
-
-      localStorage.setItem(LS_KEY, JSON.stringify(updated));
-      return updated;
-    });
-  }, [getDocStatus]);
+    if (!record) {
+      // Create new record if it doesn't exist
+      saveDocumentStatus({
+        studentId,
+        ps: docKey === 'ps' ? nextStatus : 'todo',
+        resume: docKey === 'resume' ? nextStatus : 'todo',
+        supps: docKey === 'supps' ? nextStatus : 'todo',
+        activities: docKey === 'activities' ? nextStatus : 'todo'
+      });
+    } else {
+      // Update existing record
+      updateDocumentStatus(record._id, { [docKey]: nextStatus });
+    }
+  }, [documentStatus, getDocStatus, saveDocumentStatus, updateDocumentStatus]);
 
   const getStatusClassName = (status) => {
     if (status === 'done') return 'fw-ds-done';

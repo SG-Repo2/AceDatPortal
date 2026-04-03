@@ -1,18 +1,8 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
 
-const LS_KEY = 'acethedat_farwa_session_notes';
-
 export function FarwaSessionNotesPage() {
-  const { students, farwaStudentIds } = usePortal();
-  const [sessionNotes, setSessionNotes] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(LS_KEY)) || {};
-    } catch {
-      return {};
-    }
-  });
-
+  const { students, farwaStudentIds, coachSessionNotes, saveCoachSessionNote, updateCoachSessionNote } = usePortal();
   const [openAccordion, setOpenAccordion] = useState(null);
 
   // Get farwa students
@@ -22,8 +12,11 @@ export function FarwaSessionNotesPage() {
 
   // Get notes for a student
   const getNotes = useCallback((studentId) => {
-    if (!sessionNotes[studentId]) {
+    const note = coachSessionNotes.find(n => n.studentId === studentId);
+    if (!note) {
       return {
+        _id: null,
+        studentId,
         date: '',
         workedOn: '',
         feedback: '',
@@ -31,27 +24,28 @@ export function FarwaSessionNotesPage() {
         flagToThomas: ''
       };
     }
-    return sessionNotes[studentId];
-  }, [sessionNotes]);
+    return note;
+  }, [coachSessionNotes]);
 
   // Update a note field
   const updateNote = useCallback((studentId, field, value) => {
-    setSessionNotes(prev => {
-      const updated = { ...prev };
-      if (!updated[studentId]) {
-        updated[studentId] = {
-          date: '',
-          workedOn: '',
-          feedback: '',
-          deliverable: '',
-          flagToThomas: ''
-        };
-      }
-      updated[studentId][field] = value;
-      localStorage.setItem(LS_KEY, JSON.stringify(updated));
-      return updated;
-    });
-  }, []);
+    const note = coachSessionNotes.find(n => n.studentId === studentId);
+
+    if (!note) {
+      // Create new note if it doesn't exist
+      saveCoachSessionNote({
+        studentId,
+        date: field === 'date' ? value : '',
+        workedOn: field === 'workedOn' ? value : '',
+        feedback: field === 'feedback' ? value : '',
+        deliverable: field === 'deliverable' ? value : '',
+        flagToThomas: field === 'flagToThomas' ? value : ''
+      });
+    } else {
+      // Update existing note
+      updateCoachSessionNote(note._id, { [field]: value });
+    }
+  }, [coachSessionNotes, saveCoachSessionNote, updateCoachSessionNote]);
 
   const toggleAccordion = (studentId) => {
     setOpenAccordion(openAccordion === studentId ? null : studentId);

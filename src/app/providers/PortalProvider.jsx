@@ -43,6 +43,10 @@ import {
   MeetingNotes as ATMeetingNotes,
   SchoolLists as ATSchoolLists,
   Milestones as ATMilestones,
+  CoachFlags as ATCoachFlags,
+  CycleStages as ATCycleStages,
+  DocumentStatus as ATDocumentStatus,
+  CoachSessionNotes as ATCoachSessionNotes,
 } from '../../lib/airtable/tables';
 
 const PortalContext = createContext(null);
@@ -612,6 +616,10 @@ export function PortalProvider({ children }) {
   const [meetingNotes, setMeetingNotes] = useState([]);
   const [schoolLists, setSchoolLists] = useState([]);
   const [milestones, setMilestones] = useState([]);
+  const [coachFlags, setCoachFlags] = useState([]);
+  const [cycleStages, setCycleStages] = useState([]);
+  const [documentStatus, setDocumentStatus] = useState([]);
+  const [coachSessionNotes, setCoachSessionNotes] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [syncPending, setSyncPending] = useState(0);
@@ -761,6 +769,22 @@ export function PortalProvider({ children }) {
         } catch (err) {
           console.error('[AceTheDAT] Airtable load Farwa data failed:', err);
           // Non-critical — Farwa data failing shouldn't block Thomas
+        }
+
+        // ── Farwa v3 tables (flags, cycle, docs, session notes) ───
+        try {
+          const [atFlags, atCycle, atDocs, atSessNotes] = await Promise.all([
+            ATCoachFlags.list(),
+            ATCycleStages.list(),
+            ATDocumentStatus.list(),
+            ATCoachSessionNotes.list(),
+          ]);
+          setCoachFlags(atFlags);
+          setCycleStages(atCycle);
+          setDocumentStatus(atDocs);
+          setCoachSessionNotes(atSessNotes);
+        } catch (err) {
+          console.error('[AceTheDAT] Airtable load Farwa v3 data failed:', err);
         }
 
         // ── Data integrity checks ─────────────────────────────────
@@ -1815,7 +1839,9 @@ export function PortalProvider({ children }) {
 
   // ── Farwa CRUD (extracted to useFarwaData.js) ──────────────────
   const farwaCrud = useMemo(() => createFarwaCrud({
-    setApplications, setPersonalStatements, setMeetingNotes, setSchoolLists, setMilestones, setError,
+    setApplications, setPersonalStatements, setMeetingNotes, setSchoolLists, setMilestones,
+    setCoachFlags, setCycleStages, setDocumentStatus, setCoachSessionNotes,
+    setError,
   }), []);
   const {
     saveApplication, updateApplication, deleteApplication,
@@ -1823,6 +1849,10 @@ export function PortalProvider({ children }) {
     saveMeetingNote, updateMeetingNote, deleteMeetingNote,
     saveSchoolListEntry, updateSchoolListEntry, deleteSchoolListEntry,
     saveMilestone, updateMilestone, deleteMilestone,
+    saveCoachFlag, updateCoachFlag, deleteCoachFlag,
+    saveCycleStage, updateCycleStage, deleteCycleStage,
+    saveDocumentStatus, updateDocumentStatus, deleteDocumentStatus,
+    saveCoachSessionNote, updateCoachSessionNote, deleteCoachSessionNote,
   } = farwaCrud;
 
   // ── Derived state ─────────────────────────────────────────────
@@ -1880,6 +1910,10 @@ export function PortalProvider({ children }) {
     meetingNotes,
     schoolLists,
     milestones,
+    coachFlags,
+    cycleStages,
+    documentStatus,
+    coachSessionNotes,
     error,
     syncPending,
     clearError,
@@ -1931,6 +1965,18 @@ export function PortalProvider({ children }) {
     saveMilestone,
     updateMilestone,
     deleteMilestone,
+    saveCoachFlag,
+    updateCoachFlag,
+    deleteCoachFlag,
+    saveCycleStage,
+    updateCycleStage,
+    deleteCycleStage,
+    saveDocumentStatus,
+    updateDocumentStatus,
+    deleteDocumentStatus,
+    saveCoachSessionNote,
+    updateCoachSessionNote,
+    deleteCoachSessionNote,
   }), [
     session,
     loading,
@@ -1955,6 +2001,10 @@ export function PortalProvider({ children }) {
     meetingNotes,
     schoolLists,
     milestones,
+    coachFlags,
+    cycleStages,
+    documentStatus,
+    coachSessionNotes,
     error,
     syncPending,
     clearError,
@@ -2003,6 +2053,18 @@ export function PortalProvider({ children }) {
     saveMilestone,
     updateMilestone,
     deleteMilestone,
+    saveCoachFlag,
+    updateCoachFlag,
+    deleteCoachFlag,
+    saveCycleStage,
+    updateCycleStage,
+    deleteCycleStage,
+    saveDocumentStatus,
+    updateDocumentStatus,
+    deleteDocumentStatus,
+    saveCoachSessionNote,
+    updateCoachSessionNote,
+    deleteCoachSessionNote,
   ]);
 
   return (

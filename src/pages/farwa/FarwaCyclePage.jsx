@@ -1,94 +1,68 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
 
-const STAGES = ['AADSAS Open', 'Verified', 'Submitted', 'Secondaries', 'Interviews'];
-const LS_KEY = 'acethedat_farwa_cycle';
+const STAGE_KEYS = ['aadsasOpen', 'verified', 'submitted', 'secondaries', 'interviews'];
+const STAGE_LABELS = ['AADSAS Open', 'Verified', 'Submitted', 'Secondaries', 'Interviews'];
 
 export function FarwaCyclePage() {
-  const { students, farwaStudentIds, milestones, saveMilestone } = usePortal();
-  const [stageStates, setStageStates] = useState(() => {
-    try {
-      return JSON.parse(localStorage.getItem(LS_KEY)) || {};
-    } catch {
-      return {};
-    }
-  });
+  const { students, farwaStudentIds, cycleStages, saveCycleStage, updateCycleStage } = usePortal();
 
   // Get farwa students
   const farwaStudents = useMemo(() => {
     return students.filter(s => farwaStudentIds.includes(s.id));
   }, [students, farwaStudentIds]);
 
-  // Determine stage status for a given student
+  // Get or create cycle record for a student
+  const getCycleRecord = useCallback((studentId) => {
+    return cycleStages.find(c => c.studentId === studentId);
+  }, [cycleStages]);
+
+  // Get stage statuses for a student
   const getStageStatuses = useCallback((studentId) => {
-    // Check if we have stored states in localStorage
-    const stored = stageStates[studentId];
-    if (stored && Array.isArray(stored)) {
-      return stored;
+    const record = getCycleRecord(studentId);
+
+    if (!record) {
+      // No record yet, return all todos
+      return STAGE_KEYS.map(() => 'todo');
     }
 
-    // Otherwise, derive from milestones
-    const studentMilestones = milestones.filter(m => m.studentId === studentId);
-    const statusMap = {};
-
-    STAGES.forEach(stage => {
-      // Check if milestone exists and is completed
-      const milestone = studentMilestones.find(
-        m => m.category === stage || m.title.includes(stage)
-      );
-      if (milestone && milestone.status === 'completed') {
-        statusMap[stage] = 'done';
-      } else {
-        statusMap[stage] = 'todo';
-      }
-    });
-
-    // Set first non-done stage to active, if all are done, first is active
-    const firstTodo = STAGES.find(stage => statusMap[stage] !== 'done');
-    if (firstTodo) {
-      statusMap[firstTodo] = 'active';
-    } else {
-      statusMap[STAGES[0]] = 'active';
-    }
-
-    return STAGES.map(stage => statusMap[stage]);
-  }, [stageStates, milestones]);
+    return STAGE_KEYS.map(key => record[key] || 'todo');
+  }, [cycleStages, getCycleRecord]);
 
   // Handle stage click - cycle through states
   const handleStageClick = useCallback((studentId, stageIndex) => {
-    setStageStates(prev => {
-      const updated = { ...prev };
-      const current = getStageStatuses(studentId);
-      const newStates = [...current];
-      const currentStatus = newStates[stageIndex];
+    const stageKey = STAGE_KEYS[stageIndex];
+    let record = getCycleRecord(studentId);
 
-      // Cycle: todo → active → done → todo
-      if (currentStatus === 'todo') {
-        newStates[stageIndex] = 'active';
-      } else if (currentStatus === 'active') {
-        newStates[stageIndex] = 'done';
-      } else {
-        newStates[stageIndex] = 'todo';
-      }
+    // If no record exists, create one
+    if (!record) {
+      saveCycleStage({
+        studentId,
+        aadsasOpen: 'todo',
+        verified: 'todo',
+        submitted: 'todo',
+        secondaries: 'todo',
+        interviews: 'todo'
+      });
+      // After saving, the record will be created. Now we need to update it.
+      // Trigger a state update by calling updateCycleStage after saveCycleStage completes
+      return;
+    }
 
-      updated[studentId] = newStates;
-      localStorage.setItem(LS_KEY, JSON.stringify(updated));
+    const currentStatus = record[stageKey] || 'todo';
+    let nextStatus = 'todo';
 
-      // Save milestone if transitioning to/from done
-      const stage = STAGES[stageIndex];
-      if (newStates[stageIndex] === 'done') {
-        saveMilestone({
-          studentId,
-          title: stage,
-          category: stage,
-          status: 'completed',
-          completedDate: new Date().toISOString().split('T')[0]
-        });
-      }
+    // Cycle: todo → active → done → todo
+    if (currentStatus === 'todo') {
+      nextStatus = 'active';
+    } else if (currentStatus === 'active') {
+      nextStatus = 'done';
+    } else {
+      nextStatus = 'todo';
+    }
 
-      return updated;
-    });
-  }, [getStageStatuses, saveMilestone]);
+    updateCycleStage(record.id, { [stageKey]: nextStatus });
+  }, [getCycleRecord, saveCycleStage, updateCycleStage]);
 
   return (
     <div className="fw-page">
@@ -105,15 +79,15 @@ export function FarwaCyclePage() {
             <div key={student.id} className="fw-cycle-card">
               <div className="fw-cycle-name">{student.name}</div>
               <div className="fw-stage-bar">
-                {STAGES.map((stage, idx) => (
+                {STAGE_LABELS.map((label, idx) => (
                   <button
-                    key={stage}
+                    key={label}
                     onClick={() => handleStageClick(student.id, idx)}
                     className={`fw-stage fw-stage-${statuses[idx]}`}
                     type="button"
-                    title={`Click to cycle: ${stage}`}
+                    title={`Click to cycle: ${label}`}
                   >
-                    {stage}
+                    {label}
                   </button>
                 ))}
               </div>

@@ -1041,3 +1041,207 @@ export const Milestones = {
     await deleteRecords(this.table(), airtableId);
   },
 };
+
+// ════════════════════════════════════════════════════════════════════
+// COACH FLAGS (Flag to Thomas)
+// ════════════════════════════════════════════════════════════════════
+
+function coachFlagFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r['FlagId'] || r._id,
+    date: r['Date'] || '',
+    studentId: r['StudentId'] || '',
+    studentName: r['StudentName'] || '',
+    description: r['Description'] || '',
+    status: r['Status'] || 'open',
+    createdAt: r['CreatedAt'] || new Date().toISOString(),
+  };
+}
+
+function coachFlagToAirtable(f) {
+  const fields = {};
+  if (f.id !== undefined) fields['FlagId'] = f.id;
+  if (f.date !== undefined) fields['Date'] = f.date || null;
+  if (f.studentId !== undefined) fields['StudentId'] = f.studentId;
+  if (f.studentName !== undefined) fields['StudentName'] = f.studentName;
+  if (f.description !== undefined) fields['Description'] = f.description;
+  if (f.status !== undefined) fields['Status'] = f.status;
+  if (f.createdAt !== undefined) fields['CreatedAt'] = f.createdAt;
+  return fields;
+}
+
+export const CoachFlags = {
+  table: () => AIRTABLE_CONFIG.tables.coachFlags,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Date', direction: 'desc' }],
+    });
+    return records.map(coachFlagFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), coachFlagToAirtable(data));
+    return coachFlagFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...coachFlagToAirtable(data) });
+    return coachFlagFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// CYCLE STAGES (Application cycle stage per student)
+// ════════════════════════════════════════════════════════════════════
+
+function cycleStageFromAirtable(r) {
+  return {
+    _id: r._id,
+    studentId: r['StudentId'] || '',
+    aadsasOpen: r['AADSAS Open'] || 'todo',
+    verified: r['Verified'] || 'todo',
+    submitted: r['Submitted'] || 'todo',
+    secondaries: r['Secondaries'] || 'todo',
+    interviews: r['Interviews'] || 'todo',
+  };
+}
+
+function cycleStageToAirtable(c) {
+  const fields = {};
+  if (c.studentId !== undefined) fields['StudentId'] = c.studentId;
+  if (c.aadsasOpen !== undefined) fields['AADSAS Open'] = c.aadsasOpen;
+  if (c.verified !== undefined) fields['Verified'] = c.verified;
+  if (c.submitted !== undefined) fields['Submitted'] = c.submitted;
+  if (c.secondaries !== undefined) fields['Secondaries'] = c.secondaries;
+  if (c.interviews !== undefined) fields['Interviews'] = c.interviews;
+  return fields;
+}
+
+export const CycleStages = {
+  table: () => AIRTABLE_CONFIG.tables.cycleStages,
+
+  async list() {
+    const records = await listRecords(this.table());
+    return records.map(cycleStageFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), cycleStageToAirtable(data));
+    return cycleStageFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...cycleStageToAirtable(data) });
+    return cycleStageFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// DOCUMENT STATUS (Per-student document tracking)
+// ════════════════════════════════════════════════════════════════════
+
+function docStatusFromAirtable(r) {
+  return {
+    _id: r._id,
+    studentId: r['StudentId'] || '',
+    ps: r['Personal Statement'] || 'todo',
+    resume: r['Resume'] || 'todo',
+    supps: r['Supplemental Essays'] || 'todo',
+    activities: r['Activity Descriptions'] || 'todo',
+  };
+}
+
+function docStatusToAirtable(d) {
+  const fields = {};
+  if (d.studentId !== undefined) fields['StudentId'] = d.studentId;
+  if (d.ps !== undefined) fields['Personal Statement'] = d.ps;
+  if (d.resume !== undefined) fields['Resume'] = d.resume;
+  if (d.supps !== undefined) fields['Supplemental Essays'] = d.supps;
+  if (d.activities !== undefined) fields['Activity Descriptions'] = d.activities;
+  return fields;
+}
+
+export const DocumentStatus = {
+  table: () => AIRTABLE_CONFIG.tables.documentStatus,
+
+  async list() {
+    const records = await listRecords(this.table());
+    return records.map(docStatusFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), docStatusToAirtable(data));
+    return docStatusFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...docStatusToAirtable(data) });
+    return docStatusFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// COACH SESSION NOTES (Per-student session notes by coach)
+// ════════════════════════════════════════════════════════════════════
+
+function coachSessionNoteFromAirtable(r) {
+  return {
+    _id: r._id,
+    studentId: r['StudentId'] || '',
+    date: r['Date'] || '',
+    workedOn: r['Worked On'] || '',
+    feedback: r['Key Feedback'] || '',
+    deliverable: r['Next Deliverable'] || '',
+    flagToThomas: r['Flag to Thomas'] || '',
+  };
+}
+
+function coachSessionNoteToAirtable(n) {
+  const fields = {};
+  if (n.studentId !== undefined) fields['StudentId'] = n.studentId;
+  if (n.date !== undefined) fields['Date'] = n.date || null;
+  if (n.workedOn !== undefined) fields['Worked On'] = n.workedOn;
+  if (n.feedback !== undefined) fields['Key Feedback'] = n.feedback;
+  if (n.deliverable !== undefined) fields['Next Deliverable'] = n.deliverable;
+  if (n.flagToThomas !== undefined) fields['Flag to Thomas'] = n.flagToThomas;
+  return fields;
+}
+
+export const CoachSessionNotes = {
+  table: () => AIRTABLE_CONFIG.tables.coachSessionNotes,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Date', direction: 'desc' }],
+    });
+    return records.map(coachSessionNoteFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), coachSessionNoteToAirtable(data));
+    return coachSessionNoteFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...coachSessionNoteToAirtable(data) });
+    return coachSessionNoteFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};

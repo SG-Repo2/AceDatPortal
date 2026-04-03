@@ -1,37 +1,10 @@
-import { useState, useMemo, useCallback } from 'react';
+import React, { useState, useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
 
-const LS_FLAGS_KEY = 'acethedat_farwa_flags';
-
-function readFlags() {
-  if (typeof window === 'undefined') return [];
-  try {
-    return JSON.parse(window.localStorage.getItem(LS_FLAGS_KEY)) || [];
-  } catch {
-    return [];
-  }
-}
-
-function saveFlags(flags) {
-  if (typeof window !== 'undefined') {
-    window.localStorage.setItem(LS_FLAGS_KEY, JSON.stringify(flags));
-  }
-}
-
-function generateId() {
-  return `flag-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
-}
-
 export function FarwaFlagsPage() {
-  const { students = [] } = usePortal();
+  const { coachFlags = [], saveCoachFlag, updateCoachFlag, deleteCoachFlag, students = [] } = usePortal();
 
-  const [flags, setFlags] = useState(() => readFlags());
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState({
-    date: new Date().toISOString().slice(0, 10),
-    studentId: '',
-    description: '',
-  });
+  const flags = coachFlags;
 
   // Get open flag count
   const openCount = useMemo(() => {
@@ -53,52 +26,53 @@ export function FarwaFlagsPage() {
   }, [studentOptions]);
 
   // Handle form submission
-  const handleAddFlag = useCallback((e) => {
-    e.preventDefault();
-
-    if (!form.date || !form.studentId || !form.description.trim()) {
+  const handleAddFlag = useCallback((formData) => {
+    if (!formData.date || !formData.studentId || !formData.description.trim()) {
       alert('Date, Student, and Flag description are required');
       return;
     }
 
     const newFlag = {
-      id: generateId(),
-      date: form.date,
-      studentId: form.studentId,
-      studentName: getStudentName(form.studentId),
-      description: form.description.trim(),
+      id: 'flag-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+      date: formData.date,
+      studentId: formData.studentId,
+      studentName: getStudentName(formData.studentId),
+      description: formData.description.trim(),
       status: 'open',
       createdAt: new Date().toISOString(),
     };
 
-    const updatedFlags = [newFlag, ...flags];
-    setFlags(updatedFlags);
-    saveFlags(updatedFlags);
+    saveCoachFlag(newFlag);
+  }, [getStudentName, saveCoachFlag]);
 
-    // Reset form
+  // Handle flag resolution
+  const handleResolveFlag = useCallback((flagId) => {
+    updateCoachFlag(flagId, { status: 'resolved' });
+  }, [updateCoachFlag]);
+
+  // Handle flag deletion
+  const handleDeleteFlag = useCallback((flagId) => {
+    deleteCoachFlag(flagId);
+  }, [deleteCoachFlag]);
+
+  // Form state
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({
+    date: new Date().toISOString().slice(0, 10),
+    studentId: '',
+    description: '',
+  });
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    handleAddFlag(form);
     setForm({
       date: new Date().toISOString().slice(0, 10),
       studentId: '',
       description: '',
     });
     setShowForm(false);
-  }, [form, flags, getStudentName]);
-
-  // Handle flag resolution
-  const handleResolveFlag = useCallback((flagId) => {
-    const updatedFlags = flags.map(f =>
-      f.id === flagId ? { ...f, status: 'resolved' } : f
-    );
-    setFlags(updatedFlags);
-    saveFlags(updatedFlags);
-  }, [flags]);
-
-  // Handle flag deletion
-  const handleDeleteFlag = useCallback((flagId) => {
-    const updatedFlags = flags.filter(f => f.id !== flagId);
-    setFlags(updatedFlags);
-    saveFlags(updatedFlags);
-  }, [flags]);
+  };
 
   return (
     <div className="fw-page">
@@ -124,7 +98,7 @@ export function FarwaFlagsPage() {
       {/* Add flag form (collapsible) */}
       {showForm && (
         <div className="fw-add-form">
-          <form onSubmit={handleAddFlag}>
+          <form onSubmit={handleSubmit}>
             <div className="fw-form-row">
               <div className="fw-form-group" style={{ flex: 0.7 }}>
                 <label>Date</label>
