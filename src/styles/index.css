@@ -2956,29 +2956,64 @@ details.panel > div {
   background: linear-gradient(90deg, transparent, rgba(184,147,74,0.4) 40%, rgba(184,147,74,0.4) 60%, transparent);
 }
 
-/* ── Nav / Header ── */
+/* ── Nav / Header (keep dark green in light mode) ── */
 [data-theme="light"] .nav {
-  background: rgba(248,244,238,0.95);
+  background: rgba(26,58,47,0.97);
   backdrop-filter: blur(24px); -webkit-backdrop-filter: blur(24px);
-  border-bottom: 1px solid rgba(28,28,26,0.08);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
 }
 
-[data-theme="light"] .nav-logo { color: #1a3a2f; }
+[data-theme="light"] .nav-logo { color: #F5F0E8; }
 
-[data-theme="light"] .nav-user-name { color: rgba(28,28,26,0.7); }
+[data-theme="light"] .nav-user-name { color: rgba(244,237,224,0.75); }
 
-/* ── Sidebar ── */
+[data-theme="light"] .nav-right .tag-muted {
+  background: rgba(255,255,255,0.1);
+  color: rgba(244,237,224,0.6);
+}
+
+[data-theme="light"] .nav-right .btn-subtle {
+  color: rgba(244,237,224,0.55);
+  border-color: rgba(255,255,255,0.12);
+}
+[data-theme="light"] .nav-right .btn-subtle:hover {
+  background: rgba(255,255,255,0.08);
+  color: rgba(244,237,224,0.85);
+}
+
+[data-theme="light"] .nav-right .theme-toggle {
+  border-color: rgba(255,255,255,0.12);
+  background: rgba(255,255,255,0.06);
+  color: rgba(244,237,224,0.6);
+}
+[data-theme="light"] .nav-right .theme-toggle:hover {
+  background: rgba(201,168,76,0.15);
+  border-color: rgba(201,168,76,0.3);
+  color: #C9A84C;
+}
+
+[data-theme="light"] .nav-right .sync-indicator { color: #C9A84C; }
+
+/* ── Sidebar (keep dark green in light mode) ── */
 [data-theme="light"] .portal-sidebar {
-  background: #f0ebe2;
-  border-right: 1px solid rgba(28,28,26,0.08);
+  background: #1a3a2f;
+  border-right: 1px solid rgba(255,255,255,0.06);
 }
 
-[data-theme="light"] .nav-item:hover {
-  background: rgba(0,0,0,0.04);
+[data-theme="light"] .portal-sidebar .portal-sidebar-label {
+  color: rgba(244,237,224,0.25);
 }
-[data-theme="light"] .nav-item.active {
-  background: var(--gold-bg);
-  color: var(--gold);
+
+[data-theme="light"] .portal-sidebar .nav-item {
+  color: rgba(244,237,224,0.6);
+}
+[data-theme="light"] .portal-sidebar .nav-item:hover {
+  background: rgba(255,255,255,0.06);
+  color: rgba(244,237,224,0.85);
+}
+[data-theme="light"] .portal-sidebar .nav-item.active {
+  background: rgba(201,168,76,0.12);
+  color: #C9A84C;
 }
 
 /* ── Scrollbar (light) ── */
