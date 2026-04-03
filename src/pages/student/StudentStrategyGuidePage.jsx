@@ -1,37 +1,39 @@
 import { useState } from 'react';
 import { BookOpen } from 'lucide-react';
 import { PageShell } from '../../components/common/PageShell';
-import { getAllSectionStrategies, getSectionStatus } from '../../data/sectionStrategy';
-import { SUBJECTS, SECTION_CODE_TO_KEY } from '../../features/schedules/utils';
+import { SECTION_STRATEGIES, getSectionStatus } from '../../data/sectionStrategy';
+import { SUBJECTS } from '../../features/schedules/utils';
 import { usePortal } from '../../app/providers/PortalProvider';
 
-const strategies = getAllSectionStrategies();
-const SECTION_KEYS = Object.keys(strategies);
+const SECTION_KEYS = ['Bio', 'GChem', 'OChem', 'PAT', 'RC', 'QR'];
 
-function StatusBadge({ status }) {
-  const colors = {
-    Struggling: { bg: 'var(--danger-bg)', border: 'var(--danger-border)', text: 'var(--danger)' },
-    Building: { bg: 'var(--warning-bg)', border: 'var(--warning-border)', text: 'var(--warning)' },
+/** Score-based status badge */
+function StatusBadge({ statusLabel }) {
+  const colorMap = {
+    'Building Foundation': { bg: 'var(--danger-bg)', border: 'var(--danger-border)', text: 'var(--danger)' },
+    Developing: { bg: 'var(--warning-bg)', border: 'var(--warning-border)', text: 'var(--warning)' },
     Solid: { bg: 'var(--success-bg)', border: 'var(--success-border)', text: 'var(--success)' },
+    Strong: { bg: 'var(--info-bg)', border: 'var(--info-border)', text: 'var(--info)' },
     Elite: { bg: 'var(--gold-bg)', border: 'var(--gold-border)', text: 'var(--gold)' },
   };
-  const c = colors[status?.label] || colors.Building;
+  const c = colorMap[statusLabel] || colorMap['Building Foundation'];
   return (
     <span style={{
       display: 'inline-block', padding: '3px 10px',
       borderRadius: 'var(--r-pill)', fontSize: 11, fontWeight: 700,
       background: c.bg, border: `1px solid ${c.border}`, color: c.text,
     }}>
-      {status?.label || 'No Data'}
+      {statusLabel || 'No Data'}
     </span>
   );
 }
 
-function ProtocolStep({ index, text }) {
+/** Protocol step — accepts { step, detail } objects */
+function ProtocolStep({ index, item }) {
   return (
     <div style={{
       display: 'flex', gap: 12, alignItems: 'flex-start',
-      padding: '10px 0', borderBottom: '1px solid var(--border)',
+      padding: '12px 0', borderBottom: '1px solid var(--border)',
     }}>
       <div style={{
         width: 26, height: 26, borderRadius: '50%', flexShrink: 0,
@@ -41,11 +43,21 @@ function ProtocolStep({ index, text }) {
       }}>
         {index + 1}
       </div>
-      <p style={{ margin: 0, fontSize: 14, color: 'var(--text-hi)', lineHeight: 1.6 }}>{text}</p>
+      <div style={{ flex: 1 }}>
+        <div style={{ fontSize: 14, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 2 }}>
+          {typeof item === 'string' ? item : item.step}
+        </div>
+        {typeof item === 'object' && item.detail && (
+          <div style={{ fontSize: 13, color: 'var(--text-mid)', lineHeight: 1.6, marginTop: 4 }}>
+            {item.detail}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
 
+/** Study mode card */
 function StudyModeCard({ mode }) {
   return (
     <div style={{
@@ -53,36 +65,71 @@ function StudyModeCard({ mode }) {
       background: 'var(--bg-panel-hover)', border: '1px solid var(--border)',
     }}>
       <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--gold)', marginBottom: 4 }}>
-        {mode.name}
+        {typeof mode === 'string' ? mode : mode.name || mode.mode}
       </div>
-      <div style={{ fontSize: 13, color: 'var(--text-mid)', lineHeight: 1.5 }}>
-        {mode.description}
-      </div>
+      {typeof mode === 'object' && (mode.description || mode.detail) && (
+        <div style={{ fontSize: 13, color: 'var(--text-mid)', lineHeight: 1.5 }}>
+          {mode.description || mode.detail}
+        </div>
+      )}
     </div>
   );
 }
 
-function DecisionTreeStep({ step, index }) {
+/** OChem decision tree — handles { title, description, steps: [{ label, options }] } */
+function DecisionTree({ tree }) {
+  if (!tree) return null;
+  const steps = tree.steps || [];
+
   return (
-    <div style={{
-      display: 'flex', gap: 12, alignItems: 'flex-start',
-      padding: '12px 14px', borderRadius: 'var(--r-md)',
-      background: index === 0 ? 'var(--gold-bg)' : 'var(--bg-panel-hover)',
-      border: `1px solid ${index === 0 ? 'var(--gold-border)' : 'var(--border)'}`,
-    }}>
-      <div style={{
-        width: 28, height: 28, borderRadius: 8, flexShrink: 0,
-        background: 'var(--bg-panel)', border: '1px solid var(--border)',
-        display: 'flex', alignItems: 'center', justifyContent: 'center',
-        fontSize: 13, fontWeight: 800, color: 'var(--text-hi)',
-      }}>
-        {index + 1}
-      </div>
-      <div style={{ flex: 1 }}>
-        <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 2 }}>
-          {step.question}
-        </div>
-        <div style={{ fontSize: 12, color: 'var(--text-mid)' }}>{step.action}</div>
+    <div style={{ marginBottom: 18 }}>
+      <h4 style={{ margin: '0 0 6px', fontSize: 14, fontWeight: 700, color: 'var(--gold)' }}>
+        {tree.title || 'Decision Tree Framework'}
+      </h4>
+      {tree.description && (
+        <p style={{ fontSize: 13, color: 'var(--text-mid)', margin: '0 0 12px', lineHeight: 1.5 }}>
+          {tree.description}
+        </p>
+      )}
+      <div style={{ display: 'grid', gap: 8 }}>
+        {steps.map((step, i) => (
+          <div key={i} style={{
+            display: 'flex', gap: 12, alignItems: 'flex-start',
+            padding: '12px 14px', borderRadius: 'var(--r-md)',
+            background: i === 0 ? 'var(--gold-bg)' : 'var(--bg-panel-hover)',
+            border: `1px solid ${i === 0 ? 'var(--gold-border)' : 'var(--border)'}`,
+          }}>
+            <div style={{
+              width: 28, height: 28, borderRadius: 8, flexShrink: 0,
+              background: 'var(--bg-panel)', border: '1px solid var(--border)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center',
+              fontSize: 13, fontWeight: 800, color: 'var(--text-hi)',
+            }}>
+              {i + 1}
+            </div>
+            <div style={{ flex: 1 }}>
+              <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-hi)', marginBottom: 4 }}>
+                {step.label || step.question}
+              </div>
+              {step.options && (
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                  {step.options.map((opt, j) => (
+                    <span key={j} style={{
+                      padding: '2px 8px', borderRadius: 'var(--r-sm)',
+                      background: 'var(--bg-surface)', fontSize: 11,
+                      color: 'var(--text-lo)', border: '1px solid var(--border)',
+                    }}>
+                      {opt}
+                    </span>
+                  ))}
+                </div>
+              )}
+              {step.action && (
+                <div style={{ fontSize: 12, color: 'var(--text-mid)', marginTop: 2 }}>{step.action}</div>
+              )}
+            </div>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -92,7 +139,7 @@ function SectionCard({ sectionKey, strategy, avgScore, expanded, onToggle }) {
   const meta = SUBJECTS[sectionKey];
   if (!meta || !strategy) return null;
 
-  const status = getSectionStatus(sectionKey, avgScore);
+  const statusLabel = getSectionStatus(sectionKey, avgScore);
   const approach = strategy.approach;
 
   return (
@@ -130,7 +177,7 @@ function SectionCard({ sectionKey, strategy, avgScore, expanded, onToggle }) {
             {strategy.tagline}
           </div>
         </div>
-        <StatusBadge status={status} />
+        <StatusBadge statusLabel={statusLabel} />
         <svg
           width="16" height="16" viewBox="0 0 16 16" fill="none"
           style={{
@@ -159,29 +206,20 @@ function SectionCard({ sectionKey, strategy, avgScore, expanded, onToggle }) {
             </div>
           </div>
 
-          {/* Protocol steps */}
-          <div style={{ marginBottom: 18 }}>
-            <h4 style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.05em' }}>
-              STUDY PROTOCOL
-            </h4>
-            {approach.protocol.map((step, i) => (
-              <ProtocolStep key={i} index={i} text={step} />
-            ))}
-          </div>
-
-          {/* OChem Decision Tree */}
-          {strategy.decisionTree && (
+          {/* Protocol steps — handles both string[] and { step, detail }[] */}
+          {approach.protocol?.length > 0 && (
             <div style={{ marginBottom: 18 }}>
-              <h4 style={{ margin: '0 0 10px', fontSize: 13, fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.05em' }}>
-                DECISION TREE FRAMEWORK
+              <h4 style={{ margin: '0 0 8px', fontSize: 13, fontWeight: 700, color: 'var(--text-mid)', letterSpacing: '0.05em' }}>
+                STUDY PROTOCOL
               </h4>
-              <div style={{ display: 'grid', gap: 8 }}>
-                {strategy.decisionTree.map((step, i) => (
-                  <DecisionTreeStep key={i} step={step} index={i} />
-                ))}
-              </div>
+              {approach.protocol.map((item, i) => (
+                <ProtocolStep key={i} index={i} item={item} />
+              ))}
             </div>
           )}
+
+          {/* OChem Decision Tree */}
+          {approach.decisionTree && <DecisionTree tree={approach.decisionTree} />}
 
           {/* Watch For */}
           {approach.watchFor?.length > 0 && (
@@ -240,14 +278,19 @@ function SectionCard({ sectionKey, strategy, avgScore, expanded, onToggle }) {
           {/* Status levels reference */}
           <div style={{ marginTop: 18, padding: '12px 14px', borderRadius: 'var(--r-md)', background: 'var(--bg-surface)' }}>
             <h4 style={{ margin: '0 0 8px', fontSize: 12, fontWeight: 700, color: 'var(--text-lo)', letterSpacing: '0.05em' }}>
-              SCORE BENCHMARKS
+              STATUS LEVELS
             </h4>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 12 }}>
-              {strategy.statusLevels.map((level) => (
-                <div key={level.label} style={{ fontSize: 12, color: 'var(--text-mid)' }}>
-                  <span style={{ fontWeight: 700, color: 'var(--text-hi)' }}>{level.label}:</span>{' '}
-                  {level.range[0]}–{level.range[1]}
-                </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+              {(strategy.statusLevels || []).map((level, i) => (
+                <span key={i} style={{
+                  padding: '3px 8px', borderRadius: 'var(--r-sm)',
+                  background: statusLabel === level ? 'var(--gold-bg)' : 'var(--bg-surface)',
+                  border: `1px solid ${statusLabel === level ? 'var(--gold-border)' : 'var(--border)'}`,
+                  fontSize: 11, fontWeight: statusLabel === level ? 700 : 500,
+                  color: statusLabel === level ? 'var(--gold)' : 'var(--text-lo)',
+                }}>
+                  {typeof level === 'string' ? level : level.label}
+                </span>
               ))}
             </div>
           </div>
@@ -286,7 +329,7 @@ export function StudentStrategyGuidePage() {
           <SectionCard
             key={key}
             sectionKey={key}
-            strategy={strategies[key]}
+            strategy={SECTION_STRATEGIES[key]}
             avgScore={avgScores[key] ?? null}
             expanded={expandedSection === key}
             onToggle={() => setExpandedSection(expandedSection === key ? null : key)}
