@@ -49,6 +49,7 @@ export const coachNavigation = [
   { label: 'Students', to: '/coach/students', icon: Users },
   { label: 'Add Student', to: '/coach/onboard-student', icon: UserPlus },
   { section: 'DAT Prep' },
+  { label: 'Sessions', to: '/coach/sessions', icon: Clock },
   { label: 'Planning Hub', to: '/coach/planning-hub', icon: CalendarDays },
   { label: 'MQL Aggregator', to: '/coach/mql-aggregator', icon: BarChart3 },
   { label: 'DAT Results', to: '/coach/dat-results', icon: Award },

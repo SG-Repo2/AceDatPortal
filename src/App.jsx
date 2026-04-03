@@ -25,6 +25,7 @@ const StudentWeeklyPlan = lazy(() => import('./pages/student/StudentWeeklyPlan')
 const ChangePasswordPage = lazy(() => import('./pages/student/ChangePasswordPage').then((m) => ({ default: m.ChangePasswordPage })));
 const StudentStatementEditorPage = lazy(() => import('./pages/student/StudentStatementEditorPage').then((m) => ({ default: m.StudentStatementEditorPage })));
 const CoachOnboardStudentPage = lazy(() => import('./pages/coach/CoachOnboardStudentPage').then((m) => ({ default: m.CoachOnboardStudentPage })));
+const CoachSessionsPage = lazy(() => import('./pages/coach/CoachSessionsPage').then((m) => ({ default: m.CoachSessionsPage })));
 const StudentStrategyGuidePage = lazy(() => import('./pages/student/StudentStrategyGuidePage').then((m) => ({ default: m.StudentStrategyGuidePage })));
 
 // ── Farwa application coaching pages (v3 rebuild) ────────────
@@ -127,6 +128,7 @@ export default function App() {
                   <Route path="coach/dat-results" element={<RequireRole role="coach"><CoachDATResultsPage /></RequireRole>} />
                   <Route path="coach/payments" element={<RequireRole role="coach"><CoachPaymentsPage /></RequireRole>} />
                   <Route path="coach/mql-aggregator" element={<RequireRole role="coach"><CoachMQLAggregator /></RequireRole>} />
+                  <Route path="coach/sessions" element={<RequireRole role="coach"><CoachSessionsPage /></RequireRole>} />
                   <Route path="coach/onboard-student" element={<RequireRole role="coach"><CoachOnboardStudentPage /></RequireRole>} />
 
                   {/* Farwa application coaching routes (v3) */}
