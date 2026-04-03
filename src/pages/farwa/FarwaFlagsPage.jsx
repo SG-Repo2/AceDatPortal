@@ -59,6 +59,7 @@ export function FarwaFlagsPage() {
 
   // Form state
   const [showForm, setShowForm] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     date: new Date().toISOString().slice(0, 10),
     studentId: '',
@@ -67,7 +68,8 @@ export function FarwaFlagsPage() {
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    handleAddFlag(form);
+    setSaving(true);
+    try { handleAddFlag(form); } finally { setSaving(false); }
     setForm({
       date: new Date().toISOString().slice(0, 10),
       studentId: '',
@@ -138,8 +140,8 @@ export function FarwaFlagsPage() {
             </div>
 
             <div className="fw-form-row">
-              <button type="submit" className="fw-btn fw-btn-gold">
-                Submit Flag
+              <button type="submit" className="fw-btn fw-btn-gold" disabled={saving}>
+                {saving ? 'Saving...' : 'Submit Flag'}
               </button>
               <button
                 type="button"

@@ -6,7 +6,7 @@ function emptyForm() {
   return {
     date: new Date().toISOString().slice(0, 10),
     amount: '',
-    from: 'Tommy',
+    from: 'Thomas',
     method: 'Zelle',
     description: '',
     notes: '',
@@ -18,16 +18,19 @@ export function FarwaPaymentsPage() {
     payments,
     saveTeamPayment,
     deleteTeamPayment,
+    currentProfile,
   } = usePortal();
+  const coachName = currentProfile?.name?.split(' ')[0] || 'Farwa';
   const { showToast } = useToast();
 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm());
+  const [saving, setSaving] = useState(false);
 
   // Filter to team payouts (Farwa's payments from Thomas)
   const teamPayments = useMemo(() => {
     return (Array.isArray(payments) ? payments : [])
-      .filter(p => p.isTeamPayout === true && p.coachName === 'Farwa')
+      .filter(p => p.isTeamPayout === true && p.coachName === coachName)
       .sort((a, b) => new Date(b.date) - new Date(a.date));
   }, [payments]);
 
@@ -45,8 +48,8 @@ export function FarwaPaymentsPage() {
     });
     const thisMonthTotal = thisMonth.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
 
-    // Sessions covered (assume $150/session based on typical rates)
-    const sessionsCovered = Math.round(totalReceived / 150);
+    // Sessions covered estimate (based on ~$50/hr × 2hr avg sessions)
+    const sessionsCovered = Math.round(totalReceived / 100);
 
     return {
       totalReceived,
@@ -76,11 +79,12 @@ export function FarwaPaymentsPage() {
       notes: form.notes,
       method: form.method,
       isTeamPayout: true,
-      coachName: 'Farwa',
+      coachName: coachName,
       createdAt: new Date().toISOString(),
     };
 
-    saveTeamPayment(payload);
+    setSaving(true);
+    try { saveTeamPayment(payload); } finally { setSaving(false); }
     resetForm();
   }, [form, saveTeamPayment, resetForm]);
 
@@ -244,8 +248,9 @@ export function FarwaPaymentsPage() {
               <button
                 type="submit"
                 className="fw-btn fw-btn-gold fw-btn-sm"
+                disabled={saving}
               >
-                Log Payment
+                {saving ? 'Saving...' : 'Log Payment'}
               </button>
             </div>
           </form>

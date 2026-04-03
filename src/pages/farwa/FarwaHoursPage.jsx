@@ -32,6 +32,7 @@ export function FarwaHoursPage() {
 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm());
+  const [saving, setSaving] = useState(false);
 
   const displaySessions = useMemo(() => {
     return sessions
@@ -76,7 +77,7 @@ export function FarwaHoursPage() {
       id: `S-${Date.now()}`,
       studentId: form.student,
       date: form.date,
-      type: form.sessionType,
+      sessionType: form.sessionType,
       startTime: form.startTime,
       endTime: form.endTime,
       hours: parseFloat(form.hours) || 0,
@@ -86,12 +87,13 @@ export function FarwaHoursPage() {
       createdAt: new Date().toISOString(),
     };
 
-    saveSession(payload);
+    setSaving(true);
+    try { saveSession(payload); } finally { setSaving(false); }
     resetForm();
   }, [form, saveSession, resetForm]);
 
   const handleDelete = useCallback((session) => {
-    if (window.confirm(`Delete ${session.type} session on ${session.date}?`)) {
+    if (window.confirm(`Delete ${session.sessionType || session.type || ''} session on ${session.date}?`)) {
       deleteSession(session.id);
     }
   }, [deleteSession]);
@@ -237,8 +239,8 @@ export function FarwaHoursPage() {
             </div>
 
             <div style={{ display: 'flex', gap: '0.6rem' }}>
-              <button type="submit" className="fw-btn fw-btn-gold" style={{ flex: 1 }}>
-                Log Session
+              <button type="submit" className="fw-btn fw-btn-gold" style={{ flex: 1 }} disabled={saving}>
+                {saving ? 'Saving...' : 'Log Session'}
               </button>
               <button
                 type="button"
@@ -277,7 +279,7 @@ export function FarwaHoursPage() {
               {displaySessions.map(session => (
                 <tr key={session.id} className="data-row">
                   <td>{getStudentName(session.studentId)}</td>
-                  <td>{session.type || '—'}</td>
+                  <td>{session.sessionType || session.type || '—'}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>{formatDate(session.date)}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>{session.startTime || '—'}</td>
                   <td style={{ whiteSpace: 'nowrap' }}>{session.endTime || '—'}</td>

@@ -34,7 +34,13 @@ export function FarwaCyclePage() {
     const stageKey = STAGE_KEYS[stageIndex];
     let record = getCycleRecord(studentId);
 
-    // If no record exists, create one
+    // Determine the next status for this stage
+    const currentStatus = record ? (record[stageKey] || 'todo') : 'todo';
+    let nextStatus = 'todo';
+    if (currentStatus === 'todo') nextStatus = 'active';
+    else if (currentStatus === 'active') nextStatus = 'done';
+
+    // If no record exists, create one with the clicked stage already set
     if (!record) {
       saveCycleStage({
         studentId,
@@ -42,23 +48,10 @@ export function FarwaCyclePage() {
         verified: 'todo',
         submitted: 'todo',
         secondaries: 'todo',
-        interviews: 'todo'
+        interviews: 'todo',
+        [stageKey]: nextStatus,
       });
-      // After saving, the record will be created. Now we need to update it.
-      // Trigger a state update by calling updateCycleStage after saveCycleStage completes
       return;
-    }
-
-    const currentStatus = record[stageKey] || 'todo';
-    let nextStatus = 'todo';
-
-    // Cycle: todo → active → done → todo
-    if (currentStatus === 'todo') {
-      nextStatus = 'active';
-    } else if (currentStatus === 'active') {
-      nextStatus = 'done';
-    } else {
-      nextStatus = 'todo';
     }
 
     updateCycleStage(record._id, { [stageKey]: nextStatus });

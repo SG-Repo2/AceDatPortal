@@ -36,6 +36,7 @@ export function FarwaMeetingNotesPage() {
 
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm());
+  const [saving, setSaving] = useState(false);
 
   const displayNotes = useMemo(() => {
     return meetingNotes
@@ -72,7 +73,8 @@ export function FarwaMeetingNotesPage() {
       createdAt: new Date().toISOString(),
     };
 
-    saveMeetingNote(payload);
+    setSaving(true);
+    try { saveMeetingNote(payload); } finally { setSaving(false); }
     resetForm();
   }, [form, saveMeetingNote, resetForm]);
 
@@ -235,8 +237,8 @@ export function FarwaMeetingNotesPage() {
             </div>
 
             <div style={{ display: 'flex', gap: '0.6rem' }}>
-              <button type="submit" className="fw-btn fw-btn-gold" style={{ flex: 1 }}>
-                Add Session
+              <button type="submit" className="fw-btn fw-btn-gold" style={{ flex: 1 }} disabled={saving}>
+                {saving ? 'Saving...' : 'Add Session'}
               </button>
               <button
                 type="button"
