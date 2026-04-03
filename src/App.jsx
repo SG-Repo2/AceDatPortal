@@ -25,14 +25,19 @@ const ChangePasswordPage = lazy(() => import('./pages/student/ChangePasswordPage
 const StudentStatementEditorPage = lazy(() => import('./pages/student/StudentStatementEditorPage').then((m) => ({ default: m.StudentStatementEditorPage })));
 const CoachOnboardStudentPage = lazy(() => import('./pages/coach/CoachOnboardStudentPage').then((m) => ({ default: m.CoachOnboardStudentPage })));
 
-// ── Farwa application coaching pages ──────────────────────────
+// ── Farwa application coaching pages (v3 rebuild) ────────────
 const FarwaDashboardPage = lazy(() => import('./pages/farwa/FarwaDashboardPage').then((m) => ({ default: m.FarwaDashboardPage })));
 const FarwaStudentsPage = lazy(() => import('./pages/farwa/FarwaStudentsPage').then((m) => ({ default: m.FarwaStudentsPage })));
-const FarwaApplicationTrackerPage = lazy(() => import('./pages/farwa/FarwaApplicationTrackerPage').then((m) => ({ default: m.FarwaApplicationTrackerPage })));
-const FarwaPersonalStatementPage = lazy(() => import('./pages/farwa/FarwaPersonalStatementPage').then((m) => ({ default: m.FarwaPersonalStatementPage })));
 const FarwaMeetingNotesPage = lazy(() => import('./pages/farwa/FarwaMeetingNotesPage').then((m) => ({ default: m.FarwaMeetingNotesPage })));
-const FarwaSchoolListPage = lazy(() => import('./pages/farwa/FarwaSchoolListPage').then((m) => ({ default: m.FarwaSchoolListPage })));
-const FarwaMilestonePage = lazy(() => import('./pages/farwa/FarwaMilestonePage').then((m) => ({ default: m.FarwaMilestonePage })));
+const FarwaHoursPage = lazy(() => import('./pages/farwa/FarwaHoursPage').then((m) => ({ default: m.FarwaHoursPage })));
+const FarwaCyclePage = lazy(() => import('./pages/farwa/FarwaCyclePage').then((m) => ({ default: m.FarwaCyclePage })));
+const FarwaDocsPage = lazy(() => import('./pages/farwa/FarwaDocsPage').then((m) => ({ default: m.FarwaDocsPage })));
+const FarwaProgressPage = lazy(() => import('./pages/farwa/FarwaProgressPage').then((m) => ({ default: m.FarwaProgressPage })));
+const FarwaPaymentsPage = lazy(() => import('./pages/farwa/FarwaPaymentsPage').then((m) => ({ default: m.FarwaPaymentsPage })));
+const FarwaPSCheckerPage = lazy(() => import('./pages/farwa/FarwaPSCheckerPage').then((m) => ({ default: m.FarwaPSCheckerPage })));
+const FarwaSessionNotesPage = lazy(() => import('./pages/farwa/FarwaSessionNotesPage').then((m) => ({ default: m.FarwaSessionNotesPage })));
+const FarwaSessionGuidePage = lazy(() => import('./pages/farwa/FarwaSessionGuidePage').then((m) => ({ default: m.FarwaSessionGuidePage })));
+const FarwaFlagsPage = lazy(() => import('./pages/farwa/FarwaFlagsPage').then((m) => ({ default: m.FarwaFlagsPage })));
 
 function PageLoader() {
   return (
@@ -120,14 +125,24 @@ export default function App() {
                   <Route path="coach/mql-aggregator" element={<RequireRole role="coach"><CoachMQLAggregator /></RequireRole>} />
                   <Route path="coach/onboard-student" element={<RequireRole role="coach"><CoachOnboardStudentPage /></RequireRole>} />
 
-                  {/* Farwa application coaching routes */}
+                  {/* Farwa application coaching routes (v3) */}
                   <Route path="coach/farwa/dashboard" element={<RequireRole role="coach"><FarwaDashboardPage /></RequireRole>} />
                   <Route path="coach/farwa/students" element={<RequireRole role="coach"><FarwaStudentsPage /></RequireRole>} />
-                  <Route path="coach/farwa/applications" element={<RequireRole role="coach"><FarwaApplicationTrackerPage /></RequireRole>} />
-                  <Route path="coach/farwa/personal-statements" element={<RequireRole role="coach"><FarwaPersonalStatementPage /></RequireRole>} />
                   <Route path="coach/farwa/meeting-notes" element={<RequireRole role="coach"><FarwaMeetingNotesPage /></RequireRole>} />
-                  <Route path="coach/farwa/school-lists" element={<RequireRole role="coach"><FarwaSchoolListPage /></RequireRole>} />
-                  <Route path="coach/farwa/milestones" element={<RequireRole role="coach"><FarwaMilestonePage /></RequireRole>} />
+                  <Route path="coach/farwa/hours" element={<RequireRole role="coach"><FarwaHoursPage /></RequireRole>} />
+                  <Route path="coach/farwa/cycle" element={<RequireRole role="coach"><FarwaCyclePage /></RequireRole>} />
+                  <Route path="coach/farwa/docs" element={<RequireRole role="coach"><FarwaDocsPage /></RequireRole>} />
+                  <Route path="coach/farwa/progress" element={<RequireRole role="coach"><FarwaProgressPage /></RequireRole>} />
+                  <Route path="coach/farwa/payments" element={<RequireRole role="coach"><FarwaPaymentsPage /></RequireRole>} />
+                  <Route path="coach/farwa/ps-checker" element={<RequireRole role="coach"><FarwaPSCheckerPage /></RequireRole>} />
+                  <Route path="coach/farwa/session-notes" element={<RequireRole role="coach"><FarwaSessionNotesPage /></RequireRole>} />
+                  <Route path="coach/farwa/guide" element={<RequireRole role="coach"><FarwaSessionGuidePage /></RequireRole>} />
+                  <Route path="coach/farwa/flags" element={<RequireRole role="coach"><FarwaFlagsPage /></RequireRole>} />
+                  {/* Legacy Farwa routes → redirect to new v3 equivalents */}
+                  <Route path="coach/farwa/applications" element={<Navigate replace to="/coach/farwa/cycle" />} />
+                  <Route path="coach/farwa/personal-statements" element={<Navigate replace to="/coach/farwa/ps-checker" />} />
+                  <Route path="coach/farwa/school-lists" element={<Navigate replace to="/coach/farwa/students" />} />
+                  <Route path="coach/farwa/milestones" element={<Navigate replace to="/coach/farwa/progress" />} />
 
                   <Route path="coach/schedule-builder" element={<Navigate replace to="/coach/planning-hub" />} />
                   <Route path="coach/diagnostic" element={<Navigate replace to="/coach/students" />} />
