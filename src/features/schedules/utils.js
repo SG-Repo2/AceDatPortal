@@ -105,28 +105,85 @@ export function summarizeWeeklyPlan(plan) {
   };
 }
 
-export function calculateStudyAllocation(student) {
+/**
+ * Normalizes a practice-test section score to a 0-1 deficit scale.
+ * Handles multiple input ranges:
+ *   15-30  (raw DAT section scores from prep companies)
+ *   1-30   (some question-bank scoring)
+ *   200-600 (official DAT scaled scores)
+ *
+ * Returns a deficit: 0 = perfect, 1 = lowest possible.
+ * Higher deficit = more study time needed.
+ */
+function normalizeScoreToDeficit(score) {
+  if (score === null || score === undefined || !Number.isFinite(score)) return 0.5; // unknown = moderate
+  if (score >= 100) {
+    // Official DAT scale (200-600). Perfect = 600 (30 raw equivalent).
+    const clamped = Math.max(200, Math.min(600, score));
+    return Math.max(0, (600 - clamped) / 400);
+  }
+  // Raw section score scale (15-30 from prep tests, or 1-30 from question banks).
+  const clamped = Math.max(1, Math.min(30, score));
+  return Math.max(0, (30 - clamped) / 30);
+}
+
+/**
+ * Applies exponential recency weighting to an array of values.
+ * Most recent items get the highest weight.
+ * decay controls how quickly older items lose influence (0.5 = half per step).
+ */
+function recencyWeightedAverage(values, decay = 0.5) {
+  if (!values.length) return null;
+  let totalWeight = 0;
+  let weightedSum = 0;
+  for (let i = 0; i < values.length; i++) {
+    const recencyIndex = values.length - 1 - i; // 0 = most recent
+    const w = Math.pow(decay, recencyIndex);
+    weightedSum += values[i] * w;
+    totalWeight += w;
+  }
+  return weightedSum / totalWeight;
+}
+
+export function calculateStudyAllocation(student, coachOverrides = {}) {
   const practiceTests = Array.isArray(student?.practiceTests) ? student.practiceTests : [];
   const mqlEntries = Array.isArray(student?.mqlEntries) ? student.mqlEntries : [];
   const weeklyHours = Number(student?.weeklyCommitmentHours || student?.weeklyHours || DEFAULT_DAT_WEEKLY_HOURS) || DEFAULT_DAT_WEEKLY_HOURS;
-  const recentTests = practiceTests.slice(-3);
+
+  // Use last 5 tests with recency weighting instead of flat average of last 3
+  const recentTests = practiceTests.slice(-5);
   const totalErrors = mqlEntries.length || 1;
 
+  // Count recent errors (last 30 days) separately from all-time for recency signal
+  const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
+  const recentMqlEntries = mqlEntries.filter((e) => {
+    const d = e.date || e.createdAt;
+    return d && new Date(d).getTime() > thirtyDaysAgo;
+  });
+  const recentErrorTotal = recentMqlEntries.length || 1;
+
   const rawWeights = DAT_SECTION_CODES.reduce((collection, code) => {
+    // Score-based deficit (recency-weighted)
     const scores = recentTests
       .map((test) => getSectionScoreFromTest(test, code))
       .filter((value) => value !== null);
-    const averageScore = scores.length
-      ? scores.reduce((sum, value) => sum + value, 0) / scores.length
-      : 20;
-    const scoreDeficit = Math.max(0, 30 - averageScore) / 30;
-    const errorCount = getSectionErrorCount(mqlEntries, code);
-    const errorWeight = errorCount / totalErrors;
-    const weight = 1 + (scoreDeficit * 2.4) + (errorWeight * 2);
+    const avgScore = scores.length ? recencyWeightedAverage(scores) : null;
+    const scoreDeficit = avgScore !== null ? normalizeScoreToDeficit(avgScore) : 0.4; // no data = moderate priority
+
+    // Error-based weight (recent errors weighted more heavily)
+    const allErrorCount = getSectionErrorCount(mqlEntries, code);
+    const recentErrorCount = getSectionErrorCount(recentMqlEntries, code);
+    const errorWeight = (recentErrorCount / recentErrorTotal) * 0.7 + (allErrorCount / totalErrors) * 0.3;
+
+    // Combined weight: base 1.0 ensures every section gets some time
+    // scoreDeficit scaled by 2.0, errorWeight by 1.5
+    const weight = 1.0 + (scoreDeficit * 2.0) + (errorWeight * 1.5);
 
     collection[code] = {
-      averageScore,
-      errorCount,
+      averageScore: avgScore,
+      scoreDeficit,
+      errorCount: allErrorCount,
+      recentErrorCount,
       weight,
     };
     return collection;
@@ -134,8 +191,22 @@ export function calculateStudyAllocation(student) {
 
   const totalWeight = Object.values(rawWeights).reduce((sum, entry) => sum + entry.weight, 0) || 1;
 
+  // Apply coach overrides: if a section is locked, use the override hours
+  // and distribute remaining hours among unlocked sections
+  const lockedHours = DAT_SECTION_CODES.reduce((sum, code) => {
+    return sum + (coachOverrides[code] != null ? Number(coachOverrides[code]) : 0);
+  }, 0);
+  const availableHours = Math.max(0, weeklyHours - lockedHours);
+  const unlockedWeight = DAT_SECTION_CODES.reduce((sum, code) => {
+    return sum + (coachOverrides[code] != null ? 0 : rawWeights[code].weight);
+  }, 0) || 1;
+
   return DAT_SECTION_CODES.reduce((collection, code) => {
-    collection[code] = Number(((rawWeights[code].weight / totalWeight) * weeklyHours).toFixed(1));
+    if (coachOverrides[code] != null) {
+      collection[code] = Number(coachOverrides[code]);
+    } else {
+      collection[code] = Number(((rawWeights[code].weight / unlockedWeight) * availableHours).toFixed(1));
+    }
     return collection;
   }, {});
 }
