@@ -479,9 +479,9 @@ export function StudentDashboardPage() {
         </div>
         <div className="stat-card">
           <div className="stat-card-label">Practice Tests</div>
-          <div className="stat-card-value">{studentPTs.length}</div>
+          <div className="stat-card-value">{(practiceTests || []).length}</div>
           <div className="stat-card-sub">
-            {studentPTs.length ? `Latest: PT ${studentPTs[studentPTs.length - 1].testNumber}` : 'None yet'}
+            {(practiceTests || []).length ? `Latest: PT ${practiceTests[practiceTests.length - 1].testNumber}` : 'None yet'}
           </div>
         </div>
         <div className="stat-card">
