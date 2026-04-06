@@ -28,6 +28,9 @@ export const AIRTABLE_CONFIG = {
     cycleStages: 'Cycle Stages',
     documentStatus: 'Document Status',
     coachSessionNotes: 'Coach Session Notes',
+    studentIntakes: 'Student Intakes',
+    draftSchoolLists: 'Draft School Lists',
+    appTracker: 'App Tracker',
   },
 };
 

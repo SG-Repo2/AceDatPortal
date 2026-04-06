@@ -61,7 +61,10 @@ export const coachNavigation = [
   { label: 'Payments', to: '/coach/payments', icon: CreditCard },
   { section: 'Post-DAT' },
   { label: 'App Coaching', to: '/coach/farwa/dashboard', icon: ClipboardList },
-  { label: 'School List Builder', to: '/school-list.html', icon: School, external: true },
+  { section: 'Application Strategy' },
+  { label: 'School List Builder', to: '/coach/app-strategy/builder', icon: School },
+  { label: 'Recommendations', to: '/coach/app-strategy/recommendations', icon: Target },
+  { label: 'Application Tracker', to: '/coach/app-strategy/tracker', icon: ClipboardList },
 ];
 
 // ── Farwa portal navigation (v3 redesign) ──
@@ -77,9 +80,12 @@ export const farwaNavigation = [
   { label: 'Session Notes', to: '/coach/farwa/session-notes', icon: MessageSquare },
   { label: 'Action Items', to: '/coach/farwa/action-items', icon: Target },
   { label: 'Hours by Student', to: '/coach/farwa/hours', icon: Clock },
+  { section: 'Application Strategy' },
+  { label: 'School List Builder', to: '/coach/app-strategy/builder', icon: School },
+  { label: 'Recommendations', to: '/coach/app-strategy/recommendations', icon: Target },
+  { label: 'Application Tracker', to: '/coach/app-strategy/tracker', icon: ClipboardList },
   { section: 'Application Tools' },
   { label: 'App Cycle Tracker', to: '/coach/farwa/cycle', icon: CheckCircle },
-  { label: 'School List Builder', to: '/coach/farwa/school-list', icon: School },
   { label: 'Timeline & Deadlines', to: '/coach/farwa/timeline', icon: CalendarDays },
   { label: 'Document Status', to: '/coach/farwa/docs', icon: FileCheck },
   { label: 'Document Reviews', to: '/coach/farwa/doc-review', icon: Edit3 },

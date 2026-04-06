@@ -47,6 +47,9 @@ import {
   CycleStages as ATCycleStages,
   DocumentStatus as ATDocumentStatus,
   CoachSessionNotes as ATCoachSessionNotes,
+  StudentIntakes as ATStudentIntakes,
+  DraftSchoolLists as ATDraftSchoolLists,
+  AppTracker as ATAppTracker,
 } from '../../lib/airtable/tables';
 
 const PortalContext = createContext(null);
@@ -620,6 +623,9 @@ export function PortalProvider({ children }) {
   const [cycleStages, setCycleStages] = useState([]);
   const [documentStatus, setDocumentStatus] = useState([]);
   const [coachSessionNotes, setCoachSessionNotes] = useState([]);
+  const [studentIntakes, setStudentIntakes] = useState([]);
+  const [draftSchoolLists, setDraftSchoolLists] = useState([]);
+  const [appTracker, setAppTracker] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [syncPending, setSyncPending] = useState(0);
@@ -785,6 +791,20 @@ export function PortalProvider({ children }) {
           setCoachSessionNotes(atSessNotes);
         } catch (err) {
           console.error('[AceTheDAT] Airtable load Farwa v3 data failed:', err);
+        }
+
+        // ── Application Strategy tables (intakes, drafts, tracker) ───
+        try {
+          const [atIntakes, atDrafts, atTracker] = await Promise.all([
+            ATStudentIntakes.list(),
+            ATDraftSchoolLists.list(),
+            ATAppTracker.list(),
+          ]);
+          setStudentIntakes(atIntakes);
+          setDraftSchoolLists(atDrafts);
+          setAppTracker(atTracker);
+        } catch (err) {
+          console.error('[AceTheDAT] Airtable load App Strategy data failed:', err);
         }
 
         // ── Data integrity checks ─────────────────────────────────
@@ -1870,6 +1890,7 @@ export function PortalProvider({ children }) {
   const farwaCrud = useMemo(() => createFarwaCrud({
     setApplications, setPersonalStatements, setMeetingNotes, setSchoolLists, setMilestones,
     setCoachFlags, setCycleStages, setDocumentStatus, setCoachSessionNotes,
+    setStudentIntakes, setDraftSchoolLists, setAppTracker,
     setError,
   }), []);
   const {
@@ -1882,6 +1903,9 @@ export function PortalProvider({ children }) {
     saveCycleStage, updateCycleStage, deleteCycleStage,
     saveDocumentStatus, updateDocumentStatus, deleteDocumentStatus,
     saveCoachSessionNote, updateCoachSessionNote, deleteCoachSessionNote,
+    saveStudentIntake, updateStudentIntake, deleteStudentIntake,
+    saveDraftSchoolList, updateDraftSchoolList, deleteDraftSchoolList,
+    saveAppTrackerEntry, updateAppTrackerEntry, deleteAppTrackerEntry,
   } = farwaCrud;
 
   // ── Derived state ─────────────────────────────────────────────
@@ -1934,6 +1958,10 @@ export function PortalProvider({ children }) {
     teamPayments,
     // ── Farwa application coaching data ──
     farwaStudentIds: derivedStudents.filter(s => s.coach === APP_COACHING_COACH_NAME).map(s => s.id),
+    // ── Application Strategy data ──
+    studentIntakes,
+    draftSchoolLists,
+    appTracker,
     applications,
     personalStatements,
     meetingNotes,
@@ -2006,6 +2034,10 @@ export function PortalProvider({ children }) {
     saveCoachSessionNote,
     updateCoachSessionNote,
     deleteCoachSessionNote,
+    // Application Strategy CRUD
+    saveStudentIntake, updateStudentIntake, deleteStudentIntake,
+    saveDraftSchoolList, updateDraftSchoolList, deleteDraftSchoolList,
+    saveAppTrackerEntry, updateAppTrackerEntry, deleteAppTrackerEntry,
   }), [
     session,
     loading,
@@ -2034,6 +2066,9 @@ export function PortalProvider({ children }) {
     cycleStages,
     documentStatus,
     coachSessionNotes,
+    studentIntakes,
+    draftSchoolLists,
+    appTracker,
     error,
     syncPending,
     clearError,
@@ -2094,6 +2129,9 @@ export function PortalProvider({ children }) {
     saveCoachSessionNote,
     updateCoachSessionNote,
     deleteCoachSessionNote,
+    saveStudentIntake, updateStudentIntake, deleteStudentIntake,
+    saveDraftSchoolList, updateDraftSchoolList, deleteDraftSchoolList,
+    saveAppTrackerEntry, updateAppTrackerEntry, deleteAppTrackerEntry,
   ]);
 
   return (

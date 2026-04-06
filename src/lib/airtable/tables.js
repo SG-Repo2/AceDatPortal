@@ -1297,3 +1297,309 @@ export const CoachSessionNotes = {
     await deleteRecords(this.table(), airtableId);
   },
 };
+
+// ════════════════════════════════════════════════════════════════════
+// STUDENT INTAKES (School List Builder intake responses)
+// ════════════════════════════════════════════════════════════════════
+
+function studentIntakeFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r['Intake ID'] || r._id,
+    studentId: r['Student Portal ID'] || '',
+    // Step 1: Stats & Hard Constraints
+    cumulativeGpa: Number(r['Cumulative GPA']) || 0,
+    scienceGpa: Number(r['Science GPA']) || 0,
+    datAA: Number(r['DAT AA']) || 0,
+    datTS: Number(r['DAT TS']) || 0,
+    datPAT: Number(r['DAT PAT']) || 0,
+    residencyState: r['Residency State'] || '',
+    currentCity: r['Current City'] || '',
+    currentState: r['Current State'] || '',
+    shadowingHours: Number(r['Shadowing Hours']) || 0,
+    volunteeringHours: Number(r['Volunteering Hours']) || 0,
+    researchExperience: r['Research Experience'] || 'none',
+    leadershipExperience: r['Leadership Experience'] || 'none',
+    dentalExperience: r['Dental Experience'] || 'none',
+    isNonTraditional: r['Non Traditional'] === true || r['Non Traditional'] === 'true',
+    isReapplicant: r['Reapplicant'] === true || r['Reapplicant'] === 'true',
+    // Step 2: Preferences & Fit
+    budgetSensitivity: r['Budget Sensitivity'] || 'moderate',
+    geographicPrefs: tryParseJSON(r['Geographic Prefs'], []),
+    excludedSchools: tryParseJSON(r['Excluded Schools'], []),
+    publicVsPrivate: r['Public vs Private'] || 'no-preference',
+    missionPrefs: tryParseJSON(r['Mission Prefs'], []),
+    prereqStatus: r['Prereq Status'] || 'complete',
+    lorStatus: r['LOR Status'] || 'in-progress',
+    cycleYear: r['Cycle Year'] || '',
+    manualInterest: tryParseJSON(r['Manual Interest'], []),
+    familyLocation: r['Family Location'] || '',
+    environmentPref: r['Environment Pref'] || '',
+    specialtyInterest: r['Specialty Interest'] || 'general',
+    // Metadata
+    status: r['Status'] || 'draft',
+    createdAt: r['Created At'] || '',
+    updatedAt: r['Updated At'] || '',
+    createdBy: r['Created By'] || '',
+  };
+}
+
+function studentIntakeToAirtable(d) {
+  const fields = {};
+  if (d.studentId !== undefined) fields['Student Portal ID'] = d.studentId;
+  if (d.cumulativeGpa !== undefined) fields['Cumulative GPA'] = d.cumulativeGpa;
+  if (d.scienceGpa !== undefined) fields['Science GPA'] = d.scienceGpa;
+  if (d.datAA !== undefined) fields['DAT AA'] = d.datAA;
+  if (d.datTS !== undefined) fields['DAT TS'] = d.datTS;
+  if (d.datPAT !== undefined) fields['DAT PAT'] = d.datPAT;
+  if (d.residencyState !== undefined) fields['Residency State'] = d.residencyState;
+  if (d.currentCity !== undefined) fields['Current City'] = d.currentCity;
+  if (d.currentState !== undefined) fields['Current State'] = d.currentState;
+  if (d.shadowingHours !== undefined) fields['Shadowing Hours'] = d.shadowingHours;
+  if (d.volunteeringHours !== undefined) fields['Volunteering Hours'] = d.volunteeringHours;
+  if (d.researchExperience !== undefined) fields['Research Experience'] = d.researchExperience;
+  if (d.leadershipExperience !== undefined) fields['Leadership Experience'] = d.leadershipExperience;
+  if (d.dentalExperience !== undefined) fields['Dental Experience'] = d.dentalExperience;
+  if (d.isNonTraditional !== undefined) fields['Non Traditional'] = d.isNonTraditional;
+  if (d.isReapplicant !== undefined) fields['Reapplicant'] = d.isReapplicant;
+  if (d.budgetSensitivity !== undefined) fields['Budget Sensitivity'] = d.budgetSensitivity;
+  if (d.geographicPrefs !== undefined) fields['Geographic Prefs'] = JSON.stringify(d.geographicPrefs);
+  if (d.excludedSchools !== undefined) fields['Excluded Schools'] = JSON.stringify(d.excludedSchools);
+  if (d.publicVsPrivate !== undefined) fields['Public vs Private'] = d.publicVsPrivate;
+  if (d.missionPrefs !== undefined) fields['Mission Prefs'] = JSON.stringify(d.missionPrefs);
+  if (d.prereqStatus !== undefined) fields['Prereq Status'] = d.prereqStatus;
+  if (d.lorStatus !== undefined) fields['LOR Status'] = d.lorStatus;
+  if (d.cycleYear !== undefined) fields['Cycle Year'] = d.cycleYear;
+  if (d.manualInterest !== undefined) fields['Manual Interest'] = JSON.stringify(d.manualInterest);
+  if (d.familyLocation !== undefined) fields['Family Location'] = d.familyLocation;
+  if (d.environmentPref !== undefined) fields['Environment Pref'] = d.environmentPref;
+  if (d.specialtyInterest !== undefined) fields['Specialty Interest'] = d.specialtyInterest;
+  if (d.status !== undefined) fields['Status'] = d.status;
+  if (d.createdAt !== undefined) fields['Created At'] = d.createdAt;
+  if (d.updatedAt !== undefined) fields['Updated At'] = d.updatedAt;
+  if (d.createdBy !== undefined) fields['Created By'] = d.createdBy;
+  return fields;
+}
+
+export const StudentIntakes = {
+  table: () => AIRTABLE_CONFIG.tables.studentIntakes,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Created At', direction: 'desc' }],
+    });
+    return records.map(studentIntakeFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), studentIntakeToAirtable(data));
+    return studentIntakeFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...studentIntakeToAirtable(data) });
+    return studentIntakeFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// DRAFT SCHOOL LISTS (Generated recommendations for coach review)
+// ════════════════════════════════════════════════════════════════════
+
+function draftSchoolListFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r['Draft ID'] || r._id,
+    studentId: r['Student Portal ID'] || '',
+    intakeId: r['Intake ID'] || '',
+    schoolSlug: r['School Slug'] || '',
+    schoolName: r['School Name'] || '',
+    bucket: r['Bucket'] || 'Target',
+    priority: Number(r['Priority']) || 0,
+    reasonTags: tryParseJSON(r['Reason Tags'], []),
+    reasons: tryParseJSON(r['Reasons'], []),
+    compositeScore: Number(r['Composite Score']) || 0,
+    scoreBreakdown: tryParseJSON(r['Score Breakdown'], {}),
+    // Coach editing
+    coachBucket: r['Coach Bucket'] || '',
+    coachNotes: r['Coach Notes'] || '',
+    coachApproved: r['Coach Approved'] === true || r['Coach Approved'] === 'true',
+    excluded: r['Excluded'] === true || r['Excluded'] === 'true',
+    // Student input
+    studentInterested: r['Student Interested'] || '', // yes, no, undecided
+    studentNotes: r['Student Notes'] || '',
+    // Status
+    status: r['Status'] || 'draft', // draft, reviewed, approved, pushed
+    createdAt: r['Created At'] || '',
+    updatedAt: r['Updated At'] || '',
+  };
+}
+
+function draftSchoolListToAirtable(d) {
+  const fields = {};
+  if (d.studentId !== undefined) fields['Student Portal ID'] = d.studentId;
+  if (d.intakeId !== undefined) fields['Intake ID'] = d.intakeId;
+  if (d.schoolSlug !== undefined) fields['School Slug'] = d.schoolSlug;
+  if (d.schoolName !== undefined) fields['School Name'] = d.schoolName;
+  if (d.bucket !== undefined) fields['Bucket'] = d.bucket;
+  if (d.priority !== undefined) fields['Priority'] = d.priority;
+  if (d.reasonTags !== undefined) fields['Reason Tags'] = JSON.stringify(d.reasonTags);
+  if (d.reasons !== undefined) fields['Reasons'] = JSON.stringify(d.reasons);
+  if (d.compositeScore !== undefined) fields['Composite Score'] = d.compositeScore;
+  if (d.scoreBreakdown !== undefined) fields['Score Breakdown'] = JSON.stringify(d.scoreBreakdown);
+  if (d.coachBucket !== undefined) fields['Coach Bucket'] = d.coachBucket;
+  if (d.coachNotes !== undefined) fields['Coach Notes'] = d.coachNotes;
+  if (d.coachApproved !== undefined) fields['Coach Approved'] = d.coachApproved;
+  if (d.excluded !== undefined) fields['Excluded'] = d.excluded;
+  if (d.studentInterested !== undefined) fields['Student Interested'] = d.studentInterested;
+  if (d.studentNotes !== undefined) fields['Student Notes'] = d.studentNotes;
+  if (d.status !== undefined) fields['Status'] = d.status;
+  if (d.createdAt !== undefined) fields['Created At'] = d.createdAt;
+  if (d.updatedAt !== undefined) fields['Updated At'] = d.updatedAt;
+  return fields;
+}
+
+export const DraftSchoolLists = {
+  table: () => AIRTABLE_CONFIG.tables.draftSchoolLists,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Priority', direction: 'asc' }],
+    });
+    return records.map(draftSchoolListFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), draftSchoolListToAirtable(data));
+    return draftSchoolListFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...draftSchoolListToAirtable(data) });
+    return draftSchoolListFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// APP TRACKER (Per-student per-school application tracking)
+// ════════════════════════════════════════════════════════════════════
+
+function appTrackerFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r['Tracker ID'] || r._id,
+    studentId: r['Student Portal ID'] || '',
+    schoolSlug: r['School Slug'] || '',
+    schoolName: r['School Name'] || '',
+    bucket: r['Bucket'] || 'Target',
+    priorityRank: Number(r['Priority Rank']) || 0,
+    applying: r['Applying'] !== false && r['Applying'] !== 'false',
+    // AADSAS Pipeline
+    aadsasSubmitted: r['AADSAS Submitted'] === true || r['AADSAS Submitted'] === 'true',
+    aadsasDate: r['AADSAS Date'] || '',
+    suppReceived: r['Supp Received'] === true || r['Supp Received'] === 'true',
+    suppSubmitted: r['Supp Submitted'] === true || r['Supp Submitted'] === 'true',
+    suppDate: r['Supp Date'] || '',
+    feePaid: r['Fee Paid'] === true || r['Fee Paid'] === 'true',
+    feeAmount: Number(r['Fee Amount']) || 0,
+    feeDate: r['Fee Date'] || '',
+    // Materials
+    lettersComplete: r['Letters Complete'] === true || r['Letters Complete'] === 'true',
+    prereqsComplete: r['Prereqs Complete'] === true || r['Prereqs Complete'] === 'true',
+    // Interview
+    interviewInvite: r['Interview Invite'] === true || r['Interview Invite'] === 'true',
+    interviewDate: r['Interview Date'] || '',
+    interviewCompleted: r['Interview Completed'] === true || r['Interview Completed'] === 'true',
+    // Decision
+    decision: r['Decision'] || '', // pending, accepted, waitlisted, rejected, withdrawn
+    depositPaid: r['Deposit Paid'] === true || r['Deposit Paid'] === 'true',
+    depositDate: r['Deposit Date'] || '',
+    // Deadlines
+    primaryDeadline: r['Primary Deadline'] || '',
+    suppDeadline: r['Supp Deadline'] || '',
+    // Notes
+    studentNotes: r['Student Notes'] || '',
+    coachNotes: r['Coach Notes'] || '',
+    nextStep: r['Next Step'] || '',
+    nextStepOwner: r['Next Step Owner'] || '', // student, coach
+    actionItems: r['Action Items'] || '',
+    // Metadata
+    lastUpdated: r['Last Updated'] || '',
+    createdAt: r['Created At'] || '',
+  };
+}
+
+function appTrackerToAirtable(d) {
+  const fields = {};
+  if (d.studentId !== undefined) fields['Student Portal ID'] = d.studentId;
+  if (d.schoolSlug !== undefined) fields['School Slug'] = d.schoolSlug;
+  if (d.schoolName !== undefined) fields['School Name'] = d.schoolName;
+  if (d.bucket !== undefined) fields['Bucket'] = d.bucket;
+  if (d.priorityRank !== undefined) fields['Priority Rank'] = d.priorityRank;
+  if (d.applying !== undefined) fields['Applying'] = d.applying;
+  if (d.aadsasSubmitted !== undefined) fields['AADSAS Submitted'] = d.aadsasSubmitted;
+  if (d.aadsasDate !== undefined) fields['AADSAS Date'] = d.aadsasDate;
+  if (d.suppReceived !== undefined) fields['Supp Received'] = d.suppReceived;
+  if (d.suppSubmitted !== undefined) fields['Supp Submitted'] = d.suppSubmitted;
+  if (d.suppDate !== undefined) fields['Supp Date'] = d.suppDate;
+  if (d.feePaid !== undefined) fields['Fee Paid'] = d.feePaid;
+  if (d.feeAmount !== undefined) fields['Fee Amount'] = d.feeAmount;
+  if (d.feeDate !== undefined) fields['Fee Date'] = d.feeDate;
+  if (d.lettersComplete !== undefined) fields['Letters Complete'] = d.lettersComplete;
+  if (d.prereqsComplete !== undefined) fields['Prereqs Complete'] = d.prereqsComplete;
+  if (d.interviewInvite !== undefined) fields['Interview Invite'] = d.interviewInvite;
+  if (d.interviewDate !== undefined) fields['Interview Date'] = d.interviewDate;
+  if (d.interviewCompleted !== undefined) fields['Interview Completed'] = d.interviewCompleted;
+  if (d.decision !== undefined) fields['Decision'] = d.decision;
+  if (d.depositPaid !== undefined) fields['Deposit Paid'] = d.depositPaid;
+  if (d.depositDate !== undefined) fields['Deposit Date'] = d.depositDate;
+  if (d.primaryDeadline !== undefined) fields['Primary Deadline'] = d.primaryDeadline;
+  if (d.suppDeadline !== undefined) fields['Supp Deadline'] = d.suppDeadline;
+  if (d.studentNotes !== undefined) fields['Student Notes'] = d.studentNotes;
+  if (d.coachNotes !== undefined) fields['Coach Notes'] = d.coachNotes;
+  if (d.nextStep !== undefined) fields['Next Step'] = d.nextStep;
+  if (d.nextStepOwner !== undefined) fields['Next Step Owner'] = d.nextStepOwner;
+  if (d.actionItems !== undefined) fields['Action Items'] = d.actionItems;
+  if (d.lastUpdated !== undefined) fields['Last Updated'] = d.lastUpdated;
+  if (d.createdAt !== undefined) fields['Created At'] = d.createdAt;
+  return fields;
+}
+
+export const AppTracker = {
+  table: () => AIRTABLE_CONFIG.tables.appTracker,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Priority Rank', direction: 'asc' }],
+    });
+    return records.map(appTrackerFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), appTrackerToAirtable(data));
+    return appTrackerFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...appTrackerToAirtable(data) });
+    return appTrackerFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ── JSON parse helper ──
+function tryParseJSON(str, fallback) {
+  if (Array.isArray(str) || (typeof str === 'object' && str !== null)) return str;
+  try { return JSON.parse(str || ''); } catch { return fallback; }
+}

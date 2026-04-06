@@ -10,6 +10,9 @@ import {
   CycleStages as ATCycleStages,
   DocumentStatus as ATDocumentStatus,
   CoachSessionNotes as ATCoachSessionNotes,
+  StudentIntakes as ATStudentIntakes,
+  DraftSchoolLists as ATDraftSchoolLists,
+  AppTracker as ATAppTracker,
 } from '../lib/airtable/tables';
 
 const USE_AIRTABLE = isAirtableConfigured();
@@ -87,6 +90,7 @@ function makeCrud(airtableModule, setState, setError, { idPrefix, timestampField
 export function createFarwaCrud({
   setApplications, setPersonalStatements, setMeetingNotes, setSchoolLists, setMilestones,
   setCoachFlags, setCycleStages, setDocumentStatus, setCoachSessionNotes,
+  setStudentIntakes, setDraftSchoolLists, setAppTracker,
   setError,
 }) {
   const appCrud = makeCrud(ATApplications, setApplications, setError, { idPrefix: 'app' });
@@ -98,6 +102,9 @@ export function createFarwaCrud({
   const cycleCrud = makeCrud(ATCycleStages, setCycleStages, setError, { idPrefix: 'cyc', timestampFields: [] });
   const docCrud = makeCrud(ATDocumentStatus, setDocumentStatus, setError, { idPrefix: 'doc', timestampFields: [] });
   const sessNoteCrud = makeCrud(ATCoachSessionNotes, setCoachSessionNotes, setError, { idPrefix: 'sn', timestampFields: [] });
+  const intakeCrud = makeCrud(ATStudentIntakes, setStudentIntakes, setError, { idPrefix: 'intake', timestampFields: ['createdAt', 'updatedAt'] });
+  const draftCrud = makeCrud(ATDraftSchoolLists, setDraftSchoolLists, setError, { idPrefix: 'draft', timestampFields: ['createdAt', 'updatedAt'] });
+  const trackerCrud = makeCrud(ATAppTracker, setAppTracker, setError, { idPrefix: 'tracker', timestampFields: ['createdAt'] });
 
   return {
     saveApplication: appCrud.save,
@@ -135,5 +142,17 @@ export function createFarwaCrud({
     saveCoachSessionNote: sessNoteCrud.save,
     updateCoachSessionNote: sessNoteCrud.update,
     deleteCoachSessionNote: sessNoteCrud.remove,
+
+    saveStudentIntake: intakeCrud.save,
+    updateStudentIntake: intakeCrud.update,
+    deleteStudentIntake: intakeCrud.remove,
+
+    saveDraftSchoolList: draftCrud.save,
+    updateDraftSchoolList: draftCrud.update,
+    deleteDraftSchoolList: draftCrud.remove,
+
+    saveAppTrackerEntry: trackerCrud.save,
+    updateAppTrackerEntry: trackerCrud.update,
+    deleteAppTrackerEntry: trackerCrud.remove,
   };
 }

@@ -51,6 +51,11 @@ const FarwaAnalyticsPage = lazy(() => import('./pages/farwa/FarwaAnalyticsPage')
 const FarwaInterviewPrepPage = lazy(() => import('./pages/farwa/FarwaInterviewPrepPage').then((m) => ({ default: m.FarwaInterviewPrepPage })));
 const FarwaNotificationsPage = lazy(() => import('./pages/farwa/FarwaNotificationsPage').then((m) => ({ default: m.FarwaNotificationsPage })));
 
+// Application Strategy pages (shared between Thomas + Farwa)
+const AppStrategyBuilderPage = lazy(() => import('./pages/coach/AppStrategyBuilderPage').then((m) => ({ default: m.AppStrategyBuilderPage })));
+const AppStrategyRecommendationsPage = lazy(() => import('./pages/coach/AppStrategyRecommendationsPage').then((m) => ({ default: m.AppStrategyRecommendationsPage })));
+const AppStrategyTrackerPage = lazy(() => import('./pages/coach/AppStrategyTrackerPage').then((m) => ({ default: m.AppStrategyTrackerPage })));
+
 function PageLoader() {
   return (
     <div style={{ padding: 40, opacity: 0.5, textAlign: 'center' }}>
@@ -162,6 +167,11 @@ export default function App() {
                   <Route path="coach/farwa/analytics" element={<RequireRole role="coach"><FarwaAnalyticsPage /></RequireRole>} />
                   <Route path="coach/farwa/interview-prep" element={<RequireRole role="coach"><FarwaInterviewPrepPage /></RequireRole>} />
                   <Route path="coach/farwa/notifications" element={<RequireRole role="coach"><FarwaNotificationsPage /></RequireRole>} />
+
+                  {/* Application Strategy routes (Thomas + Farwa, same access) */}
+                  <Route path="coach/app-strategy/builder" element={<RequireRole role="coach"><AppStrategyBuilderPage /></RequireRole>} />
+                  <Route path="coach/app-strategy/recommendations" element={<RequireRole role="coach"><AppStrategyRecommendationsPage /></RequireRole>} />
+                  <Route path="coach/app-strategy/tracker" element={<RequireRole role="coach"><AppStrategyTrackerPage /></RequireRole>} />
                   {/* Legacy Farwa routes → redirect to new v3 equivalents */}
                   <Route path="coach/farwa/applications" element={<Navigate replace to="/coach/farwa/cycle" />} />
                   <Route path="coach/farwa/personal-statements" element={<Navigate replace to="/coach/farwa/ps-checker" />} />
