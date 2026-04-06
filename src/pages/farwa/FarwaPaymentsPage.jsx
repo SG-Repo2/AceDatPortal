@@ -13,12 +13,16 @@ function emptyForm() {
   };
 }
 
+const FARWA_SPLIT = 0.6;
+
 export function FarwaPaymentsPage() {
   const {
     payments,
     saveTeamPayment,
     deleteTeamPayment,
     currentProfile,
+    students,
+    farwaStudentIds,
   } = usePortal();
   const coachName = currentProfile?.name?.split(' ')[0] || 'Farwa';
   const { showToast } = useToast();
@@ -34,29 +38,37 @@ export function FarwaPaymentsPage() {
       .sort((a, b) => new Date(b.date) - new Date(a.date));
   }, [payments]);
 
-  // Calculate summary stats
+  // Calculate summary stats — 60% of student revenue
   const stats = useMemo(() => {
-    const totalReceived = teamPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    const totalPaidOut = teamPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+
+    // Student revenue for Farwa's students
+    const studentPayments = (Array.isArray(payments) ? payments : [])
+      .filter(p => !p.isTeamPayout && farwaStudentIds.includes(p.studentId));
+    const totalStudentRevenue = studentPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    const totalOwed = totalStudentRevenue * FARWA_SPLIT;
+    const balance = totalOwed - totalPaidOut;
 
     // This month
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
-    const thisMonth = teamPayments.filter(p => {
-      const pDate = new Date(p.date);
-      return pDate.getMonth() === currentMonth && pDate.getFullYear() === currentYear;
-    });
-    const thisMonthTotal = thisMonth.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
-
-    // Sessions covered estimate (based on ~$50/hr × 2hr avg sessions)
-    const sessionsCovered = Math.round(totalReceived / 100);
+    const thisMonthRevenue = studentPayments
+      .filter(p => {
+        if (!p.date) return false;
+        const pDate = new Date(p.date);
+        return pDate.getMonth() === currentMonth && pDate.getFullYear() === currentYear;
+      })
+      .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    const thisMonthOwed = thisMonthRevenue * FARWA_SPLIT;
 
     return {
-      totalReceived,
-      thisMonthTotal,
-      sessionsCovered,
+      totalPaidOut,
+      totalOwed,
+      balance,
+      thisMonthOwed,
     };
-  }, [teamPayments]);
+  }, [teamPayments, payments, farwaStudentIds]);
 
   const resetForm = useCallback(() => {
     setForm(emptyForm());
@@ -114,32 +126,40 @@ export function FarwaPaymentsPage() {
       {/* Header */}
       <div className="fw-label">Financials</div>
       <h1 className="fw-title">Payments <em>Received</em></h1>
-      <p className="fw-subtitle">Track all payments received from Thomas for your coaching services.</p>
+      <p className="fw-subtitle">You earn 60% of total student revenue. Track payouts received from Thomas here.</p>
 
       {/* Summary Cards */}
       <div className="fw-pay-summary">
         <div className="fw-pay-card">
-          <div className="fw-pay-card-label">Total Received</div>
+          <div className="fw-pay-card-label">Total Owed (60%)</div>
           <div className="fw-pay-card-value">
-            {formatMoney(stats.totalReceived)}
+            {formatMoney(stats.totalOwed)}
           </div>
-          <div className="fw-pay-card-sub">lifetime</div>
+          <div className="fw-pay-card-sub">all time</div>
+        </div>
+
+        <div className="fw-pay-card">
+          <div className="fw-pay-card-label">Paid Out</div>
+          <div className="fw-pay-card-value">
+            {formatMoney(stats.totalPaidOut)}
+          </div>
+          <div className="fw-pay-card-sub">received</div>
+        </div>
+
+        <div className="fw-pay-card">
+          <div className="fw-pay-card-label">Balance</div>
+          <div className="fw-pay-card-value" style={stats.balance > 0 ? { color: 'var(--fw-amber)' } : {}}>
+            {formatMoney(stats.balance)}
+          </div>
+          <div className="fw-pay-card-sub">{stats.balance > 0 ? 'outstanding' : 'settled'}</div>
         </div>
 
         <div className="fw-pay-card">
           <div className="fw-pay-card-label">This Month</div>
           <div className="fw-pay-card-value">
-            {formatMoney(stats.thisMonthTotal)}
+            {formatMoney(stats.thisMonthOwed)}
           </div>
-          <div className="fw-pay-card-sub">current period</div>
-        </div>
-
-        <div className="fw-pay-card">
-          <div className="fw-pay-card-label">Sessions Covered</div>
-          <div className="fw-pay-card-value">
-            {stats.sessionsCovered}
-          </div>
-          <div className="fw-pay-card-sub">estimated count</div>
+          <div className="fw-pay-card-sub">owed (60%)</div>
         </div>
       </div>
 
@@ -305,7 +325,7 @@ export function FarwaPaymentsPage() {
 
       {/* Footer Note */}
       <div className="fw-note">
-        <strong>Payment Method:</strong> All payments are sent by Thomas via Zelle, Venmo, PayPal, or check. Log each payment as you receive it to maintain an accurate record.
+        <strong>How it works:</strong> You earn 60% of all student payments for students you coach. Thomas sends your share via Zelle, Venmo, PayPal, or check. Log each payout as you receive it — the balance above updates automatically.
       </div>
     </div>
   );

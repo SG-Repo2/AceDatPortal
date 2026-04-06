@@ -240,7 +240,7 @@ export function StudentDashboardPage() {
   const todayNote = todayNoteKey ? (notes[todayNoteKey] || '') : '';
 
   return (
-    <div className="animate-in" style={{ maxWidth: 820, margin: '0 auto' }}>
+    <div className="animate-in stagger" style={{ maxWidth: 820, margin: '0 auto' }}>
       <WelcomeModal studentName={currentStudent?.name} />
 
       {/* ── Hero: Greeting + Progress Ring ── */}

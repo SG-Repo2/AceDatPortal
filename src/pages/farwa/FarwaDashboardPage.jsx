@@ -308,7 +308,7 @@ export function FarwaDashboardPage() {
 
   // ── Quick actions ──
   const quickActions = [
-    { label: 'Log a Session', icon: MessageSquare, to: '/coach/farwa/meeting-notes' },
+    { label: 'Log a Session', icon: MessageSquare, to: '/coach/farwa/sessions' },
     { label: 'Add School for Student', icon: School, to: '/coach/farwa/school-list' },
     { label: 'Review a Document', icon: FileText, to: '/coach/farwa/doc-review' },
     { label: 'View Action Items', icon: Target, to: '/coach/farwa/action-items' },
@@ -584,36 +584,54 @@ export function FarwaDashboardPage() {
             })()}
           </div>
 
-          {/* Payments Mini-Card */}
+          {/* Earnings Mini-Card — 60% of student payments */}
           <div className="fw-card" style={{ marginTop: 8 }}>
-            <div className="fw-card-label">Earnings</div>
+            <div className="fw-card-label">Earnings (60% split)</div>
             {(() => {
-              const total = payments
-                .filter(p => p.isTeamPayout && p.coachName === 'Farwa')
-                .reduce((sum, p) => sum + (p.amount || 0), 0);
+              const FARWA_SPLIT = 0.6;
+              // Sum all student payments for Farwa's students
+              const farwaPayments = payments.filter(p =>
+                !p.isTeamPayout && farwaStudentIds.includes(p.studentId)
+              );
+              const totalStudentRevenue = farwaPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+              const totalEarnings = totalStudentRevenue * FARWA_SPLIT;
+
               const now = new Date();
-              const thisMonth = payments
+              const thisMonthRevenue = farwaPayments
                 .filter(p => {
-                  if (!p.isTeamPayout || p.coachName !== 'Farwa' || !p.date) return false;
+                  if (!p.date) return false;
                   const d = new Date(p.date);
                   return d.getMonth() === now.getMonth() && d.getFullYear() === now.getFullYear();
                 })
-                .reduce((sum, p) => sum + (p.amount || 0), 0);
+                .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+              const thisMonthEarnings = thisMonthRevenue * FARWA_SPLIT;
+
+              // Also include direct team payouts already received
+              const directPayouts = payments
+                .filter(p => p.isTeamPayout && p.coachName === 'Farwa')
+                .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
 
               return (
                 <div style={{ display: 'flex', gap: 20, alignItems: 'center' }}>
                   <div>
                     <div style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.3rem', fontWeight: 600, color: 'var(--fw-green)' }}>
-                      ${total.toFixed(0)}
+                      ${totalEarnings.toFixed(0)}
                     </div>
-                    <div style={{ fontSize: '0.7rem', color: 'var(--fw-hint)' }}>all time</div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--fw-hint)' }}>owed (all time)</div>
                   </div>
                   <div style={{ width: 1, height: 30, background: 'var(--fw-bd)' }} />
                   <div>
                     <div style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.3rem', fontWeight: 600, color: 'var(--fw-green)' }}>
-                      ${thisMonth.toFixed(0)}
+                      ${thisMonthEarnings.toFixed(0)}
                     </div>
                     <div style={{ fontSize: '0.7rem', color: 'var(--fw-hint)' }}>this month</div>
+                  </div>
+                  <div style={{ width: 1, height: 30, background: 'var(--fw-bd)' }} />
+                  <div>
+                    <div style={{ fontFamily: "'Playfair Display', serif", fontSize: '1.3rem', fontWeight: 600, color: 'var(--fw-green)' }}>
+                      ${directPayouts.toFixed(0)}
+                    </div>
+                    <div style={{ fontSize: '0.7rem', color: 'var(--fw-hint)' }}>paid out</div>
                   </div>
                 </div>
               );

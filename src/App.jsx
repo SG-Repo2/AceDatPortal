@@ -31,6 +31,7 @@ const StudentStrategyGuidePage = lazy(() => import('./pages/student/StudentStrat
 // ── Farwa application coaching pages (v3 rebuild) ────────────
 const FarwaDashboardPage = lazy(() => import('./pages/farwa/FarwaDashboardPage').then((m) => ({ default: m.FarwaDashboardPage })));
 const FarwaStudentsPage = lazy(() => import('./pages/farwa/FarwaStudentsPage').then((m) => ({ default: m.FarwaStudentsPage })));
+const FarwaSessionsPage = lazy(() => import('./pages/farwa/FarwaSessionsPage').then((m) => ({ default: m.FarwaSessionsPage })));
 const FarwaMeetingNotesPage = lazy(() => import('./pages/farwa/FarwaMeetingNotesPage').then((m) => ({ default: m.FarwaMeetingNotesPage })));
 const FarwaHoursPage = lazy(() => import('./pages/farwa/FarwaHoursPage').then((m) => ({ default: m.FarwaHoursPage })));
 const FarwaCyclePage = lazy(() => import('./pages/farwa/FarwaCyclePage').then((m) => ({ default: m.FarwaCyclePage })));
@@ -79,7 +80,7 @@ const StudentDocumentsPage = lazy(() => import('./pages/student/StudentDocuments
 
 function PageLoader() {
   return (
-    <div style={{ padding: 40, opacity: 0.5, textAlign: 'center' }}>
+    <div style={{ padding: 40 }}>
       <DashboardSkeleton />
     </div>
   );
@@ -176,8 +177,11 @@ export default function App() {
                   {/* Farwa application coaching routes (v3) */}
                   <Route path="coach/farwa/dashboard" element={<RequireRole role="coach"><FarwaDashboardPage /></RequireRole>} />
                   <Route path="coach/farwa/students" element={<RequireRole role="coach"><FarwaStudentsPage /></RequireRole>} />
-                  <Route path="coach/farwa/meeting-notes" element={<RequireRole role="coach"><FarwaMeetingNotesPage /></RequireRole>} />
-                  <Route path="coach/farwa/hours" element={<RequireRole role="coach"><FarwaHoursPage /></RequireRole>} />
+                  <Route path="coach/farwa/sessions" element={<RequireRole role="coach"><FarwaSessionsPage /></RequireRole>} />
+                  {/* Legacy session routes → redirect to unified Sessions page */}
+                  <Route path="coach/farwa/meeting-notes" element={<Navigate replace to="/coach/farwa/sessions" />} />
+                  <Route path="coach/farwa/session-notes" element={<Navigate replace to="/coach/farwa/sessions" />} />
+                  <Route path="coach/farwa/hours" element={<Navigate replace to="/coach/farwa/sessions" />} />
                   <Route path="coach/farwa/cycle" element={<RequireRole role="coach"><FarwaCyclePage /></RequireRole>} />
                   <Route path="coach/farwa/docs" element={<RequireRole role="coach"><FarwaDocsPage /></RequireRole>} />
                   <Route path="coach/farwa/progress" element={<RequireRole role="coach"><FarwaProgressPage /></RequireRole>} />
