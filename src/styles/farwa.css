@@ -860,6 +860,14 @@
 [data-theme="dark"] .fw-checklist li { color: var(--fw-ink); }
 
 /* ── RESPONSIVE ── */
+/* ── DASHBOARD TWO-COL ── */
+.fw-dash-grid {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
 @media (max-width: 768px) {
   .fw-page { padding: 1.5rem 1rem 3rem; }
   .fw-stat-row { grid-template-columns: repeat(2, 1fr); }
@@ -867,4 +875,5 @@
   .fw-pay-summary { grid-template-columns: 1fr; }
   .fw-cycle-grid { grid-template-columns: 1fr; }
   .fw-ps-layout { grid-template-columns: 1fr; }
+  .fw-dash-grid { grid-template-columns: 1fr; }
 }

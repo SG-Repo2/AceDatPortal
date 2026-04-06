@@ -52,6 +52,7 @@ export function FarwaInterviewPrepPage() {
 
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [showAddInterview, setShowAddInterview] = useState(false);
+  const [openQBank, setOpenQBank] = useState(null);
   const [expandedSchools, setExpandedSchools] = useState({});
   const [interviewForm, setInterviewForm] = useState({
     schoolName: '',
@@ -292,10 +293,10 @@ export function FarwaInterviewPrepPage() {
 
             {/* Why Dentistry Questions */}
             <div className="fw-accordion">
-              <button className="fw-accordion-header">
-                ▶ "Why Dentistry?" Questions
+              <button className="fw-accordion-header" onClick={() => setOpenQBank(openQBank === 'why' ? null : 'why')}>
+                {openQBank === 'why' ? '▼' : '▶'} "Why Dentistry?" Questions
               </button>
-              <div className="fw-accordion-body" style={{ display: 'none' }}>
+              <div className={`fw-accordion-body${openQBank === 'why' ? ' open' : ''}`}>
                 <ul style={{ listStyle: 'none', padding: '1rem 0', margin: 0 }}>
                   {SAMPLE_QUESTIONS.whyDentistry.map((q, idx) => (
                     <li key={idx} style={{ paddingBottom: '0.8rem', color: 'var(--fw-text)' }}>
@@ -308,10 +309,10 @@ export function FarwaInterviewPrepPage() {
 
             {/* Ethical Scenario Questions */}
             <div className="fw-accordion" style={{ marginTop: '0.5rem' }}>
-              <button className="fw-accordion-header">
-                ▶ Ethical Scenarios
+              <button className="fw-accordion-header" onClick={() => setOpenQBank(openQBank === 'ethical' ? null : 'ethical')}>
+                {openQBank === 'ethical' ? '▼' : '▶'} Ethical Scenarios
               </button>
-              <div className="fw-accordion-body" style={{ display: 'none' }}>
+              <div className={`fw-accordion-body${openQBank === 'ethical' ? ' open' : ''}`}>
                 <ul style={{ listStyle: 'none', padding: '1rem 0', margin: 0 }}>
                   {SAMPLE_QUESTIONS.ethical.map((q, idx) => (
                     <li key={idx} style={{ paddingBottom: '0.8rem', color: 'var(--fw-text)' }}>
@@ -324,10 +325,10 @@ export function FarwaInterviewPrepPage() {
 
             {/* Personal/Behavioral Questions */}
             <div className="fw-accordion" style={{ marginTop: '0.5rem' }}>
-              <button className="fw-accordion-header">
-                ▶ Personal & Behavioral
+              <button className="fw-accordion-header" onClick={() => setOpenQBank(openQBank === 'personal' ? null : 'personal')}>
+                {openQBank === 'personal' ? '▼' : '▶'} Personal & Behavioral
               </button>
-              <div className="fw-accordion-body" style={{ display: 'none' }}>
+              <div className={`fw-accordion-body${openQBank === 'personal' ? ' open' : ''}`}>
                 <ul style={{ listStyle: 'none', padding: '1rem 0', margin: 0 }}>
                   {SAMPLE_QUESTIONS.personal.map((q, idx) => (
                     <li key={idx} style={{ paddingBottom: '0.8rem', color: 'var(--fw-text)' }}>
@@ -340,10 +341,10 @@ export function FarwaInterviewPrepPage() {
 
             {/* School-Specific Questions */}
             <div className="fw-accordion" style={{ marginTop: '0.5rem' }}>
-              <button className="fw-accordion-header">
-                ▶ School-Specific Questions
+              <button className="fw-accordion-header" onClick={() => setOpenQBank(openQBank === 'school' ? null : 'school')}>
+                {openQBank === 'school' ? '▼' : '▶'} School-Specific Questions
               </button>
-              <div className="fw-accordion-body" style={{ display: 'none' }}>
+              <div className={`fw-accordion-body${openQBank === 'school' ? ' open' : ''}`}>
                 <ul style={{ listStyle: 'none', padding: '1rem 0', margin: 0 }}>
                   {SAMPLE_QUESTIONS.schoolSpecific.map((q, idx) => (
                     <li key={idx} style={{ paddingBottom: '0.8rem', color: 'var(--fw-text)' }}>

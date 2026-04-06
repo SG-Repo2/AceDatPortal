@@ -1,8 +1,6 @@
 import { useState } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
 
 export function FarwaSessionGuidePage() {
-  const { } = usePortal();
   const [activeSection, setActiveSection] = useState('overview');
   const [expandedFramework, setExpandedFramework] = useState(null);
   const [checkedItems, setCheckedItems] = useState({});

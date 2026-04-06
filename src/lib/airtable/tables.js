@@ -791,6 +791,14 @@ function personalStatementFromAirtable(r) {
     feedback: r['Feedback'] || '',
     updatedAt: r['Updated At'] || new Date().toISOString(),
     createdAt: r['Created At'] || new Date().toISOString(),
+    type: r['Type'] || 'ps',
+    activityName: r['Activity Name'] || '',
+    activityType: r['Activity Type'] || '',
+    charCount: Number(r['Char Count']) || 0,
+    slot: Number(r['Slot']) || 0,
+    isMostMeaningful: r['Most Meaningful'] === true || r['Most Meaningful'] === 'true',
+    docType: r['Doc Type'] || '',
+    revision: Number(r['Revision']) || 1,
   };
 }
 
@@ -804,6 +812,14 @@ function personalStatementToAirtable(ps) {
   if (ps.feedback !== undefined) fields['Feedback'] = ps.feedback;
   if (ps.updatedAt !== undefined) fields['Updated At'] = ps.updatedAt;
   if (ps.createdAt !== undefined) fields['Created At'] = ps.createdAt;
+  if (ps.type !== undefined) fields['Type'] = ps.type;
+  if (ps.activityName !== undefined) fields['Activity Name'] = ps.activityName;
+  if (ps.activityType !== undefined) fields['Activity Type'] = ps.activityType;
+  if (ps.charCount !== undefined) fields['Char Count'] = ps.charCount;
+  if (ps.slot !== undefined) fields['Slot'] = ps.slot;
+  if (ps.isMostMeaningful !== undefined) fields['Most Meaningful'] = ps.isMostMeaningful;
+  if (ps.docType !== undefined) fields['Doc Type'] = ps.docType;
+  if (ps.revision !== undefined) fields['Revision'] = ps.revision;
   return fields;
 }
 
@@ -933,6 +949,17 @@ function schoolListFromAirtable(r) {
     priority: Number(r['Priority']) || 0,
     notes: r['Notes'] || '',
     createdAt: r['Created At'] || new Date().toISOString(),
+    avgDat: r['Avg DAT'] || '',
+    minDat: r['Min DAT'] || '',
+    avgGpa: r['Avg GPA'] || '',
+    essayCount: r['Essay Count'] || '',
+    appCompleted: r['App Completed'] === true || r['App Completed'] === 'true',
+    appSubmitted: r['App Submitted'] === true || r['App Submitted'] === 'true',
+    suppFee: r['Supp Fee'] || '',
+    feePaid: r['Fee Paid'] === true || r['Fee Paid'] === 'true',
+    dateSubmitted: r['Date Submitted'] || '',
+    datePaid: r['Date Paid'] || '',
+    specialNotes: r['Special Notes'] || '',
   };
 }
 
@@ -946,6 +973,17 @@ function schoolListToAirtable(sl) {
   if (sl.priority !== undefined) fields['Priority'] = Number(sl.priority) || 0;
   if (sl.notes !== undefined) fields['Notes'] = sl.notes;
   if (sl.createdAt !== undefined) fields['Created At'] = sl.createdAt;
+  if (sl.avgDat !== undefined) fields['Avg DAT'] = sl.avgDat;
+  if (sl.minDat !== undefined) fields['Min DAT'] = sl.minDat;
+  if (sl.avgGpa !== undefined) fields['Avg GPA'] = sl.avgGpa;
+  if (sl.essayCount !== undefined) fields['Essay Count'] = sl.essayCount;
+  if (sl.appCompleted !== undefined) fields['App Completed'] = sl.appCompleted;
+  if (sl.appSubmitted !== undefined) fields['App Submitted'] = sl.appSubmitted;
+  if (sl.suppFee !== undefined) fields['Supp Fee'] = sl.suppFee;
+  if (sl.feePaid !== undefined) fields['Fee Paid'] = sl.feePaid;
+  if (sl.dateSubmitted !== undefined) fields['Date Submitted'] = sl.dateSubmitted;
+  if (sl.datePaid !== undefined) fields['Date Paid'] = sl.datePaid;
+  if (sl.specialNotes !== undefined) fields['Special Notes'] = sl.specialNotes;
   return fields;
 }
 
@@ -1062,6 +1100,10 @@ function coachFlagFromAirtable(r) {
     description: r['Description'] || '',
     status: r['Status'] || 'open',
     createdAt: r['CreatedAt'] || new Date().toISOString(),
+    type: r['Type'] || 'flag',
+    priority: r['Priority'] || 'medium',
+    dueDate: r['DueDate'] || '',
+    source: r['Source'] || 'manual',
   };
 }
 
@@ -1074,6 +1116,10 @@ function coachFlagToAirtable(f) {
   if (f.description !== undefined) fields['Description'] = f.description;
   if (f.status !== undefined) fields['Status'] = f.status;
   if (f.createdAt !== undefined) fields['CreatedAt'] = f.createdAt;
+  if (f.type !== undefined) fields['Type'] = f.type;
+  if (f.priority !== undefined) fields['Priority'] = f.priority;
+  if (f.dueDate !== undefined) fields['DueDate'] = f.dueDate;
+  if (f.source !== undefined) fields['Source'] = f.source;
   return fields;
 }
 
