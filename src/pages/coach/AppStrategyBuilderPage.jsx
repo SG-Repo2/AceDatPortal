@@ -44,7 +44,7 @@ const SPECIALTIES = [
 
 export function AppStrategyBuilderPage() {
   const navigate = useNavigate();
-  const { students, farwaStudentIds, studentIntakes, saveStudentIntake } = usePortal();
+  const { students, farwaStudentIds, studentIntakes, saveStudentIntake, updateStudentIntake } = usePortal();
 
   const [step, setStep] = useState(1);
   const [selectedStudentId, setSelectedStudentId] = useState(null);

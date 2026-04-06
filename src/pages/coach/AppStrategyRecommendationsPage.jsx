@@ -42,34 +42,53 @@ export function AppStrategyRecommendationsPage() {
     return intakes.sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
   }, [studentId, studentIntakes]);
 
-  // Generate recommendations
-  const { recommendations, stats } = useMemo(() => {
-    if (!latestIntake) return { recommendations: [], stats: {} };
-
-    // Validate profile and collect warnings
-    const validation = validateProfile(latestIntake);
-    setValidationWarnings(validation.warnings || []);
-
-    // Generate recommendations
-    const recs = generateRecommendations(latestIntake);
-    const bucketed = recs.reduce((acc, rec) => {
-      if (!acc[rec.bucket]) {
-        acc[rec.bucket] = [];
-      }
-      acc[rec.bucket].push(rec);
-      return acc;
-    }, {});
-
+  // Map intake record to the flat profile shape the engine expects
+  const studentProfile = useMemo(() => {
+    if (!latestIntake) return null;
+    // The Builder saves form fields nested under .data; Airtable may flatten them.
+    // Support both shapes for resilience.
+    const d = latestIntake.data || latestIntake;
     return {
-      recommendations: recs,
-      bucketed,
-      stats: {
-        gpa: latestIntake.undergrad_gpa,
-        dat: latestIntake.dat_total,
-        state: latestIntake.state_preference,
-      },
+      cumulativeGpa: parseFloat(d.cumulativeGPA || d.cumulativeGpa) || 0,
+      scienceGpa: parseFloat(d.scienceGPA || d.scienceGpa) || 0,
+      datAA: parseInt(d.datAA || d.dat_aa) || 0,
+      datTS: parseInt(d.datTS || d.dat_ts) || 0,
+      datPAT: parseInt(d.datPAT || d.dat_pat) || 0,
+      residencyState: d.residencyState || d.residency_state || '',
+      geographicPrefs: d.geographicPreferences || d.geographicPrefs || [],
+      missionPrefs: d.missionPreferences || d.missionPrefs || [],
+      budgetSensitivity: d.budgetSensitivity || d.budget_sensitivity || 'none',
+      isNonTraditional: d.nonTraditional || d.isNonTraditional || false,
+      isReapplicant: d.reapplicant || d.isReapplicant || false,
     };
   }, [latestIntake]);
+
+  // Generate recommendations
+  const { recommendations, stats } = useMemo(() => {
+    if (!studentProfile) return { recommendations: [], stats: {} };
+
+    // Generate recommendations — returns { recommendations: [...], health, ... }
+    const result = generateRecommendations(studentProfile);
+
+    return {
+      recommendations: result.recommendations || [],
+      stats: {
+        gpa: studentProfile.cumulativeGpa,
+        dat: studentProfile.datAA,
+        state: studentProfile.residencyState,
+      },
+    };
+  }, [studentProfile]);
+
+  // Validation warnings (computed separately to avoid setState in useMemo)
+  useEffect(() => {
+    if (!studentProfile) {
+      setValidationWarnings([]);
+      return;
+    }
+    const validation = validateProfile(studentProfile);
+    setValidationWarnings(validation.warnings || []);
+  }, [studentProfile]);
 
   // Load existing draft overrides
   useEffect(() => {

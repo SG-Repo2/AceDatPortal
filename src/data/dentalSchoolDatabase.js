@@ -1,7 +1,7 @@
 /**
  * Comprehensive Dental School Database for Ace The DAT Portal
  *
- * This database contains detailed information for all 70 US dental schools.
+ * This database contains detailed information for 69 US dental schools.
  *
  * TRUTH PROTOCOL & VERIFICATION:
  * Each school object includes a 'verification' field with the following structure:
@@ -29,7 +29,7 @@ export const VERIFICATION_STATUS = {
 };
 
 /**
- * Complete array of all 70 US dental schools
+ * Complete array of 69 US dental schools
  */
 export const DENTAL_SCHOOLS = [
   {
@@ -138,12 +138,12 @@ export const DENTAL_SCHOOLS = [
     }
   },
   {
-    // 4. Lyon
+    // 4. Lyon College
     slug: 'lyon',
-    name: 'University of the Ozarks College of Dental Medicine',
+    name: 'Lyon College School of Dental Medicine',
     shortName: 'Lyon',
     state: 'AR',
-    city: 'Batesville',
+    city: 'Little Rock',
     region: 'South',
     isPrivate: true,
     avgDat: 17.9,
@@ -155,21 +155,21 @@ export const DENTAL_SCHOOLS = [
     suppFee: 0,
     instatePct: 40,
     oosFriendly: true,
-    missionTags: [],
+    missionTags: ['community-focused', 'rural-health'],
     nonTradFriendly: true,
     reapplicantFriendly: true,
     psWeight: 'Important',
     essayWeight: 'Important',
     activityWeight: 'Somewhat Important',
     resumeWeight: 'Somewhat Important',
-    strategyNote: 'More accessible statistics. Good option for borderline candidates. Rural location emphasis.',
+    strategyNote: 'Newer school with more accessible statistics. Good option for borderline candidates. Strong rural and community health focus in Arkansas.',
     verification: {
       status: 'partially-verified',
-      lastVerified: '2025-09-01',
-      source: 'portal-database',
+      lastVerified: '2026-04-06',
+      source: 'school-website',
       verifiedBy: 'system',
-      discrepancies: [],
-      notes: 'Initial data from AceTheDAT database. Cross-check with school website recommended.'
+      discrepancies: ['Previously listed as University of the Ozarks — corrected to Lyon College'],
+      notes: 'Name and location corrected. Clinical campus in Little Rock, AR. Verify tuition with school website.'
     }
   },
   {

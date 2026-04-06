@@ -34,6 +34,8 @@ const BUCKET_OPTIONS = [
   { value: 'Reach', label: 'Reach', color: 'fw-badge-partial' },
   { value: 'Target', label: 'Target', color: 'fw-badge-active' },
   { value: 'Safer', label: 'Safer', color: 'fw-badge-done' },
+  { value: 'Mission Fit', label: 'Mission Fit', color: 'fw-badge-active' },
+  { value: 'Strategic Wildcard', label: 'Wildcard', color: 'fw-badge-partial' },
 ];
 
 const DECISION_OPTIONS = [
@@ -47,7 +49,7 @@ const DECISION_OPTIONS = [
 export function AppStrategyTrackerPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const { students, appTracker, updateAppTrackerEntry, removeAppTrackerEntry, currentStudent } = usePortal();
+  const { students, appTracker, saveAppTrackerEntry, updateAppTrackerEntry, removeAppTrackerEntry, currentStudent } = usePortal();
 
   const studentId = searchParams.get('student') || currentStudent?.id;
   const student = students.find(s => s.id === studentId);
@@ -124,19 +126,23 @@ export function AppStrategyTrackerPage() {
     });
   };
 
-  const handleAddSchool = (schoolSlug) => {
+  const handleAddSchool = async (schoolSlug) => {
     const school = getSchoolById(schoolSlug);
     if (!school) return;
 
-    updateAppTrackerEntry(null, {
-      studentId,
-      schoolSlug,
-      schoolName: school.name,
-      bucket: 'Target',
-      priorityRank: trackerEntries.length + 1,
-      applying: true,
-      lastUpdated: new Date().toISOString(),
-    });
+    try {
+      await saveAppTrackerEntry({
+        studentId,
+        schoolSlug,
+        schoolName: school.name,
+        bucket: 'Target',
+        priorityRank: trackerEntries.length + 1,
+        applying: true,
+        lastUpdated: new Date().toISOString(),
+      });
+    } catch (err) {
+      console.error('Failed to add school:', err);
+    }
 
     setShowAddSchool(false);
   };
