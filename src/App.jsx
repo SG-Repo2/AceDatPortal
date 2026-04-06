@@ -63,6 +63,10 @@ const AppStrategyBuilderPage = lazy(() => import('./pages/coach/AppStrategyBuild
 const AppStrategyRecommendationsPage = lazy(() => import('./pages/coach/AppStrategyRecommendationsPage').then((m) => ({ default: m.AppStrategyRecommendationsPage })));
 const AppStrategyTrackerPage = lazy(() => import('./pages/coach/AppStrategyTrackerPage').then((m) => ({ default: m.AppStrategyTrackerPage })));
 
+// School List Builder — public lead magnet + coach leads dashboard
+const SchoolListBuilderPage = lazy(() => import('./pages/public/SchoolListBuilderPage').then((m) => ({ default: m.SchoolListBuilderPage })));
+const SLBLeadsDashboard = lazy(() => import('./pages/coach/SLBLeadsDashboard').then((m) => ({ default: m.SLBLeadsDashboard })));
+
 // Scheduler pages
 const CoachSchedulerPage = lazy(() => import('./pages/coach/CoachSchedulerPage').then((m) => ({ default: m.CoachSchedulerPage })));
 const FarwaSchedulerPage = lazy(() => import('./pages/farwa/FarwaSchedulerPage').then((m) => ({ default: m.FarwaSchedulerPage })));
@@ -134,6 +138,8 @@ export default function App() {
             <Suspense fallback={<PageLoader />}>
               <Routes>
                 <Route path="/login" element={<LoginPage />} />
+                {/* Public School List Builder — no auth required (lead magnet) */}
+                <Route path="/school-list-builder" element={<SchoolListBuilderPage />} />
                 <Route path="/" element={<RequireAuth><PortalLayout /></RequireAuth>}>
                   <Route index element={<RoleRedirect />} />
 
@@ -202,6 +208,8 @@ export default function App() {
                   <Route path="coach/app-strategy/builder" element={<RequireRole role="coach"><AppStrategyBuilderPage /></RequireRole>} />
                   <Route path="coach/app-strategy/recommendations" element={<RequireRole role="coach"><AppStrategyRecommendationsPage /></RequireRole>} />
                   <Route path="coach/app-strategy/tracker" element={<RequireRole role="coach"><AppStrategyTrackerPage /></RequireRole>} />
+                  {/* School List Builder — coach leads dashboard */}
+                  <Route path="coach/slb-leads" element={<RequireRole role="coach"><SLBLeadsDashboard /></RequireRole>} />
                   {/* Legacy Farwa routes → redirect to new v3 equivalents */}
                   <Route path="coach/farwa/applications" element={<Navigate replace to="/coach/farwa/cycle" />} />
                   <Route path="coach/farwa/personal-statements" element={<Navigate replace to="/coach/farwa/ps-checker" />} />

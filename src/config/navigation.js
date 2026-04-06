@@ -92,6 +92,8 @@ export const coachNavigation = [
   { label: 'School List Builder', to: '/coach/app-strategy/builder', icon: School },
   { label: 'Recommendations', to: '/coach/app-strategy/recommendations', icon: Target },
   { label: 'Application Tracker', to: '/coach/app-strategy/tracker', icon: ClipboardList },
+  { section: 'Lead Generation' },
+  { label: 'SLB Leads', to: '/coach/slb-leads', icon: Users },
 ];
 
 // ── Sarah portal navigation (PAT & QR tutor) ──
