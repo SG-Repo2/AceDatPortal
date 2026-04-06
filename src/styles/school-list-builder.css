@@ -939,7 +939,7 @@
 
 /* ── RESULTS PAGE ── */
 .slb-results {
-  max-width: 900px;
+  max-width: 1060px;
   margin: 0 auto;
   padding: 60px 24px 80px;
 }
@@ -1355,6 +1355,205 @@
   margin-top: 2px;
 }
 
+/* ── Student Profile Summary Bar ── */
+.slb-results__profile-bar {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 12px 20px;
+  background: var(--bg-panel);
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
+  margin-bottom: 28px;
+  flex-wrap: wrap;
+}
+
+.slb-results__profile-stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.slb-results__profile-label {
+  font-size: 0.65rem;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  color: var(--text-lo);
+}
+
+.slb-results__profile-value {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--gold);
+}
+
+.slb-results__profile-divider {
+  width: 1px;
+  height: 28px;
+  background: var(--border);
+  flex-shrink: 0;
+}
+
+.slb-results__profile-tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  font-size: 0.72rem;
+  font-weight: 600;
+  background: var(--gold-bg);
+  border: 1px solid var(--gold-border);
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+/* ── Horizontal Comparison Table ── */
+.slb-table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  margin-bottom: 4px;
+}
+
+.slb-compare-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.slb-compare-table thead th {
+  padding: 10px 12px;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--text-lo);
+  font-weight: 600;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.slb-compare-row {
+  transition: background 0.15s ease;
+}
+
+.slb-compare-row:hover {
+  background: var(--bg-panel-hover);
+}
+
+.slb-compare-row td {
+  padding: 12px;
+  border-bottom: 1px solid var(--border);
+  vertical-align: middle;
+}
+
+/* Expanded detail row */
+.slb-compare-detail td {
+  padding: 0;
+  border-bottom: 1px solid var(--border);
+  background: var(--bg-panel);
+}
+
+.slb-compare-detail__inner {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+  padding: 20px 24px;
+}
+
+.slb-compare-detail__col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.slb-compare-detail__label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--text-hi);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.slb-compare-detail__reasons {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.slb-compare-detail__reasons li {
+  position: relative;
+  padding-left: 14px;
+  font-size: 0.82rem;
+  line-height: 1.5;
+  color: var(--text-mid);
+}
+
+.slb-compare-detail__reasons li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 8px;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--gold);
+}
+
+.slb-compare-detail__tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.slb-compare-detail__stats {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.slb-compare-detail__stats > div {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 12px;
+  background: var(--bg-deep);
+  border-radius: var(--r-sm);
+  font-size: 0.8rem;
+}
+
+.slb-compare-detail__stats > div span {
+  color: var(--text-lo);
+}
+
+.slb-compare-detail__stats > div strong {
+  color: var(--text-hi);
+  font-weight: 600;
+}
+
+.slb-compare-detail__coach-note {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 10px 14px;
+  background: var(--gold-bg);
+  border: 1px solid var(--gold-border);
+  border-radius: var(--r-sm);
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: var(--text-mid);
+  margin-top: 4px;
+}
+
+.slb-compare-detail__coach-note svg {
+  color: var(--gold);
+  flex-shrink: 0;
+  margin-top: 2px;
+}
+
 /* Bottom CTA */
 .slb-results__bottom-cta {
   margin-top: 48px;
@@ -1415,6 +1614,9 @@
   .slb-field-row { flex-direction: column; }
   .slb-results { padding: 40px 16px 60px; }
   .slb-results__actions { flex-direction: column; align-items: center; }
+  .slb-results__profile-bar { gap: 10px; padding: 10px 14px; }
+  .slb-compare-detail__inner { grid-template-columns: 1fr; gap: 16px; }
+  .slb-compare-detail__stats { grid-template-columns: 1fr; }
   .slb-school__header { flex-direction: column; align-items: flex-start; }
   .slb-school__right { align-self: flex-end; }
   .slb-gate { padding: 40px 16px; }
