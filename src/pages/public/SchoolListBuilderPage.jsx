@@ -63,6 +63,19 @@ export function SchoolListBuilderPage() {
   const [leadData, setLeadData] = useState(null);
   const containerRef = useRef(null);
 
+  // Force dark theme for this public page (override any light theme from portal)
+  useEffect(() => {
+    const html = document.documentElement;
+    const prevTheme = html.getAttribute('data-theme');
+    html.setAttribute('data-theme', 'dark');
+    document.body.style.background = '#050c07';
+    return () => {
+      // Restore previous theme on unmount
+      if (prevTheme) html.setAttribute('data-theme', prevTheme);
+      document.body.style.background = '';
+    };
+  }, []);
+
   // Scroll to top on step change
   useEffect(() => {
     if (containerRef.current) {
