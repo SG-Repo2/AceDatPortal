@@ -21,6 +21,8 @@ import { seedLocalPortalStorage } from '../../lib/localSeedStorage';
 import {
   getCoachDashboardSnapshot,
   getStudentDirectory,
+  getStudentUsageSummary,
+  getStudentPaymentSummary,
   isSessionCountedForUsage,
 } from '../../utils/selectors';
 
@@ -1289,6 +1291,34 @@ export function PortalProvider({ children }) {
     updateStudent(studentId, { sections });
   }, [updateStudent]);
 
+  // ── Sync derived student fields (Used Hours, Remaining Hours, Amount Paid, Balance Due) to Airtable ──
+  // Called after any session or payment mutation so the Students table stays in sync.
+  const syncStudentDerivedFields = useCallback((studentId, { nextSessions, nextPayments } = {}) => {
+    if (!USE_AIRTABLE) return;
+
+    const student = students.find((s) => s.id === studentId);
+    if (!student?._id) return;
+
+    // Use the provided next-state arrays if available, otherwise fall back to current state
+    const sessionsToUse = nextSessions ?? sessions;
+    const paymentsToUse = nextPayments ?? studentPayments;
+
+    const usage = getStudentUsageSummary(student, sessionsToUse);
+    const payment = getStudentPaymentSummary(student, paymentsToUse);
+
+    const updates = {
+      usedHours: usage.hoursUsed,
+      remainingHours: usage.remainingHours,
+      amountPaid: payment.totalPaid,
+      remainingBalance: payment.outstanding,
+    };
+
+    ATStudents.update(student._id, updates).catch((err) => {
+      console.error(`[AceTheDAT] Failed to sync derived fields for ${student.name}:`, err);
+      enqueueRetry(`Sync ${student.name} derived fields`, () => ATStudents.update(student._id, updates));
+    });
+  }, [students, sessions, studentPayments]);
+
   const saveSession = useCallback(async (sessionInput) => {
     const normalizedSession = normalizeSession(sessionInput);
     if (!normalizedSession) return null;
@@ -1323,25 +1353,34 @@ export function PortalProvider({ children }) {
       }
     }
 
+    let nextSessionsSnapshot = null;
     setSessions((previousSessions) => {
       const nextSessions = previousSessions
         .filter((existingSession) => existingSession.id !== normalizedSession.id)
         .concat(normalizedSession)
         .sort(compareSessions);
       writeLS(LS_SESSIONS, nextSessions);
+      nextSessionsSnapshot = nextSessions;
       return nextSessions;
     });
 
+    // Sync derived hours fields to the student record in Airtable
+    if (nextSessionsSnapshot) {
+      syncStudentDerivedFields(normalizedSession.studentId, { nextSessions: nextSessionsSnapshot });
+    }
+
     return normalizedSession;
-  }, [students]);
+  }, [students, syncStudentDerivedFields]);
 
   const deleteSession = useCallback(async (sessionId) => {
     let deletedSession = null;
+    let nextSessionsSnapshot = null;
 
     setSessions((prev) => {
       deletedSession = prev.find((s) => s.id === sessionId || s._id === sessionId);
       const next = prev.filter((s) => s.id !== sessionId && s._id !== sessionId);
       writeLS(LS_SESSIONS, next);
+      nextSessionsSnapshot = next;
       return next;
     });
 
@@ -1354,7 +1393,12 @@ export function PortalProvider({ children }) {
         enqueueRetry(`Delete session ${deletedSession._id}`, () => ATSessions.delete(deletedSession._id));
       }
     }
-  }, []);
+
+    // Sync derived hours fields after deletion
+    if (deletedSession?.studentId && nextSessionsSnapshot) {
+      syncStudentDerivedFields(deletedSession.studentId, { nextSessions: nextSessionsSnapshot });
+    }
+  }, [syncStudentDerivedFields]);
 
   // ── Task completion & notes (synced to Airtable) ──
   const toggleTask = useCallback((taskId) => {
@@ -1772,25 +1816,36 @@ export function PortalProvider({ children }) {
       }
     }
 
+    let nextPaymentsSnapshot = null;
     setStudentPayments((previousPayments) => {
       const nextPayments = previousPayments
         .filter((existingPayment) => existingPayment.id !== normalizedPayment.id)
         .concat(normalizedPayment)
         .sort((left, right) => compareByDateDesc(left.date, right.date));
       writeLS(LS_STUDENT_PAYMENTS, nextPayments);
+      nextPaymentsSnapshot = nextPayments;
       return nextPayments;
     });
 
+    // Sync derived payment fields to the student record in Airtable
+    if (nextPaymentsSnapshot) {
+      syncStudentDerivedFields(studentId, { nextPayments: nextPaymentsSnapshot });
+    }
+
     return normalizedPayment;
-  }, []);
+  }, [syncStudentDerivedFields]);
 
   const deleteStudentPayment = useCallback(async (paymentId) => {
     let airtableId = null;
+    let deletedStudentId = null;
+    let nextPaymentsSnapshot = null;
     setStudentPayments((previousPayments) => {
       const target = previousPayments.find((p) => p.id === paymentId);
       airtableId = target?._id;
+      deletedStudentId = target?.studentId;
       const nextPayments = previousPayments.filter((payment) => payment.id !== paymentId);
       writeLS(LS_STUDENT_PAYMENTS, nextPayments);
+      nextPaymentsSnapshot = nextPayments;
       return nextPayments;
     });
 
@@ -1803,7 +1858,12 @@ export function PortalProvider({ children }) {
         enqueueRetry(`Delete payment ${airtableId}`, () => ATPayments.delete(airtableId));
       }
     }
-  }, []);
+
+    // Sync derived payment fields after deletion
+    if (deletedStudentId && nextPaymentsSnapshot) {
+      syncStudentDerivedFields(deletedStudentId, { nextPayments: nextPaymentsSnapshot });
+    }
+  }, [syncStudentDerivedFields]);
 
   const saveTeamPayment = useCallback(async (payment) => {
     const normalizedPayment = normalizeTeamPayment(payment);
