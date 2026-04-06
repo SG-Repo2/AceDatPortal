@@ -247,7 +247,7 @@ export function AppStrategyRecommendationsPage() {
       <div className="fw-section-header" style={{ marginBottom: '24px' }}>
         <div>
           <h1 style={{ marginBottom: '8px' }}>School Recommendations for {student.name}</h1>
-          <p style={{ color: '#666', fontSize: '14px' }}>
+          <p style={{ color: 'var(--text-mid)', fontSize: '14px' }}>
             GPA {stats.gpa?.toFixed(2)} • DAT {stats.dat} • {stats.state || 'No preference'} preference
           </p>
         </div>
@@ -282,14 +282,14 @@ export function AppStrategyRecommendationsPage() {
 
       {/* Validation Warnings / List Health */}
       {validationWarnings && validationWarnings.length > 0 && (
-        <div className="fw-card" style={{ marginBottom: '24px', borderLeft: '4px solid #d97706' }}>
+        <div className="fw-card" style={{ marginBottom: '24px', borderLeft: '4px solid var(--warning)' }}>
           <div style={{ display: 'flex', gap: '12px', alignItems: 'flex-start' }}>
-            <AlertCircle size={20} style={{ color: '#d97706', marginTop: '2px', flexShrink: 0 }} />
+            <AlertCircle size={20} style={{ color: 'var(--warning)', marginTop: '2px', flexShrink: 0 }} />
             <div>
-              <h3 style={{ marginBottom: '8px', color: '#7c2d12' }}>List Health</h3>
+              <h3 style={{ marginBottom: '8px', color: 'var(--text-hi)' }}>List Health</h3>
               <ul style={{ margin: '0', paddingLeft: '20px', fontSize: '14px' }}>
                 {validationWarnings.map((warning, idx) => (
-                  <li key={idx} style={{ marginBottom: '4px', color: '#5a1f0a' }}>
+                  <li key={idx} style={{ marginBottom: '4px', color: 'var(--text-mid)' }}>
                     {warning}
                   </li>
                 ))}
@@ -305,7 +305,7 @@ export function AppStrategyRecommendationsPage() {
         if (schools.length === 0) return null;
 
         const isCollapsed = collapsedBuckets[bucket];
-        const bucketColor = bucketColors[bucket] || '#666';
+        const bucketColor = bucketColors[bucket] || 'var(--text-mid)';
 
         return (
           <div key={bucket} style={{ marginBottom: '24px' }}>
@@ -367,7 +367,7 @@ export function AppStrategyRecommendationsPage() {
                           marginBottom: '12px',
                           cursor: 'pointer',
                           paddingBottom: '12px',
-                          borderBottom: '1px solid #eee',
+                          borderBottom: '1px solid var(--border)',
                         }}
                         onClick={() => toggleSchoolExpanded(rec.school.slug)}
                       >
@@ -376,13 +376,13 @@ export function AppStrategyRecommendationsPage() {
                             <h3 style={{ margin: '0', fontSize: '16px', fontWeight: '600' }}>
                               {rec.school.name}
                             </h3>
-                            <span style={{ fontSize: '12px', color: '#666' }}>{rec.school.state}</span>
+                            <span style={{ fontSize: '12px', color: 'var(--text-mid)' }}>{rec.school.state}</span>
                             <span
                               className="fw-badge"
                               style={{
                                 padding: '2px 8px',
                                 fontSize: '11px',
-                                backgroundColor: rec.school.type === 'private' ? '#e5e7eb' : '#f3f4f6',
+                                backgroundColor: 'var(--bg-surface)',
                               }}
                             >
                               {rec.school.type === 'private' ? 'Private' : 'Public'}
@@ -404,8 +404,8 @@ export function AppStrategyRecommendationsPage() {
                               style={{
                                 padding: '3px 8px',
                                 fontSize: '12px',
-                                backgroundColor: '#e0f2fe',
-                                color: '#0369a1',
+                                backgroundColor: 'var(--info-bg)',
+                                color: 'var(--info)',
                               }}
                             >
                               {tag}
@@ -422,24 +422,24 @@ export function AppStrategyRecommendationsPage() {
                           gap: '12px',
                           marginBottom: '12px',
                           padding: '12px',
-                          backgroundColor: '#f9fafb',
+                          backgroundColor: 'var(--bg-surface)',
                           borderRadius: '6px',
                         }}
                       >
                         <div>
-                          <div style={{ fontSize: '12px', color: '#666', marginBottom: '4px' }}>Avg DAT</div>
+                          <div style={{ fontSize: '12px', color: 'var(--text-mid)', marginBottom: '4px' }}>Avg DAT</div>
                           <div style={{ fontSize: '16px', fontWeight: '600' }}>
                             {rec.school.avg_dat || 'N/A'}
                           </div>
                         </div>
                         <div>
-                          <div style={{ fontSize: '12px', color: '#666', marginBottom: '4px' }}>Avg GPA</div>
+                          <div style={{ fontSize: '12px', color: 'var(--text-mid)', marginBottom: '4px' }}>Avg GPA</div>
                           <div style={{ fontSize: '16px', fontWeight: '600' }}>
                             {rec.school.avg_gpa?.toFixed(2) || 'N/A'}
                           </div>
                         </div>
                         <div>
-                          <div style={{ fontSize: '12px', color: '#666', marginBottom: '4px' }}>
+                          <div style={{ fontSize: '12px', color: 'var(--text-mid)', marginBottom: '4px' }}>
                             Acceptance Rate
                           </div>
                           <div style={{ fontSize: '16px', fontWeight: '600' }}>
@@ -449,7 +449,7 @@ export function AppStrategyRecommendationsPage() {
                           </div>
                         </div>
                         <div>
-                          <div style={{ fontSize: '12px', color: '#666', marginBottom: '4px' }}>OOS Tuition</div>
+                          <div style={{ fontSize: '12px', color: 'var(--text-mid)', marginBottom: '4px' }}>OOS Tuition</div>
                           <div style={{ fontSize: '16px', fontWeight: '600' }}>
                             {rec.school.oos_tuition_annual
                               ? `$${(rec.school.oos_tuition_annual / 1000).toFixed(0)}k`
@@ -460,7 +460,7 @@ export function AppStrategyRecommendationsPage() {
 
                       {/* Expanded Content */}
                       {isExpanded && (
-                        <div style={{ borderTop: '1px solid #eee', paddingTop: '12px', marginBottom: '12px' }}>
+                        <div style={{ borderTop: '1px solid var(--border)', paddingTop: '12px', marginBottom: '12px' }}>
                           {/* Full Reasons */}
                           {rec.reasons && rec.reasons.length > 0 && (
                             <div style={{ marginBottom: '12px' }}>
@@ -469,7 +469,7 @@ export function AppStrategyRecommendationsPage() {
                               </h4>
                               <ul style={{ margin: '0', paddingLeft: '20px', fontSize: '13px' }}>
                                 {rec.reasons.map((reason, idx) => (
-                                  <li key={idx} style={{ marginBottom: '4px', color: '#555' }}>
+                                  <li key={idx} style={{ marginBottom: '4px', color: 'var(--text-mid)' }}>
                                     {reason}
                                   </li>
                                 ))}
@@ -479,11 +479,11 @@ export function AppStrategyRecommendationsPage() {
 
                           {/* Strategy Note */}
                           {rec.school.strategy_note && (
-                            <div style={{ marginBottom: '12px', padding: '8px 12px', backgroundColor: '#f0fdf4', borderLeft: '3px solid #22c55e', borderRadius: '4px' }}>
-                              <div style={{ fontSize: '12px', color: '#166534', fontWeight: '500', marginBottom: '4px' }}>
+                            <div style={{ marginBottom: '12px', padding: '8px 12px', backgroundColor: 'var(--success-bg)', borderLeft: '3px solid var(--success)', borderRadius: '4px' }}>
+                              <div style={{ fontSize: '12px', color: 'var(--success)', fontWeight: '500', marginBottom: '4px' }}>
                                 Strategy Note
                               </div>
-                              <div style={{ fontSize: '13px', color: '#15803d' }}>
+                              <div style={{ fontSize: '13px', color: 'var(--text-mid)' }}>
                                 {rec.school.strategy_note}
                               </div>
                             </div>
@@ -492,11 +492,11 @@ export function AppStrategyRecommendationsPage() {
                       )}
 
                       {/* Coach Controls */}
-                      <div style={{ borderTop: '1px solid #eee', paddingTop: '12px' }}>
+                      <div style={{ borderTop: '1px solid var(--border)', paddingTop: '12px' }}>
                         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', marginBottom: '12px' }}>
                           {/* Bucket Override */}
                           <div>
-                            <label style={{ fontSize: '12px', fontWeight: '500', color: '#666', display: 'block', marginBottom: '4px' }}>
+                            <label style={{ fontSize: '12px', fontWeight: '500', color: 'var(--text-mid)', display: 'block', marginBottom: '4px' }}>
                               Bucket Override
                             </label>
                             <select
@@ -507,7 +507,7 @@ export function AppStrategyRecommendationsPage() {
                                 width: '100%',
                                 padding: '6px 8px',
                                 fontSize: '13px',
-                                border: '1px solid #d1d5db',
+                                border: '1px solid var(--border)',
                                 borderRadius: '4px',
                               }}
                             >
@@ -521,7 +521,7 @@ export function AppStrategyRecommendationsPage() {
 
                           {/* Coach Notes */}
                           <div>
-                            <label style={{ fontSize: '12px', fontWeight: '500', color: '#666', display: 'block', marginBottom: '4px' }}>
+                            <label style={{ fontSize: '12px', fontWeight: '500', color: 'var(--text-mid)', display: 'block', marginBottom: '4px' }}>
                               Coach Notes
                             </label>
                             <input
@@ -534,7 +534,7 @@ export function AppStrategyRecommendationsPage() {
                                 width: '100%',
                                 padding: '6px 8px',
                                 fontSize: '13px',
-                                border: '1px solid #d1d5db',
+                                border: '1px solid var(--border)',
                                 borderRadius: '4px',
                               }}
                             />
@@ -573,9 +573,9 @@ export function AppStrategyRecommendationsPage() {
       {/* Empty State */}
       {recommendations.length === 0 && (
         <div className="fw-card fw-card-alert" style={{ textAlign: 'center', padding: '32px' }}>
-          <GraduationCap size={40} style={{ margin: '0 auto 12px', color: '#999' }} />
-          <h2 style={{ color: '#666', marginBottom: '8px' }}>No Recommendations Generated</h2>
-          <p style={{ color: '#999' }}>
+          <GraduationCap size={40} style={{ margin: '0 auto 12px', color: 'var(--text-lo)' }} />
+          <h2 style={{ color: 'var(--text-mid)', marginBottom: '8px' }}>No Recommendations Generated</h2>
+          <p style={{ color: 'var(--text-lo)' }}>
             The intake profile may be incomplete. Please review the student's intake and try again.
           </p>
         </div>

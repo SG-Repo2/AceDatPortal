@@ -195,7 +195,7 @@ export function FarwaFlagsPage() {
                         onClick={() => handleResolveFlag(flag.id)}
                         style={{
                           background: 'var(--fw-green)',
-                          color: '#fff',
+                          color: 'var(--bg-deep)',
                           border: 'none',
                         }}
                       >

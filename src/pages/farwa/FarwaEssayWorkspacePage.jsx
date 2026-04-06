@@ -302,7 +302,7 @@ export function FarwaEssayWorkspacePage() {
                 const barPercent = getBarPercent(charCount, limit);
 
                 return (
-                  <div key={stmt.id} className="fw-card" style={{ background: '#fff' }}>
+                  <div key={stmt.id} className="fw-card" style={{ background: 'var(--bg-panel-elevated)' }}>
                     {/* Header Row */}
                     <div className="fw-flex-between" style={{ marginBottom: '1rem' }}>
                       <div style={{ flex: 1 }}>
@@ -443,7 +443,7 @@ export function FarwaEssayWorkspacePage() {
                 const barPercent = getBarPercent(charCount, limit);
 
                 return (
-                  <div key={stmt.id} className="fw-card" style={{ background: '#fff' }}>
+                  <div key={stmt.id} className="fw-card" style={{ background: 'var(--bg-panel-elevated)' }}>
                     <div className="fw-card-label">
                       {stmt.activityName || `Activity ${stmt.activityIndex + 1}`}
                     </div>

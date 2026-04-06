@@ -415,7 +415,7 @@ export function FarwaSchoolListPage() {
               </table>
             </div>
           ) : (
-            <div className="fw-card" style={{ padding: '2rem', textAlign: 'center', color: '#666' }}>
+            <div className="fw-card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--fw-muted)' }}>
               <p>No schools added yet. Click "Add School" to get started.</p>
             </div>
           )}
@@ -424,7 +424,7 @@ export function FarwaSchoolListPage() {
 
       {/* No Student Selected */}
       {!selectedStudent && (
-        <div className="fw-card" style={{ padding: '2rem', textAlign: 'center', color: '#666' }}>
+        <div className="fw-card" style={{ padding: '2rem', textAlign: 'center', color: 'var(--fw-muted)' }}>
           <p>Select a student to view and manage their school list.</p>
         </div>
       )}

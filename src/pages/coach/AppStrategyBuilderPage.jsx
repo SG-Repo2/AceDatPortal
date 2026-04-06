@@ -272,16 +272,16 @@ export function AppStrategyBuilderPage() {
                 top: '50%',
                 transform: 'translateY(-50%)',
                 pointerEvents: 'none',
-                color: '#666'
+                color: 'var(--text-mid)'
               }}
             />
           </div>
         </div>
       ) : (
-        <div className="fw-card" style={{ marginBottom: '2rem', padding: '1rem', backgroundColor: '#f5f5f5' }}>
+        <div className="fw-card" style={{ marginBottom: '2rem', padding: '1rem', backgroundColor: 'var(--bg-surface)' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div>
-              <p style={{ margin: 0, fontSize: '0.875rem', color: '#666' }}>Student</p>
+              <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-mid)' }}>Student</p>
               <p style={{ margin: '0.25rem 0 0 0', fontWeight: 500 }}>
                 {selectedStudent?.name}
               </p>
@@ -302,10 +302,10 @@ export function AppStrategyBuilderPage() {
           {/* Progress Indicator */}
           <div style={{ marginBottom: '2rem' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: '0.5rem' }}>
-              <span style={{ fontSize: '0.875rem', color: '#666' }}>
+              <span style={{ fontSize: '0.875rem', color: 'var(--text-mid)' }}>
                 Step {step} of 2
               </span>
-              <span style={{ fontSize: '0.875rem', color: '#666' }}>
+              <span style={{ fontSize: '0.875rem', color: 'var(--text-mid)' }}>
                 {Math.round((step / 2) * 100)}%
               </span>
             </div>
@@ -323,16 +323,16 @@ export function AppStrategyBuilderPage() {
               style={{
                 marginBottom: '1.5rem',
                 padding: '1rem',
-                backgroundColor: '#fff3cd',
-                border: '1px solid #ffc107',
+                backgroundColor: 'var(--warning-bg)',
+                border: '1px solid var(--warning-border)',
                 borderRadius: '0.5rem',
                 display: 'flex',
                 gap: '0.75rem',
                 alignItems: 'flex-start'
               }}
             >
-              <AlertCircle size={18} style={{ color: '#ff6b6b', flexShrink: 0, marginTop: '0.125rem' }} />
-              <p style={{ margin: 0, fontSize: '0.875rem', color: '#333' }}>
+              <AlertCircle size={18} style={{ color: 'var(--danger)', flexShrink: 0, marginTop: '0.125rem' }} />
+              <p style={{ margin: 0, fontSize: '0.875rem', color: 'var(--text-hi)' }}>
                 {validationErrors.submit}
               </p>
             </div>
@@ -365,7 +365,7 @@ export function AppStrategyBuilderPage() {
                       placeholder="0.00"
                     />
                     {validationErrors.cumulativeGPA && (
-                      <p style={{ margin: '0.25rem 0 0 0', color: '#ff6b6b', fontSize: '0.875rem' }}>
+                      <p style={{ margin: '0.25rem 0 0 0', color: 'var(--danger)', fontSize: '0.875rem' }}>
                         {validationErrors.cumulativeGPA}
                       </p>
                     )}
@@ -384,7 +384,7 @@ export function AppStrategyBuilderPage() {
                       placeholder="0.00"
                     />
                     {validationErrors.scienceGPA && (
-                      <p style={{ margin: '0.25rem 0 0 0', color: '#ff6b6b', fontSize: '0.875rem' }}>
+                      <p style={{ margin: '0.25rem 0 0 0', color: 'var(--danger)', fontSize: '0.875rem' }}>
                         {validationErrors.scienceGPA}
                       </p>
                     )}
@@ -409,7 +409,7 @@ export function AppStrategyBuilderPage() {
                         placeholder="1-30"
                       />
                       {validationErrors.datAA && (
-                        <p style={{ margin: '0.25rem 0 0 0', color: '#ff6b6b', fontSize: '0.875rem' }}>
+                        <p style={{ margin: '0.25rem 0 0 0', color: 'var(--danger)', fontSize: '0.875rem' }}>
                           {validationErrors.datAA}
                         </p>
                       )}
@@ -427,7 +427,7 @@ export function AppStrategyBuilderPage() {
                         placeholder="1-30"
                       />
                       {validationErrors.datTS && (
-                        <p style={{ margin: '0.25rem 0 0 0', color: '#ff6b6b', fontSize: '0.875rem' }}>
+                        <p style={{ margin: '0.25rem 0 0 0', color: 'var(--danger)', fontSize: '0.875rem' }}>
                           {validationErrors.datTS}
                         </p>
                       )}
@@ -445,7 +445,7 @@ export function AppStrategyBuilderPage() {
                         placeholder="1-30"
                       />
                       {validationErrors.datPAT && (
-                        <p style={{ margin: '0.25rem 0 0 0', color: '#ff6b6b', fontSize: '0.875rem' }}>
+                        <p style={{ margin: '0.25rem 0 0 0', color: 'var(--danger)', fontSize: '0.875rem' }}>
                           {validationErrors.datPAT}
                         </p>
                       )}
@@ -485,7 +485,7 @@ export function AppStrategyBuilderPage() {
                           top: '50%',
                           transform: 'translateY(-50%)',
                           pointerEvents: 'none',
-                          color: '#666'
+                          color: 'var(--text-mid)'
                         }}
                       />
                     </div>
@@ -528,7 +528,7 @@ export function AppStrategyBuilderPage() {
                           top: '50%',
                           transform: 'translateY(-50%)',
                           pointerEvents: 'none',
-                          color: '#666'
+                          color: 'var(--text-mid)'
                         }}
                       />
                     </div>
@@ -619,7 +619,7 @@ export function AppStrategyBuilderPage() {
                             top: '50%',
                             transform: 'translateY(-50%)',
                             pointerEvents: 'none',
-                            color: '#666'
+                            color: 'var(--text-mid)'
                           }}
                         />
                       </div>
@@ -648,7 +648,7 @@ export function AppStrategyBuilderPage() {
                             top: '50%',
                             transform: 'translateY(-50%)',
                             pointerEvents: 'none',
-                            color: '#666'
+                            color: 'var(--text-mid)'
                           }}
                         />
                       </div>
@@ -677,7 +677,7 @@ export function AppStrategyBuilderPage() {
                             top: '50%',
                             transform: 'translateY(-50%)',
                             pointerEvents: 'none',
-                            color: '#666'
+                            color: 'var(--text-mid)'
                           }}
                         />
                       </div>
@@ -745,7 +745,7 @@ export function AppStrategyBuilderPage() {
                           top: '50%',
                           transform: 'translateY(-50%)',
                           pointerEvents: 'none',
-                          color: '#666'
+                          color: 'var(--text-mid)'
                         }}
                       />
                     </div>
@@ -772,7 +772,7 @@ export function AppStrategyBuilderPage() {
                           top: '50%',
                           transform: 'translateY(-50%)',
                           pointerEvents: 'none',
-                          color: '#666'
+                          color: 'var(--text-mid)'
                         }}
                       />
                     </div>
@@ -792,10 +792,10 @@ export function AppStrategyBuilderPage() {
                       key={region}
                       style={{
                         padding: '0.75rem',
-                        border: '1px solid #e0e0e0',
+                        border: '1px solid var(--border)',
                         borderRadius: '0.5rem',
                         cursor: 'pointer',
-                        backgroundColor: formData.geographicPreferences.includes(region) ? '#fff3e0' : 'white'
+                        backgroundColor: formData.geographicPreferences.includes(region) ? 'var(--gold-bg)' : 'var(--bg-panel-elevated)'
                       }}
                     >
                       <input
@@ -839,7 +839,7 @@ export function AppStrategyBuilderPage() {
                           top: '50%',
                           transform: 'translateY(-50%)',
                           pointerEvents: 'none',
-                          color: '#666'
+                          color: 'var(--text-mid)'
                         }}
                       />
                     </div>
@@ -868,7 +868,7 @@ export function AppStrategyBuilderPage() {
                           top: '50%',
                           transform: 'translateY(-50%)',
                           pointerEvents: 'none',
-                          color: '#666'
+                          color: 'var(--text-mid)'
                         }}
                       />
                     </div>
@@ -892,10 +892,10 @@ export function AppStrategyBuilderPage() {
                         key={mission}
                         style={{
                           padding: '0.75rem',
-                          border: '1px solid #e0e0e0',
+                          border: '1px solid var(--border)',
                           borderRadius: '0.5rem',
                           cursor: 'pointer',
-                          backgroundColor: formData.missionPreferences.includes(mission) ? '#fff3e0' : 'white'
+                          backgroundColor: formData.missionPreferences.includes(mission) ? 'var(--gold-bg)' : 'var(--bg-panel-elevated)'
                         }}
                       >
                         <input
@@ -933,7 +933,7 @@ export function AppStrategyBuilderPage() {
                           top: '50%',
                           transform: 'translateY(-50%)',
                           pointerEvents: 'none',
-                          color: '#666'
+                          color: 'var(--text-mid)'
                         }}
                       />
                     </div>
@@ -962,7 +962,7 @@ export function AppStrategyBuilderPage() {
                           top: '50%',
                           transform: 'translateY(-50%)',
                           pointerEvents: 'none',
-                          color: '#666'
+                          color: 'var(--text-mid)'
                         }}
                       />
                     </div>

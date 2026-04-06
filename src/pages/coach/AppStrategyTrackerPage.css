@@ -811,3 +811,208 @@
 .fw-cursor-pointer {
   cursor: pointer;
 }
+
+/* ── Dark Theme Overrides ───────────────────────────────────── */
+[data-theme="dark"] .app-strategy-tracker {
+  background: var(--bg-deep);
+}
+
+[data-theme="dark"] .tracker-header,
+[data-theme="dark"] .pipeline-summary,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .tracker-card,
+[data-theme="dark"] .add-school-modal {
+  background: var(--bg-panel);
+  border-color: var(--border);
+  color: var(--text-hi);
+}
+
+[data-theme="dark"] .tracker-header-top {
+  border-bottom-color: var(--border);
+}
+
+[data-theme="dark"] .stat-card:hover {
+  border-color: var(--gold-border);
+}
+
+[data-theme="dark"] .pipeline-count {
+  color: var(--text-hi);
+}
+
+[data-theme="dark"] .pipeline-arrow {
+  color: var(--text-lo);
+}
+
+[data-theme="dark"] .card-priority {
+  background: var(--bg-surface);
+  color: var(--text-mid);
+  border-color: var(--border);
+}
+
+[data-theme="dark"] .school-info h3 {
+  color: var(--text-hi);
+}
+
+[data-theme="dark"] .dot-complete {
+  box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 3px #10b981;
+}
+
+[data-theme="dark"] .dot-incomplete {
+  background: var(--text-lo);
+  box-shadow: 0 0 0 2px var(--bg-panel), 0 0 0 3px var(--text-lo);
+}
+
+[data-theme="dark"] .next-step-preview {
+  color: var(--text-mid);
+  border-left-color: var(--border);
+}
+
+[data-theme="dark"] .card-toggle {
+  color: var(--text-mid);
+}
+
+[data-theme="dark"] .tracker-card-header {
+  background: var(--bg-panel);
+}
+
+[data-theme="dark"] .tracker-card-header:hover {
+  background: var(--bg-panel-hover);
+}
+
+[data-theme="dark"] .tracker-card-content {
+  background: var(--bg-panel-elevated);
+  border-top-color: var(--border);
+}
+
+[data-theme="dark"] .card-section h4 {
+  color: var(--text-mid);
+}
+
+[data-theme="dark"] .form-group label,
+[data-theme="dark"] .fw-label {
+  color: var(--text-mid);
+}
+
+[data-theme="dark"] .form-group input[type="text"],
+[data-theme="dark"] .form-group input[type="date"],
+[data-theme="dark"] .form-group input[type="number"],
+[data-theme="dark"] .form-group select,
+[data-theme="dark"] .form-group textarea,
+[data-theme="dark"] .fw-select,
+[data-theme="dark"] .fw-input,
+[data-theme="dark"] .fw-textarea {
+  background: var(--bg-panel);
+  border-color: var(--border);
+  color: var(--text-hi);
+}
+
+[data-theme="dark"] .form-group input:focus,
+[data-theme="dark"] .form-group select:focus,
+[data-theme="dark"] .form-group textarea:focus,
+[data-theme="dark"] .fw-select:focus,
+[data-theme="dark"] .fw-input:focus,
+[data-theme="dark"] .fw-textarea:focus {
+  border-color: var(--gold);
+  box-shadow: 0 0 0 3px var(--gold-bg);
+  background: var(--bg-panel-elevated);
+}
+
+[data-theme="dark"] .form-group input:disabled,
+[data-theme="dark"] .form-group select:disabled,
+[data-theme="dark"] .form-group textarea:disabled {
+  background: var(--bg-surface);
+  color: var(--text-lo);
+}
+
+[data-theme="dark"] .fw-btn-primary {
+  background: var(--gold);
+  color: var(--bg-deep);
+}
+
+[data-theme="dark"] .fw-btn-primary:hover {
+  background: var(--gold-light);
+}
+
+[data-theme="dark"] .fw-btn-ghost {
+  color: var(--text-mid);
+}
+
+[data-theme="dark"] .fw-btn-ghost:hover {
+  background: var(--bg-surface-hover);
+}
+
+[data-theme="dark"] .fw-btn-outline-danger {
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+[data-theme="dark"] .fw-btn-outline-danger:hover {
+  background: var(--danger-bg);
+}
+
+[data-theme="dark"] .fw-badge-done {
+  background: var(--info-bg);
+  color: var(--info);
+}
+
+[data-theme="dark"] .fw-badge-active {
+  background: var(--success-bg);
+  color: var(--success);
+}
+
+[data-theme="dark"] .fw-badge-partial {
+  background: var(--warning-bg);
+  color: var(--warning);
+}
+
+[data-theme="dark"] .fw-badge-unpaid {
+  background: var(--danger-bg);
+  color: var(--danger);
+}
+
+[data-theme="dark"] .fw-text-primary {
+  color: var(--gold);
+}
+
+[data-theme="dark"] .fw-text-secondary {
+  color: var(--text-mid);
+}
+
+[data-theme="dark"] .fw-text-success {
+  color: var(--success);
+}
+
+[data-theme="dark"] .fw-text-info {
+  color: var(--info);
+}
+
+[data-theme="dark"] .fw-text-warning {
+  color: var(--warning);
+}
+
+[data-theme="dark"] .fw-bg-light {
+  background: var(--bg-surface);
+}
+
+[data-theme="dark"] .fw-border {
+  border-color: var(--border);
+}
+
+[data-theme="dark"] .fw-border-bottom {
+  border-bottom-color: var(--border);
+}
+
+[data-theme="dark"] .fw-border-top {
+  border-top-color: var(--border);
+}
+
+[data-theme="dark"] .add-school-search input {
+  background: var(--bg-panel);
+  border-color: var(--border);
+  color: var(--text-hi);
+}
+
+[data-theme="dark"] .tracker-card.fw-opacity-50,
+[data-theme="dark"] .tracker-card.fw-opacity-50 .tracker-card-header {
+  background: var(--bg-surface);
+}

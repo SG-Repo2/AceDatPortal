@@ -314,19 +314,19 @@ export function FarwaNotificationsPage() {
       <div className="fw-stat-row">
         <div className="fw-stat-card">
           <div className="fw-stat-label">Critical</div>
-          <div className="fw-stat-value" style={{ color: '#DC3545' }}>{summary.critical}</div>
+          <div className="fw-stat-value" style={{ color: 'var(--danger)' }}>{summary.critical}</div>
           <div className="fw-stat-sub">require immediate attention</div>
         </div>
 
         <div className="fw-stat-card">
           <div className="fw-stat-label">Warnings</div>
-          <div className="fw-stat-value" style={{ color: '#FFC107' }}>{summary.warnings}</div>
+          <div className="fw-stat-value" style={{ color: 'var(--warning)' }}>{summary.warnings}</div>
           <div className="fw-stat-sub">need action soon</div>
         </div>
 
         <div className="fw-stat-card">
           <div className="fw-stat-label">Info</div>
-          <div className="fw-stat-value" style={{ color: '#00C49F' }}>{summary.info}</div>
+          <div className="fw-stat-value" style={{ color: 'var(--success)' }}>{summary.info}</div>
           <div className="fw-stat-sub">updates & achievements</div>
         </div>
 

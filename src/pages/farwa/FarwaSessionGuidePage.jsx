@@ -257,7 +257,7 @@ export function FarwaSessionGuidePage() {
                 <div
                   onClick={() => setActiveSection('personalStatement-intro')}
                   style={{
-                    background: '#fff',
+                    background: 'var(--bg-panel-elevated)',
                     border: '1px solid var(--fw-bd)',
                     borderRadius: '8px',
                     padding: '1.2rem',
@@ -298,7 +298,7 @@ export function FarwaSessionGuidePage() {
                 <div
                   onClick={() => setActiveSection('resume-intro')}
                   style={{
-                    background: '#fff',
+                    background: 'var(--bg-panel-elevated)',
                     border: '1px solid var(--fw-bd)',
                     borderRadius: '8px',
                     padding: '1.2rem',
@@ -324,7 +324,7 @@ export function FarwaSessionGuidePage() {
                       padding: '2px 8px',
                       borderRadius: '20px',
                       fontWeight: '500',
-                      background: '#f3e8ff',
+                      background: 'var(--purple-bg)',
                       color: '#9333ea'
                     }}>
                       Professional
@@ -339,7 +339,7 @@ export function FarwaSessionGuidePage() {
                 <div
                   onClick={() => setActiveSection('supplementalEssays')}
                   style={{
-                    background: '#fff',
+                    background: 'var(--bg-panel-elevated)',
                     border: '1px solid var(--fw-bd)',
                     borderRadius: '8px',
                     padding: '1.2rem',
@@ -365,7 +365,7 @@ export function FarwaSessionGuidePage() {
                       padding: '2px 8px',
                       borderRadius: '20px',
                       fontWeight: '500',
-                      background: '#fef3c7',
+                      background: 'var(--warning-bg)',
                       color: '#d97706'
                     }}>
                       School-specific
@@ -380,7 +380,7 @@ export function FarwaSessionGuidePage() {
                 <div
                   onClick={() => setActiveSection('activityDescriptions')}
                   style={{
-                    background: '#fff',
+                    background: 'var(--bg-panel-elevated)',
                     border: '1px solid var(--fw-bd)',
                     borderRadius: '8px',
                     padding: '1.2rem',
@@ -406,7 +406,7 @@ export function FarwaSessionGuidePage() {
                       padding: '2px 8px',
                       borderRadius: '20px',
                       fontWeight: '500',
-                      background: '#fee2e2',
+                      background: 'var(--danger-bg)',
                       color: '#dc2626'
                     }}>
                       Character-limited
@@ -466,7 +466,7 @@ export function FarwaSessionGuidePage() {
                   style={{
                     padding: '0.5rem 1rem',
                     background: 'var(--fw-gold)',
-                    color: '#fff',
+                    color: 'var(--bg-deep)',
                     border: 'none',
                     borderRadius: '5px',
                     fontSize: '0.8rem',
@@ -678,7 +678,7 @@ export function FarwaSessionGuidePage() {
                       Written like a thesis. You open with a mission statement that explicitly states why you want to become a dentist. Each subsequent paragraph includes an argument that supports that mission with specific examples from your experience.
                     </p>
                     <div style={{
-                      background: '#fafaf8',
+                      background: 'var(--bg-surface)',
                       padding: '0.75rem',
                       borderRadius: '5px',
                       fontSize: '0.8rem',
@@ -771,7 +771,7 @@ export function FarwaSessionGuidePage() {
                     alignItems: 'flex-start',
                     gap: '0.8rem',
                     padding: '0.8rem 1rem',
-                    background: '#fff',
+                    background: 'var(--bg-panel-elevated)',
                     border: '1px solid var(--fw-bd)',
                     borderRadius: '6px'
                   }}>
@@ -815,7 +815,7 @@ export function FarwaSessionGuidePage() {
                   style={{
                     padding: '0.5rem 1rem',
                     background: 'var(--fw-gold)',
-                    color: '#fff',
+                    color: 'var(--bg-deep)',
                     border: 'none',
                     borderRadius: '5px',
                     fontSize: '0.8rem',
