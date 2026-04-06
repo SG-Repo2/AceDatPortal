@@ -9,7 +9,7 @@ const ThemeContext = createContext();
  * - Everything else defaults to 'dark'
  */
 function getRouteDefault(pathname) {
-  if (pathname.startsWith('/coach/farwa') || pathname.startsWith('/coach/sarah')) return 'light';
+  if (pathname.startsWith('/coach/farwa')) return 'light';
   return 'dark';
 }
 

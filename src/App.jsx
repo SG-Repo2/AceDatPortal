@@ -51,29 +51,12 @@ const FarwaAnalyticsPage = lazy(() => import('./pages/farwa/FarwaAnalyticsPage')
 const FarwaInterviewPrepPage = lazy(() => import('./pages/farwa/FarwaInterviewPrepPage').then((m) => ({ default: m.FarwaInterviewPrepPage })));
 const FarwaNotificationsPage = lazy(() => import('./pages/farwa/FarwaNotificationsPage').then((m) => ({ default: m.FarwaNotificationsPage })));
 
-// ── Sarah PAT & QR coaching pages ────────────────────────
+// ── Sarah PAT & QR coaching pages (rebuilt — DAT-focused, dark theme) ──
 const SarahDashboardPage = lazy(() => import('./pages/sarah/SarahDashboardPage').then((m) => ({ default: m.SarahDashboardPage })));
 const SarahStudentsPage = lazy(() => import('./pages/sarah/SarahStudentsPage').then((m) => ({ default: m.SarahStudentsPage })));
-const SarahMeetingNotesPage = lazy(() => import('./pages/sarah/SarahMeetingNotesPage').then((m) => ({ default: m.SarahMeetingNotesPage })));
-const SarahHoursPage = lazy(() => import('./pages/sarah/SarahHoursPage').then((m) => ({ default: m.SarahHoursPage })));
-const SarahCyclePage = lazy(() => import('./pages/sarah/SarahCyclePage').then((m) => ({ default: m.SarahCyclePage })));
-const SarahDocsPage = lazy(() => import('./pages/sarah/SarahDocsPage').then((m) => ({ default: m.SarahDocsPage })));
-const SarahProgressPage = lazy(() => import('./pages/sarah/SarahProgressPage').then((m) => ({ default: m.SarahProgressPage })));
+const SarahSessionLogPage = lazy(() => import('./pages/sarah/SarahSessionLogPage').then((m) => ({ default: m.SarahSessionLogPage })));
+const SarahMQLPage = lazy(() => import('./pages/sarah/SarahMQLPage').then((m) => ({ default: m.SarahMQLPage })));
 const SarahPaymentsPage = lazy(() => import('./pages/sarah/SarahPaymentsPage').then((m) => ({ default: m.SarahPaymentsPage })));
-const SarahPSCheckerPage = lazy(() => import('./pages/sarah/SarahPSCheckerPage').then((m) => ({ default: m.SarahPSCheckerPage })));
-const SarahSessionNotesPage = lazy(() => import('./pages/sarah/SarahSessionNotesPage').then((m) => ({ default: m.SarahSessionNotesPage })));
-const SarahSessionGuidePage = lazy(() => import('./pages/sarah/SarahSessionGuidePage').then((m) => ({ default: m.SarahSessionGuidePage })));
-const SarahFlagsPage = lazy(() => import('./pages/sarah/SarahFlagsPage').then((m) => ({ default: m.SarahFlagsPage })));
-const SarahSchoolListPage = lazy(() => import('./pages/sarah/SarahSchoolListPage').then((m) => ({ default: m.SarahSchoolListPage })));
-const SarahEssayWorkspacePage = lazy(() => import('./pages/sarah/SarahEssayWorkspacePage').then((m) => ({ default: m.SarahEssayWorkspacePage })));
-const SarahStudentPortalPage = lazy(() => import('./pages/sarah/SarahStudentPortalPage').then((m) => ({ default: m.SarahStudentPortalPage })));
-const SarahTimelinePage = lazy(() => import('./pages/sarah/SarahTimelinePage').then((m) => ({ default: m.SarahTimelinePage })));
-const SarahActionItemsPage = lazy(() => import('./pages/sarah/SarahActionItemsPage').then((m) => ({ default: m.SarahActionItemsPage })));
-const SarahDocReviewPage = lazy(() => import('./pages/sarah/SarahDocReviewPage').then((m) => ({ default: m.SarahDocReviewPage })));
-const SarahAnalyticsPage = lazy(() => import('./pages/sarah/SarahAnalyticsPage').then((m) => ({ default: m.SarahAnalyticsPage })));
-const SarahInterviewPrepPage = lazy(() => import('./pages/sarah/SarahInterviewPrepPage').then((m) => ({ default: m.SarahInterviewPrepPage })));
-const SarahNotificationsPage = lazy(() => import('./pages/sarah/SarahNotificationsPage').then((m) => ({ default: m.SarahNotificationsPage })));
-const SarahSchedulerPage = lazy(() => import('./pages/sarah/SarahSchedulerPage').then((m) => ({ default: m.SarahSchedulerPage })));
 
 // Application Strategy pages (shared between Thomas + Farwa)
 const AppStrategyBuilderPage = lazy(() => import('./pages/coach/AppStrategyBuilderPage').then((m) => ({ default: m.AppStrategyBuilderPage })));
@@ -208,29 +191,12 @@ export default function App() {
                   <Route path="coach/farwa/notifications" element={<RequireRole role="coach"><FarwaNotificationsPage /></RequireRole>} />
                   <Route path="coach/farwa/scheduler" element={<RequireRole role="coach"><FarwaSchedulerPage /></RequireRole>} />
 
-                  {/* Sarah PAT & QR coaching routes */}
+                  {/* Sarah PAT & QR coaching routes (DAT-focused, dark theme) */}
                   <Route path="coach/sarah/dashboard" element={<RequireRole role="coach"><SarahDashboardPage /></RequireRole>} />
                   <Route path="coach/sarah/students" element={<RequireRole role="coach"><SarahStudentsPage /></RequireRole>} />
-                  <Route path="coach/sarah/meeting-notes" element={<RequireRole role="coach"><SarahMeetingNotesPage /></RequireRole>} />
-                  <Route path="coach/sarah/hours" element={<RequireRole role="coach"><SarahHoursPage /></RequireRole>} />
-                  <Route path="coach/sarah/cycle" element={<RequireRole role="coach"><SarahCyclePage /></RequireRole>} />
-                  <Route path="coach/sarah/docs" element={<RequireRole role="coach"><SarahDocsPage /></RequireRole>} />
-                  <Route path="coach/sarah/progress" element={<RequireRole role="coach"><SarahProgressPage /></RequireRole>} />
+                  <Route path="coach/sarah/sessions" element={<RequireRole role="coach"><SarahSessionLogPage /></RequireRole>} />
+                  <Route path="coach/sarah/mql" element={<RequireRole role="coach"><SarahMQLPage /></RequireRole>} />
                   <Route path="coach/sarah/payments" element={<RequireRole role="coach"><SarahPaymentsPage /></RequireRole>} />
-                  <Route path="coach/sarah/ps-checker" element={<RequireRole role="coach"><SarahPSCheckerPage /></RequireRole>} />
-                  <Route path="coach/sarah/session-notes" element={<RequireRole role="coach"><SarahSessionNotesPage /></RequireRole>} />
-                  <Route path="coach/sarah/guide" element={<RequireRole role="coach"><SarahSessionGuidePage /></RequireRole>} />
-                  <Route path="coach/sarah/flags" element={<RequireRole role="coach"><SarahFlagsPage /></RequireRole>} />
-                  <Route path="coach/sarah/school-list" element={<RequireRole role="coach"><SarahSchoolListPage /></RequireRole>} />
-                  <Route path="coach/sarah/essays" element={<RequireRole role="coach"><SarahEssayWorkspacePage /></RequireRole>} />
-                  <Route path="coach/sarah/student-portal" element={<RequireRole role="coach"><SarahStudentPortalPage /></RequireRole>} />
-                  <Route path="coach/sarah/timeline" element={<RequireRole role="coach"><SarahTimelinePage /></RequireRole>} />
-                  <Route path="coach/sarah/action-items" element={<RequireRole role="coach"><SarahActionItemsPage /></RequireRole>} />
-                  <Route path="coach/sarah/doc-review" element={<RequireRole role="coach"><SarahDocReviewPage /></RequireRole>} />
-                  <Route path="coach/sarah/analytics" element={<RequireRole role="coach"><SarahAnalyticsPage /></RequireRole>} />
-                  <Route path="coach/sarah/interview-prep" element={<RequireRole role="coach"><SarahInterviewPrepPage /></RequireRole>} />
-                  <Route path="coach/sarah/notifications" element={<RequireRole role="coach"><SarahNotificationsPage /></RequireRole>} />
-                  <Route path="coach/sarah/scheduler" element={<RequireRole role="coach"><SarahSchedulerPage /></RequireRole>} />
 
                   {/* Application Strategy routes (Thomas + Farwa, same access) */}
                   <Route path="coach/app-strategy/builder" element={<RequireRole role="coach"><AppStrategyBuilderPage /></RequireRole>} />

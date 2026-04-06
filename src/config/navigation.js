@@ -94,40 +94,16 @@ export const coachNavigation = [
   { label: 'Application Tracker', to: '/coach/app-strategy/tracker', icon: ClipboardList },
 ];
 
-// ── Sarah portal navigation (PAT & QR specialist) ──
-// Mirrors Farwa's portal structure but scoped to Sarah's coaching
+// ── Sarah portal navigation (PAT & QR tutor) ──
+// DAT-focused portal aligned with Thomas's dark-theme coach tools
 export const sarahNavigation = [
-  { section: 'Overview' },
-  { label: 'Home', to: '/coach/sarah/dashboard', icon: LayoutDashboard },
+  { label: 'Dashboard', to: '/coach/sarah/dashboard', icon: LayoutDashboard },
+  { section: 'Tutoring' },
   { label: 'My Students', to: '/coach/sarah/students', icon: Users },
-  { label: 'Analytics', to: '/coach/sarah/analytics', icon: PieChart },
-  { label: 'Notifications', to: '/coach/sarah/notifications', icon: Bell },
-  { section: 'Session Logs' },
-  { label: 'Scheduler', to: '/coach/sarah/scheduler', icon: CalendarCheck },
-  { label: 'Meeting Notes', to: '/coach/sarah/meeting-notes', icon: NotebookText },
-  { label: 'Session Notes', to: '/coach/sarah/session-notes', icon: MessageSquare },
-  { label: 'Action Items', to: '/coach/sarah/action-items', icon: Target },
-  { label: 'Hours by Student', to: '/coach/sarah/hours', icon: Clock },
-  { section: 'Application Strategy' },
-  { label: 'School List Builder', to: '/coach/app-strategy/builder', icon: School },
-  { label: 'Recommendations', to: '/coach/app-strategy/recommendations', icon: Target },
-  { label: 'Application Tracker', to: '/coach/app-strategy/tracker', icon: ClipboardList },
-  { section: 'Application Tools' },
-  { label: 'App Cycle Tracker', to: '/coach/sarah/cycle', icon: CheckCircle },
-  { label: 'Timeline & Deadlines', to: '/coach/sarah/timeline', icon: CalendarDays },
-  { label: 'Document Status', to: '/coach/sarah/docs', icon: FileCheck },
-  { label: 'Document Reviews', to: '/coach/sarah/doc-review', icon: Edit3 },
-  { label: 'Student Progress', to: '/coach/sarah/progress', icon: ListChecks },
-  { label: 'Interview Prep', to: '/coach/sarah/interview-prep', icon: GraduationCap },
-  { section: 'Writing Tools' },
-  { label: 'Essay Workspace', to: '/coach/sarah/essays', icon: FileText },
-  { label: 'PS Checker', to: '/coach/sarah/ps-checker', icon: PenTool },
-  { label: 'Session Guide', to: '/coach/sarah/guide', icon: BookOpen },
+  { label: 'Session Log', to: '/coach/sarah/sessions', icon: Clock },
+  { label: 'MQL — PAT & QR', to: '/coach/sarah/mql', icon: BarChart3 },
   { section: 'Financials' },
-  { label: 'Payments Received', to: '/coach/sarah/payments', icon: CreditCard },
-  { section: 'Admin' },
-  { label: 'Flag to Thomas', to: '/coach/sarah/flags', icon: Flag },
-  { label: 'Student Portal Preview', to: '/coach/sarah/student-portal', icon: LayoutDashboard },
+  { label: 'Hours & Payments', to: '/coach/sarah/payments', icon: CreditCard },
 ];
 
 // ── Farwa portal navigation (v3 redesign) ──
