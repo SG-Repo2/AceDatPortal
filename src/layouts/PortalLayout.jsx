@@ -1,23 +1,36 @@
 import { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { usePortal } from '../app/providers/PortalProvider';
-import { studentNavigation, farwaStudentNavigation, coachNavigation, farwaNavigation } from '../config/navigation';
+import { studentNavigation, farwaStudentNavigation, sarahStudentNavigation, coachNavigation, farwaNavigation, sarahNavigation } from '../config/navigation';
 import { LogOut, Menu, X, RefreshCw, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../app/providers/ThemeProvider';
 
 export function PortalLayout() {
-  const { currentProfile, logout, syncPending, farwaStudentIds } = usePortal();
+  const { currentProfile, logout, syncPending, farwaStudentIds, sarahStudentIds } = usePortal();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const isAppCoachAccount = currentProfile?.role === 'coach' && currentProfile?.homePath?.startsWith('/coach/farwa');
+  const isSarahCoachAccount = currentProfile?.role === 'coach' && currentProfile?.homePath?.startsWith('/coach/sarah');
   const isOnFarwaPages = location.pathname.startsWith('/coach/farwa');
+  const isOnSarahPages = location.pathname.startsWith('/coach/sarah');
   const showFarwaNav = isAppCoachAccount || isOnFarwaPages;
+  const showSarahNav = isSarahCoachAccount || isOnSarahPages;
   const isFarwaStudent = currentProfile?.role === 'student' && farwaStudentIds.includes(currentProfile?.studentId);
-  const nav = currentProfile?.role === 'coach'
-    ? (showFarwaNav ? farwaNavigation : coachNavigation)
-    : (isFarwaStudent ? farwaStudentNavigation : studentNavigation);
+  const isSarahStudent = currentProfile?.role === 'student' && sarahStudentIds.includes(currentProfile?.studentId);
+
+  // Determine which navigation to show
+  let nav;
+  if (currentProfile?.role === 'coach') {
+    if (showSarahNav) nav = sarahNavigation;
+    else if (showFarwaNav) nav = farwaNavigation;
+    else nav = coachNavigation;
+  } else {
+    if (isSarahStudent) nav = sarahStudentNavigation;
+    else if (isFarwaStudent) nav = farwaStudentNavigation;
+    else nav = studentNavigation;
+  }
 
   const handleLogout = () => { logout(); navigate('/login'); };
   const handleNavClick = (to) => { navigate(to); setMobileMenuOpen(false); };
@@ -101,10 +114,36 @@ export function PortalLayout() {
         >
           <div className="portal-sidebar-label">
             {currentProfile?.role === 'coach'
-              ? (showFarwaNav ? 'Application Coaching' : 'Coach Tools')
-              : (isFarwaStudent ? 'Application Portal' : 'Study Portal')}
+              ? (showSarahNav ? 'PAT & QR Coaching' : showFarwaNav ? 'Application Coaching' : 'Coach Tools')
+              : (isSarahStudent ? 'PAT & QR Portal' : isFarwaStudent ? 'Application Portal' : 'Study Portal')}
           </div>
-          {/* Show back link when a non-app-coach is browsing Farwa's section */}
+          {/* Show back link when a non-specialist-coach is browsing Sarah's or Farwa's section */}
+          {!isSarahCoachAccount && isOnSarahPages && (
+            <div
+              onClick={() => handleNavClick('/coach/dashboard')}
+              role="button"
+              tabIndex={0}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); handleNavClick('/coach/dashboard'); } }}
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: 8,
+                padding: '8px 18px 10px',
+                marginBottom: 4,
+                borderBottom: '1px solid var(--border)',
+                color: 'var(--gold)',
+                fontWeight: 600,
+                fontSize: 12,
+                cursor: 'pointer',
+                transition: 'background 0.15s',
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.background = 'var(--gold-bg)'}
+              onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+            >
+              <span style={{ fontSize: 14 }}>←</span>
+              <span>Back to Coach Tools</span>
+            </div>
+          )}
           {!isAppCoachAccount && isOnFarwaPages && (
             <div
               onClick={() => handleNavClick('/coach/dashboard')}

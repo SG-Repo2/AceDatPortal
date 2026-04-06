@@ -223,7 +223,7 @@ export function FarwaEssayWorkspacePage() {
         >
           {farwaStudents.map(student => (
             <option key={student.id} value={student.id}>
-              {student.firstName} {student.lastName}
+              {student.name || student.firstName || 'Student'}
             </option>
           ))}
         </select>

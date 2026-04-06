@@ -9,7 +9,8 @@ const ThemeContext = createContext();
  * - Everything else defaults to 'dark'
  */
 function getRouteDefault(pathname) {
-  return pathname.startsWith('/coach/farwa') ? 'light' : 'dark';
+  if (pathname.startsWith('/coach/farwa') || pathname.startsWith('/coach/sarah')) return 'light';
+  return 'dark';
 }
 
 const STORAGE_KEY = 'acedat-theme';

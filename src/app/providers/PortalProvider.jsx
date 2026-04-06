@@ -79,10 +79,12 @@ const LS_PRACTICE_TESTS = 'acethedat.practiceTests';
 const LS_STUDENT_PAYMENTS = 'acethedat.studentPayments';
 const LS_TEAM_PAYMENTS = 'acethedat.teamPayments';
 
-// ── Coach name used to filter application coaching students ──────
+// ── Coach names used to filter specialist students ──────
 // Students with Coach = 'Farwa' in Airtable are application coaching students.
+// Students with Coach = 'Sarah' in Airtable are PAT & QR coaching students.
 // No more hardcoded IDs — just set the Coach field on the student record.
 const APP_COACHING_COACH_NAME = 'Farwa';
+const PAT_QR_COACH_NAME = 'Sarah';
 const OFFICIAL_DAT_SCORE_KEYS = ['AA', 'TS', 'Bio', 'GChem', 'OChem', 'PAT', 'QR', 'RC'];
 
 const LEGACY_DEMO_EMAIL_SUFFIX = '.demo';
@@ -1958,6 +1960,8 @@ export function PortalProvider({ children }) {
     teamPayments,
     // ── Farwa application coaching data ──
     farwaStudentIds: derivedStudents.filter(s => s.coach === APP_COACHING_COACH_NAME).map(s => s.id),
+    // ── Sarah PAT & QR coaching data ──
+    sarahStudentIds: derivedStudents.filter(s => s.coach === PAT_QR_COACH_NAME).map(s => s.id),
     // ── Application Strategy data ──
     studentIntakes,
     draftSchoolLists,

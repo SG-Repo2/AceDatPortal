@@ -40,7 +40,7 @@ export function FarwaDashboardPage() {
   // ── Helper: get student name by ID ──
   const studentName = (id) => {
     const s = students.find(st => st.id === id);
-    return s ? `${s.firstName || ''} ${s.lastName || ''}`.trim() || 'Student' : 'Student';
+    return s ? (s.name || s.firstName || 'Student') : 'Student';
   };
 
   // ── Top-level stats ──
@@ -228,7 +228,7 @@ export function FarwaDashboardPage() {
 
       return {
         id: sid,
-        name: `${student.firstName || ''} ${student.lastName || ''}`.trim() || 'Student',
+        name: student.name || student.firstName || 'Student',
         schools,
         completedMilestones,
         totalMilestones,

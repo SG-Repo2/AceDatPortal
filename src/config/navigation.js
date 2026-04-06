@@ -2,6 +2,7 @@ import {
   Award,
   BarChart3,
   Bell,
+  CalendarCheck,
   CalendarDays,
   CheckCircle,
   ClipboardList,
@@ -11,6 +12,7 @@ import {
   ExternalLink,
   FileCheck,
   FileText,
+  FileUp,
   Flag,
   GraduationCap,
   LayoutDashboard,
@@ -39,11 +41,34 @@ export const studentNavigation = [
   { label: 'Settings', to: '/student/settings', icon: Settings },
 ];
 
+// Application-only nav for Sarah's students (PAT & QR specialist)
+// Same interactive features as Farwa's students
+export const sarahStudentNavigation = [
+  { label: 'Dashboard', to: '/student/dashboard', icon: LayoutDashboard },
+  { section: 'My Application' },
+  { label: 'Milestones', to: '/student/milestones', icon: CheckCircle },
+  { label: 'My Documents', to: '/student/documents', icon: FileUp },
+  { label: 'Personal Statement', to: '/student/personal-statement', icon: FileText },
+  { section: 'Communication' },
+  { label: 'Schedule Session', to: '/student/schedule', icon: CalendarCheck },
+  { label: 'Messages', to: '/student/messages', icon: MessageSquare },
+  { section: 'Account' },
+  { label: 'Payments', to: '/student/payments', icon: CreditCard },
+  { label: 'Settings', to: '/student/settings', icon: Settings },
+];
+
 // Application-only nav for Farwa's students (STU001, STU002, STU003)
-// No DAT tools — only application coaching content
+// No DAT tools — only application coaching content + interactive features
 export const farwaStudentNavigation = [
   { label: 'Dashboard', to: '/student/dashboard', icon: LayoutDashboard },
+  { section: 'My Application' },
+  { label: 'Milestones', to: '/student/milestones', icon: CheckCircle },
+  { label: 'My Documents', to: '/student/documents', icon: FileUp },
   { label: 'Personal Statement', to: '/student/personal-statement', icon: FileText },
+  { section: 'Communication' },
+  { label: 'Schedule Session', to: '/student/schedule', icon: CalendarCheck },
+  { label: 'Messages', to: '/student/messages', icon: MessageSquare },
+  { section: 'Account' },
   { label: 'Payments', to: '/student/payments', icon: CreditCard },
   { label: 'Settings', to: '/student/settings', icon: Settings },
 ];
@@ -54,6 +79,7 @@ export const coachNavigation = [
   { label: 'Students', to: '/coach/students', icon: Users },
   { label: 'Add Student', to: '/coach/onboard-student', icon: UserPlus },
   { section: 'DAT Prep' },
+  { label: 'Scheduler', to: '/coach/scheduler', icon: CalendarCheck },
   { label: 'Sessions', to: '/coach/sessions', icon: Clock },
   { label: 'Planning Hub', to: '/coach/planning-hub', icon: CalendarDays },
   { label: 'MQL Aggregator', to: '/coach/mql-aggregator', icon: BarChart3 },
@@ -61,10 +87,47 @@ export const coachNavigation = [
   { label: 'Payments', to: '/coach/payments', icon: CreditCard },
   { section: 'Post-DAT' },
   { label: 'App Coaching', to: '/coach/farwa/dashboard', icon: ClipboardList },
+  { label: 'PAT & QR Coaching', to: '/coach/sarah/dashboard', icon: Target },
   { section: 'Application Strategy' },
   { label: 'School List Builder', to: '/coach/app-strategy/builder', icon: School },
   { label: 'Recommendations', to: '/coach/app-strategy/recommendations', icon: Target },
   { label: 'Application Tracker', to: '/coach/app-strategy/tracker', icon: ClipboardList },
+];
+
+// ── Sarah portal navigation (PAT & QR specialist) ──
+// Mirrors Farwa's portal structure but scoped to Sarah's coaching
+export const sarahNavigation = [
+  { section: 'Overview' },
+  { label: 'Home', to: '/coach/sarah/dashboard', icon: LayoutDashboard },
+  { label: 'My Students', to: '/coach/sarah/students', icon: Users },
+  { label: 'Analytics', to: '/coach/sarah/analytics', icon: PieChart },
+  { label: 'Notifications', to: '/coach/sarah/notifications', icon: Bell },
+  { section: 'Session Logs' },
+  { label: 'Scheduler', to: '/coach/sarah/scheduler', icon: CalendarCheck },
+  { label: 'Meeting Notes', to: '/coach/sarah/meeting-notes', icon: NotebookText },
+  { label: 'Session Notes', to: '/coach/sarah/session-notes', icon: MessageSquare },
+  { label: 'Action Items', to: '/coach/sarah/action-items', icon: Target },
+  { label: 'Hours by Student', to: '/coach/sarah/hours', icon: Clock },
+  { section: 'Application Strategy' },
+  { label: 'School List Builder', to: '/coach/app-strategy/builder', icon: School },
+  { label: 'Recommendations', to: '/coach/app-strategy/recommendations', icon: Target },
+  { label: 'Application Tracker', to: '/coach/app-strategy/tracker', icon: ClipboardList },
+  { section: 'Application Tools' },
+  { label: 'App Cycle Tracker', to: '/coach/sarah/cycle', icon: CheckCircle },
+  { label: 'Timeline & Deadlines', to: '/coach/sarah/timeline', icon: CalendarDays },
+  { label: 'Document Status', to: '/coach/sarah/docs', icon: FileCheck },
+  { label: 'Document Reviews', to: '/coach/sarah/doc-review', icon: Edit3 },
+  { label: 'Student Progress', to: '/coach/sarah/progress', icon: ListChecks },
+  { label: 'Interview Prep', to: '/coach/sarah/interview-prep', icon: GraduationCap },
+  { section: 'Writing Tools' },
+  { label: 'Essay Workspace', to: '/coach/sarah/essays', icon: FileText },
+  { label: 'PS Checker', to: '/coach/sarah/ps-checker', icon: PenTool },
+  { label: 'Session Guide', to: '/coach/sarah/guide', icon: BookOpen },
+  { section: 'Financials' },
+  { label: 'Payments Received', to: '/coach/sarah/payments', icon: CreditCard },
+  { section: 'Admin' },
+  { label: 'Flag to Thomas', to: '/coach/sarah/flags', icon: Flag },
+  { label: 'Student Portal Preview', to: '/coach/sarah/student-portal', icon: LayoutDashboard },
 ];
 
 // ── Farwa portal navigation (v3 redesign) ──
@@ -76,6 +139,7 @@ export const farwaNavigation = [
   { label: 'Analytics', to: '/coach/farwa/analytics', icon: PieChart },
   { label: 'Notifications', to: '/coach/farwa/notifications', icon: Bell },
   { section: 'Session Logs' },
+  { label: 'Scheduler', to: '/coach/farwa/scheduler', icon: CalendarCheck },
   { label: 'Meeting Notes', to: '/coach/farwa/meeting-notes', icon: NotebookText },
   { label: 'Session Notes', to: '/coach/farwa/session-notes', icon: MessageSquare },
   { label: 'Action Items', to: '/coach/farwa/action-items', icon: Target },
