@@ -1,9 +1,10 @@
 import { Link } from 'react-router-dom';
 import { useEffect, useMemo, useState } from 'react';
-import { Clock3, DollarSign, Target } from 'lucide-react';
+import { Clock3, DollarSign, Target, CheckCircle2 } from 'lucide-react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { PageShell } from '../../components/common/PageShell';
 import { formatCurrency } from '../../utils/formatters';
+import { getStartOfWeek, toISODate } from '../../utils/date';
 
 export function CoachDashboardPage() {
   const {
@@ -17,6 +18,8 @@ export function CoachDashboardPage() {
     getLastActive,
     saveSession,
     saveStudentPayment,
+    taskCompletion,
+    getWeeklyPlan,
   } = usePortalWithToast();
   const dashboard = coachDashboard || { metrics: [], roster: [] };
 
@@ -79,6 +82,17 @@ export function CoachDashboardPage() {
   }, [students, sessions, payments]);
 
   const recentSessions = useMemo(() => sessions.slice(0, 5), [sessions]);
+
+  const currentWeekStart = useMemo(() => toISODate(getStartOfWeek()), []);
+
+  function getStudentWeekCompletion(studentId) {
+    const plan = getWeeklyPlan(studentId, currentWeekStart);
+    if (!plan) return null;
+    const allTasks = plan.days.flatMap((d) => d.tasks || []);
+    if (allTasks.length === 0) return null;
+    const done = allTasks.filter((t) => taskCompletion[`${studentId}:${t.id}`]).length;
+    return { done, total: allTasks.length, pct: Math.round((done / allTasks.length) * 100) };
+  }
 
   const handleSessionSubmit = async (event) => {
     event.preventDefault();
@@ -263,6 +277,16 @@ export function CoachDashboardPage() {
                     <div className="roster-card__meta">
                       {student.currentPlan?.status || 'no plan'}
                     </div>
+                    {(() => { const comp = getStudentWeekCompletion(student.id); return comp ? (
+                      <div style={{ marginTop: 4 }}>
+                        <div style={{ fontSize: 11, fontWeight: 700, color: comp.pct === 100 ? 'var(--success)' : comp.pct > 0 ? 'var(--gold)' : 'var(--text-lo)', display: 'flex', alignItems: 'center', gap: 4, justifyContent: 'flex-end' }}>
+                          {comp.pct === 100 && <CheckCircle2 size={12} />} {comp.done}/{comp.total} ({comp.pct}%)
+                        </div>
+                        <div style={{ marginTop: 3, height: 4, borderRadius: 999, background: 'var(--border)', overflow: 'hidden', width: 80, marginLeft: 'auto' }}>
+                          <div style={{ height: '100%', borderRadius: 999, width: `${comp.pct}%`, background: comp.pct === 100 ? 'var(--success)' : 'var(--gold)', transition: 'width 0.3s' }} />
+                        </div>
+                      </div>
+                    ) : null; })()}
                     <div
                       className="roster-card__stat"
                       style={{ color: (student.remainingBalance || 0) > 0 ? 'var(--danger)' : 'var(--success)', marginTop: 4 }}

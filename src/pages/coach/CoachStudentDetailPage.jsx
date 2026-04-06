@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { User } from 'lucide-react';
+import { User, CheckCircle2 } from 'lucide-react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { useToast } from '../../components/Toast';
 import { PageShell } from '../../components/common/PageShell';
@@ -53,6 +53,7 @@ export function CoachStudentDetailPage() {
     updateStudent,
     createWeeklyPlanDraft,
     saveWeeklyPlan,
+    taskCompletion,
   } = usePortalWithToast();
 
   const [resetting, setResetting] = useState(false);
@@ -81,6 +82,19 @@ export function CoachStudentDetailPage() {
 
   const mqlSummary = useMemo(() => buildMqlSummary(mqlEntries), [mqlEntries]);
   const totalPlanTasks = weeklyPlan?.days?.reduce((sum, day) => sum + day.tasks.length, 0) || 0;
+
+  function getDayCompletion(day) {
+    if (!student || !day?.tasks?.length) return { done: 0, total: 0, pct: 0 };
+    const done = day.tasks.filter((t) => taskCompletion[`${student.id}:${t.id}`]).length;
+    return { done, total: day.tasks.length, pct: Math.round((done / day.tasks.length) * 100) };
+  }
+
+  const planCompletion = useMemo(() => {
+    if (!weeklyPlan || !student) return { done: 0, total: 0, pct: 0 };
+    const allTasks = weeklyPlan.days.flatMap((d) => d.tasks || []);
+    const done = allTasks.filter((t) => taskCompletion[`${student.id}:${t.id}`]).length;
+    return { done, total: allTasks.length, pct: allTasks.length > 0 ? Math.round((done / allTasks.length) * 100) : 0 };
+  }, [weeklyPlan, student, taskCompletion]);
 
   useEffect(() => {
     if (!student?.id) {
@@ -381,7 +395,12 @@ export function CoachStudentDetailPage() {
         <div className="stat-card">
           <div className="stat-card-label">Weekly Plan</div>
           <div className="stat-card-value" style={{ color: 'var(--gold)' }}>{weeklyPlan?.status || 'none'}</div>
-          <div className="stat-card-sub">{totalPlanTasks} tasks in current view</div>
+          <div className="stat-card-sub">{planCompletion.done}/{planCompletion.total} tasks done ({planCompletion.pct}%)</div>
+          {planCompletion.total > 0 && (
+            <div style={{ marginTop: 6, height: 5, borderRadius: 999, background: 'var(--border)', overflow: 'hidden' }}>
+              <div style={{ height: '100%', borderRadius: 999, width: `${planCompletion.pct}%`, background: planCompletion.pct === 100 ? 'var(--success)' : 'var(--gold)', transition: 'width 0.3s' }} />
+            </div>
+          )}
         </div>
         <div className="stat-card">
           <div className="stat-card-label">Practice Tests</div>
@@ -468,7 +487,13 @@ export function CoachStudentDetailPage() {
                     <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12, alignItems: 'center' }}>
                       <div style={{ fontSize: 14, fontWeight: 700, color: dayMeta.color }}>{dayMeta.label}</div>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                        <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>{taskCount} tasks</div>
+                        {(() => { const c = getDayCompletion(day); return c.total > 0 ? (
+                          <div style={{ fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999, background: c.pct === 100 ? 'rgba(34,197,94,0.15)' : c.pct > 0 ? 'rgba(234,179,8,0.15)' : 'var(--bg-panel)', color: c.pct === 100 ? 'var(--success)' : c.pct > 0 ? 'var(--gold)' : 'var(--text-lo)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                            {c.pct === 100 && <CheckCircle2 size={12} />} {c.done}/{c.total} done
+                          </div>
+                        ) : (
+                          <div style={{ fontSize: 12, color: 'var(--text-lo)' }}>{taskCount} tasks</div>
+                        ); })()}
                         {editingPlan && (
                           <button className="btn btn-subtle btn--sm" onClick={() => addTask(dayMeta.key)}>
                             <Plus size={14} /> Add Task
@@ -541,11 +566,17 @@ export function CoachStudentDetailPage() {
                       </div>
                     ) : taskCount > 0 ? (
                       <div style={{ marginTop: 8, display: 'grid', gap: 6 }}>
-                        {day.tasks.slice(0, 3).map((task) => (
-                          <div key={task.id} style={{ fontSize: 12, color: 'var(--text-mid)' }}>
-                            {task.section ? `${task.section}: ` : ''}{task.text}
-                          </div>
-                        ))}
+                        {day.tasks.slice(0, 3).map((task) => {
+                          const isDone = !!taskCompletion[`${student.id}:${task.id}`];
+                          return (
+                            <div key={task.id} style={{ fontSize: 12, color: isDone ? 'var(--success)' : 'var(--text-mid)', display: 'flex', alignItems: 'center', gap: 4 }}>
+                              {isDone && <CheckCircle2 size={12} />}
+                              <span style={{ textDecoration: isDone ? 'line-through' : 'none', opacity: isDone ? 0.7 : 1 }}>
+                                {task.section ? `${task.section}: ` : ''}{task.text}
+                              </span>
+                            </div>
+                          );
+                        })}
                         {taskCount > 3 && (
                           <div style={{ fontSize: 11, color: 'var(--text-muted)' }}>
                             +{taskCount - 3} more
