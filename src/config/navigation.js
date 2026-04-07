@@ -93,6 +93,7 @@ export const coachNavigation = [
   { label: 'Recommendations', to: '/coach/app-strategy/recommendations', icon: Target },
   { label: 'Application Tracker', to: '/coach/app-strategy/tracker', icon: ClipboardList },
   { section: 'Lead Generation' },
+  { label: 'School List Builder', to: 'https://acethedat-portal.netlify.app/school-list-builder', icon: School, external: true },
   { label: 'SLB Leads', to: '/coach/slb-leads', icon: Users },
 ];
 
