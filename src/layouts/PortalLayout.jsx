@@ -1,12 +1,12 @@
 import { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { usePortal } from '../app/providers/PortalProvider';
-import { studentNavigation, farwaStudentNavigation, sarahStudentNavigation, coachNavigation, farwaNavigation, sarahNavigation } from '../config/navigation';
+import { studentNavigation, farwaStudentNavigation, coachNavigation, farwaNavigation, sarahNavigation } from '../config/navigation';
 import { LogOut, Menu, X, RefreshCw, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../app/providers/ThemeProvider';
 
 export function PortalLayout() {
-  const { currentProfile, logout, syncPending, farwaStudentIds, sarahStudentIds } = usePortal();
+  const { currentProfile, logout, syncPending, farwaStudentIds } = usePortal();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
@@ -18,7 +18,6 @@ export function PortalLayout() {
   const showFarwaNav = isAppCoachAccount || isOnFarwaPages;
   const showSarahNav = isSarahCoachAccount || isOnSarahPages;
   const isFarwaStudent = currentProfile?.role === 'student' && farwaStudentIds.includes(currentProfile?.studentId);
-  const isSarahStudent = currentProfile?.role === 'student' && sarahStudentIds.includes(currentProfile?.studentId);
 
   // Determine which navigation to show
   let nav;
@@ -27,8 +26,8 @@ export function PortalLayout() {
     else if (showFarwaNav) nav = farwaNavigation;
     else nav = coachNavigation;
   } else {
-    if (isSarahStudent) nav = sarahStudentNavigation;
-    else if (isFarwaStudent) nav = farwaStudentNavigation;
+    // Sarah's students see the standard DAT portal (Thomas's side)
+    if (isFarwaStudent) nav = farwaStudentNavigation;
     else nav = studentNavigation;
   }
 
@@ -115,7 +114,7 @@ export function PortalLayout() {
           <div className="portal-sidebar-label">
             {currentProfile?.role === 'coach'
               ? (showSarahNav ? 'PAT & QR Coaching' : showFarwaNav ? 'Application Coaching' : 'Coach Tools')
-              : (isSarahStudent ? 'PAT & QR Portal' : isFarwaStudent ? 'Application Portal' : 'Study Portal')}
+              : (isFarwaStudent ? 'Application Portal' : 'Study Portal')}
           </div>
           {/* Show back link when a non-specialist-coach is browsing Sarah's or Farwa's section */}
           {!isSarahCoachAccount && isOnSarahPages && (
