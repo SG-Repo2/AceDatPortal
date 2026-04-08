@@ -776,7 +776,14 @@ export function PortalProvider({ children }) {
         // Raw Airtable records — do NOT normalizeStudent before hydration.
         // hydrateStudentBaselines needs the raw fields to detect whether
         // baseline values are explicitly set vs. absent.
-        const rawStudents = atStudents;
+        //
+        // COACH DATA SCOPING: If a coach is logged in, only show their students.
+        // The session includes the coach's name, which matches the student.coach field.
+        const isCoachLogin = sessionHint?.role === 'coach';
+        const coachName = sessionHint?.name || BOOTSTRAP_COACH_ACCOUNT.name;
+        const rawStudents = isCoachLogin
+          ? atStudents.filter(s => s.coach === coachName)
+          : atStudents;
 
         const loadedSessions = atSessions
           .map(normalizeSession)
@@ -1208,7 +1215,7 @@ export function PortalProvider({ children }) {
 
       let loadedStudents = [];
       try {
-        const result = await loadAllData({ role: credential.role, studentId: credential.studentId });
+        const result = await loadAllData({ role: credential.role, studentId: credential.studentId, name: credential.name });
         loadedStudents = result?.students || [];
       } catch (loadErr) {
         console.error('[Login] Data load failed:', loadErr);
@@ -1408,6 +1415,15 @@ export function PortalProvider({ children }) {
   }, [students]);
 
   const updateStudent = useCallback(async (studentId, updates) => {
+    // Coach data scoping guard: verify the student belongs to this coach
+    if (session?.role === 'coach') {
+      const target = students.find(s => s.id === studentId);
+      if (target && target.coach !== session.name) {
+        console.error(`[AceTheDAT] Coach ${session.name} attempted to update student ${studentId} belonging to ${target.coach}`);
+        return;
+      }
+    }
+
     let updatedStudent = null;
 
     setStudents((previousStudents) => {
