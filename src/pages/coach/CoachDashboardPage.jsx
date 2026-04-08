@@ -3,6 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Clock3, DollarSign, Target, CheckCircle2 } from 'lucide-react';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { PageShell } from '../../components/common/PageShell';
+import { DataHealthBanner } from '../../components/DataHealthBanner';
 import { formatCurrency } from '../../utils/formatters';
 import { getStartOfWeek, toISODate } from '../../utils/date';
 
@@ -221,6 +222,7 @@ export function CoachDashboardPage() {
       title="Manual DAT Operations"
       subtitle="Roster, plans, practice tests, MQLs, and fast post-session logging. Sessions and payments update package usage automatically."
     >
+      <DataHealthBanner />
       {focusItems.length > 0 && (
         <div className="focus-card">
           <div className="focus-card__header">
