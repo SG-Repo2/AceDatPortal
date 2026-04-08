@@ -54,7 +54,11 @@ import {
   StudentIntakes as ATStudentIntakes,
   DraftSchoolLists as ATDraftSchoolLists,
   AppTracker as ATAppTracker,
+  Flashcards as ATFlashcards,
+  ReviewHistory as ATReviewHistory,
 } from '../../lib/airtable/tables';
+import { scheduleReview, getDueCards, getCardStats, createCard } from '../../lib/fsrs';
+import { generateFlashcardsFromMQL } from '../../lib/mqlToFlashcard';
 
 const PortalContext = createContext(null);
 
@@ -740,6 +744,8 @@ export function PortalProvider({ children }) {
   const [studentIntakes, setStudentIntakes] = useState([]);
   const [draftSchoolLists, setDraftSchoolLists] = useState([]);
   const [appTracker, setAppTracker] = useState([]);
+  const [flashcards, setFlashcards] = useState([]);
+  const [reviewHistory, setReviewHistory] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [dataLoadError, setDataLoadError] = useState(null);
@@ -880,6 +886,23 @@ export function PortalProvider({ children }) {
           .filter(Boolean)
           .sort(comparePracticeTests);
         setPracticeTests(normalizedPTs);
+
+        // ── Flashcards (FSRS spaced repetition) ──────────────────
+        try {
+          const isStudentLogin = sessionHint?.role === 'student' && sessionHint?.studentId;
+          const atCards = isStudentLogin
+            ? await ATFlashcards.listForStudent(sessionHint.studentId)
+            : await ATFlashcards.list();
+          setFlashcards(atCards);
+
+          if (isStudentLogin) {
+            const atReviews = await ATReviewHistory.listForStudent(sessionHint.studentId);
+            setReviewHistory(atReviews);
+          }
+        } catch (err) {
+          console.error('[AceTheDAT] Airtable load flashcards failed:', err);
+          // Non-critical — flashcards failing shouldn't block the portal
+        }
 
         // ── Farwa application coaching data ──────────────────────
         try {
@@ -2178,6 +2201,112 @@ export function PortalProvider({ children }) {
     saveAppTrackerEntry, updateAppTrackerEntry, deleteAppTrackerEntry,
   } = farwaCrud;
 
+  // ── Flashcard CRUD (FSRS spaced repetition) ───────────────────
+  const saveFlashcard = useCallback(async (cardData) => {
+    const card = createCard(cardData);
+    setFlashcards(prev => [...prev, card]);
+
+    if (USE_AIRTABLE) {
+      try {
+        const atCard = await ATFlashcards.create(card);
+        card._id = atCard._id;
+        setFlashcards(prev => prev.map(c => c.id === card.id ? { ...c, _id: atCard._id } : c));
+      } catch (err) {
+        console.error('[AceTheDAT] Airtable create flashcard failed:', err);
+        enqueueRetry(`Create flashcard`, () => ATFlashcards.create(card));
+      }
+    }
+    return { success: true, card };
+  }, []);
+
+  const reviewFlashcard = useCallback(async (cardId, rating) => {
+    let updatedCard = null;
+
+    setFlashcards(prev => prev.map(card => {
+      if (card.id !== cardId) return card;
+      updatedCard = scheduleReview(card, rating);
+      return updatedCard;
+    }));
+
+    if (!updatedCard) return { success: false, error: 'Card not found' };
+
+    // Log the review in history
+    const reviewEntry = {
+      cardId: updatedCard.id,
+      studentId: updatedCard.studentId,
+      rating,
+      section: updatedCard.section,
+      elapsedDays: updatedCard.lastReview
+        ? (Date.now() - new Date(updatedCard.lastReview).getTime()) / (24 * 60 * 60 * 1000)
+        : 0,
+      scheduledDays: updatedCard.stability ? Math.round(9 * updatedCard.stability * (1 / 0.9 - 1)) : 0,
+      retrievability: 0,
+      reviewedAt: new Date().toISOString(),
+    };
+    setReviewHistory(prev => [reviewEntry, ...prev]);
+
+    // Sync to Airtable
+    if (USE_AIRTABLE) {
+      if (updatedCard._id) {
+        ATFlashcards.update(updatedCard._id, updatedCard).catch(err => {
+          console.error('[AceTheDAT] Airtable update flashcard failed:', err);
+          enqueueRetry(`Update flashcard ${cardId}`, () => ATFlashcards.update(updatedCard._id, updatedCard));
+        });
+      }
+      ATReviewHistory.create(reviewEntry).catch(err => {
+        console.error('[AceTheDAT] Airtable save review failed:', err);
+      });
+    }
+
+    return { success: true, card: updatedCard };
+  }, []);
+
+  const deleteFlashcard = useCallback(async (cardId) => {
+    let airtableId = null;
+    setFlashcards(prev => {
+      const target = prev.find(c => c.id === cardId);
+      airtableId = target?._id;
+      return prev.filter(c => c.id !== cardId);
+    });
+
+    if (USE_AIRTABLE && airtableId) {
+      ATFlashcards.delete(airtableId).catch(err => {
+        console.error('[AceTheDAT] Airtable delete flashcard failed:', err);
+      });
+    }
+    return { success: true };
+  }, []);
+
+  const generateFlashcardsFromMQLEntries = useCallback(async (studentId) => {
+    const studentMql = mqlEntries.filter(e => e.studentId === studentId);
+    const studentCards = flashcards.filter(c => c.studentId === studentId);
+    const newCards = generateFlashcardsFromMQL(studentMql, studentCards, studentId);
+
+    if (newCards.length === 0) return { success: true, count: 0 };
+
+    setFlashcards(prev => [...prev, ...newCards]);
+
+    if (USE_AIRTABLE) {
+      for (const card of newCards) {
+        ATFlashcards.create(card).catch(err => {
+          console.error('[AceTheDAT] Airtable create flashcard failed:', err);
+        });
+      }
+    }
+
+    return { success: true, count: newCards.length };
+  }, [mqlEntries, flashcards]);
+
+  const getStudentDueCards = useCallback((studentId, opts = {}) => {
+    const studentCards = flashcards.filter(c => c.studentId === studentId);
+    return getDueCards(studentCards, opts);
+  }, [flashcards]);
+
+  const getStudentCardStats = useCallback((studentId) => {
+    const studentCards = flashcards.filter(c => c.studentId === studentId);
+    return getCardStats(studentCards);
+  }, [flashcards]);
+
   // ── Derived state ─────────────────────────────────────────────
   const weeklyPlan = useMemo(() => {
     if (!derivedCurrentStudent?.id) return null;
@@ -2247,6 +2376,9 @@ export function PortalProvider({ children }) {
     cycleStages,
     documentStatus,
     coachSessionNotes,
+    // ── Flashcard / spaced repetition data ──
+    flashcards,
+    reviewHistory,
     error,
     syncPending,
     clearError,
@@ -2314,6 +2446,13 @@ export function PortalProvider({ children }) {
     saveStudentIntake, updateStudentIntake, deleteStudentIntake,
     saveDraftSchoolList, updateDraftSchoolList, deleteDraftSchoolList,
     saveAppTrackerEntry, updateAppTrackerEntry, deleteAppTrackerEntry,
+    // Flashcard / spaced repetition CRUD
+    saveFlashcard,
+    reviewFlashcard,
+    deleteFlashcard,
+    generateFlashcardsFromMQLEntries,
+    getStudentDueCards,
+    getStudentCardStats,
   }), [
     session,
     loading,
@@ -2410,6 +2549,14 @@ export function PortalProvider({ children }) {
     saveStudentIntake, updateStudentIntake, deleteStudentIntake,
     saveDraftSchoolList, updateDraftSchoolList, deleteDraftSchoolList,
     saveAppTrackerEntry, updateAppTrackerEntry, deleteAppTrackerEntry,
+    flashcards,
+    reviewHistory,
+    saveFlashcard,
+    reviewFlashcard,
+    deleteFlashcard,
+    generateFlashcardsFromMQLEntries,
+    getStudentDueCards,
+    getStudentCardStats,
   ]);
 
   return (

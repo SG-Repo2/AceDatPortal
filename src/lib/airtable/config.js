@@ -31,6 +31,8 @@ export const AIRTABLE_CONFIG = {
     studentIntakes: 'Student Intakes',
     draftSchoolLists: 'Draft School Lists',
     appTracker: 'App Tracker',
+    flashcards: 'Flashcards',
+    reviewHistory: 'Review History',
   },
 };
 

@@ -1599,6 +1599,139 @@ export const AppTracker = {
   },
 };
 
+// ════════════════════════════════════════════════════════════════════
+// FLASHCARDS (FSRS-based spaced repetition)
+// ════════════════════════════════════════════════════════════════════
+
+function flashcardFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r['Card ID'] || r._id,
+    studentId: r['Student Portal ID'] || '',
+    section: r['Section'] || '',
+    topic: r['Topic'] || '',
+    front: r['Front'] || '',
+    back: r['Back'] || '',
+    sourceType: r['Source Type'] || 'manual',
+    sourceMqlId: r['Source MQL ID'] || null,
+    // FSRS scheduling state
+    state: Number(r['State']) || 0,
+    difficulty: Number(r['Difficulty']) || 0,
+    stability: Number(r['Stability']) || 0,
+    due: r['Due'] || new Date().toISOString(),
+    lastReview: r['Last Review'] || null,
+    reps: Number(r['Reps']) || 0,
+    lapses: Number(r['Lapses']) || 0,
+    // Metadata
+    createdAt: r['Created At'] || new Date().toISOString(),
+    updatedAt: r['Updated At'] || new Date().toISOString(),
+  };
+}
+
+function flashcardToAirtable(c) {
+  const fields = {};
+  if (c.id !== undefined) fields['Card ID'] = c.id;
+  if (c.studentId !== undefined) fields['Student Portal ID'] = c.studentId;
+  if (c.section !== undefined) fields['Section'] = c.section;
+  if (c.topic !== undefined) fields['Topic'] = c.topic;
+  if (c.front !== undefined) fields['Front'] = c.front;
+  if (c.back !== undefined) fields['Back'] = c.back;
+  if (c.sourceType !== undefined) fields['Source Type'] = c.sourceType;
+  if (c.sourceMqlId !== undefined) fields['Source MQL ID'] = c.sourceMqlId || '';
+  if (c.state !== undefined) fields['State'] = c.state;
+  if (c.difficulty !== undefined) fields['Difficulty'] = c.difficulty;
+  if (c.stability !== undefined) fields['Stability'] = c.stability;
+  if (c.due !== undefined) fields['Due'] = c.due;
+  if (c.lastReview !== undefined) fields['Last Review'] = c.lastReview || '';
+  if (c.reps !== undefined) fields['Reps'] = c.reps;
+  if (c.lapses !== undefined) fields['Lapses'] = c.lapses;
+  if (c.createdAt !== undefined) fields['Created At'] = c.createdAt;
+  if (c.updatedAt !== undefined) fields['Updated At'] = c.updatedAt;
+  return fields;
+}
+
+export const Flashcards = {
+  table: () => AIRTABLE_CONFIG.tables.flashcards,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Due', direction: 'asc' }],
+    });
+    return records.map(flashcardFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
+      sort: [{ field: 'Due', direction: 'asc' }],
+    });
+    return records.map(flashcardFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), flashcardToAirtable(data));
+    return flashcardFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...flashcardToAirtable(data) });
+    return flashcardFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// REVIEW HISTORY (track every flashcard review for analytics)
+// ════════════════════════════════════════════════════════════════════
+
+function reviewFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r._id,
+    cardId: r['Card ID'] || '',
+    studentId: r['Student Portal ID'] || '',
+    rating: Number(r['Rating']) || 0,
+    section: r['Section'] || '',
+    elapsedDays: Number(r['Elapsed Days']) || 0,
+    scheduledDays: Number(r['Scheduled Days']) || 0,
+    retrievability: Number(r['Retrievability']) || 0,
+    reviewedAt: r['Reviewed At'] || new Date().toISOString(),
+  };
+}
+
+function reviewToAirtable(r) {
+  const fields = {};
+  if (r.cardId !== undefined) fields['Card ID'] = r.cardId;
+  if (r.studentId !== undefined) fields['Student Portal ID'] = r.studentId;
+  if (r.rating !== undefined) fields['Rating'] = r.rating;
+  if (r.section !== undefined) fields['Section'] = r.section;
+  if (r.elapsedDays !== undefined) fields['Elapsed Days'] = r.elapsedDays;
+  if (r.scheduledDays !== undefined) fields['Scheduled Days'] = r.scheduledDays;
+  if (r.retrievability !== undefined) fields['Retrievability'] = r.retrievability;
+  if (r.reviewedAt !== undefined) fields['Reviewed At'] = r.reviewedAt;
+  return fields;
+}
+
+export const ReviewHistory = {
+  table: () => AIRTABLE_CONFIG.tables.reviewHistory,
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
+      sort: [{ field: 'Reviewed At', direction: 'desc' }],
+    });
+    return records.map(reviewFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), reviewToAirtable(data));
+    return reviewFromAirtable(r);
+  },
+};
+
 // ── JSON parse helper ──
 function tryParseJSON(str, fallback) {
   if (Array.isArray(str) || (typeof str === 'object' && str !== null)) return str;
