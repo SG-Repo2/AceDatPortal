@@ -11,6 +11,7 @@ import {
   deleteRecords,
   findRecord,
 } from './client';
+import { escapeFormulaValue } from './escapeFormula';
 
 // ════════════════════════════════════════════════════════════════════
 // STUDENTS
@@ -115,7 +116,7 @@ export const Students = {
   },
 
   async getByPortalId(portalId) {
-    const r = await findRecord(this.table(), `{Portal ID} = '${portalId}'`);
+    const r = await findRecord(this.table(), `{Portal ID} = '${escapeFormulaValue(portalId)}'`);
     return r ? studentFromAirtable(r) : null;
   },
 
@@ -193,7 +194,7 @@ export const Sessions = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Date', direction: 'desc' }],
     });
     return records.map(sessionFromAirtable);
@@ -268,7 +269,7 @@ export const Payments = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `AND({Student Portal ID} = '${portalId}', NOT({Is Team Payout}))`,
+      filterByFormula: `AND({Student Portal ID} = '${escapeFormulaValue(portalId)}', NOT({Is Team Payout}))`,
       sort: [{ field: 'Date', direction: 'desc' }],
     });
     return records.map(paymentFromAirtable);
@@ -349,7 +350,7 @@ export const MQLEntries = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Date', direction: 'desc' }],
     });
     return records.map(mqlFromAirtable);
@@ -419,14 +420,14 @@ export const WeeklyPlans = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Week Start', direction: 'desc' }],
     });
     return records.map(planFromAirtable);
   },
 
   async findByPlanId(planId) {
-    const r = await findRecord(this.table(), `{Plan ID} = '${planId}'`);
+    const r = await findRecord(this.table(), `{Plan ID} = '${escapeFormulaValue(planId)}'`);
     return r ? planFromAirtable(r) : null;
   },
 
@@ -509,7 +510,7 @@ export const PracticeTests = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Test Number', direction: 'asc' }],
     });
     return records.map(practiceTestFromAirtable);
@@ -563,13 +564,13 @@ export const TaskCompletion = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
     });
     return records.map(taskCompletionFromAirtable);
   },
 
   async findByKey(key) {
-    const r = await findRecord(this.table(), `{Key} = '${key}'`);
+    const r = await findRecord(this.table(), `{Key} = '${escapeFormulaValue(key)}'`);
     return r ? taskCompletionFromAirtable(r) : null;
   },
 
@@ -629,13 +630,13 @@ export const StudentNotes = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
     });
     return records.map(studentNoteFromAirtable);
   },
 
   async findByKey(key) {
-    const r = await findRecord(this.table(), `{Key} = '${key}'`);
+    const r = await findRecord(this.table(), `{Key} = '${escapeFormulaValue(key)}'`);
     return r ? studentNoteFromAirtable(r) : null;
   },
 
@@ -695,7 +696,7 @@ export const Users = {
   table: () => AIRTABLE_CONFIG.tables.users,
 
   async findByEmail(email) {
-    const r = await findRecord(this.table(), `LOWER({Email}) = '${email.toLowerCase()}'`);
+    const r = await findRecord(this.table(), `LOWER({Email}) = '${escapeFormulaValue(email.toLowerCase())}'`);
     return r ? userFromAirtable(r) : null;
   },
 
@@ -755,7 +756,7 @@ export const Applications = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Created At', direction: 'desc' }],
     });
     return records.map(applicationFromAirtable);
@@ -835,7 +836,7 @@ export const PersonalStatements = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Version', direction: 'asc' }],
     });
     return records.map(personalStatementFromAirtable);
@@ -913,7 +914,7 @@ export const MeetingNotes = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Date', direction: 'desc' }],
     });
     return records.map(meetingNoteFromAirtable);
@@ -999,7 +1000,7 @@ export const SchoolLists = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Priority', direction: 'asc' }],
     });
     return records.map(schoolListFromAirtable);
@@ -1065,7 +1066,7 @@ export const Milestones = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Target Date', direction: 'asc' }],
     });
     return records.map(milestoneFromAirtable);
