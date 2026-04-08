@@ -19,6 +19,7 @@ import { sessions as sessionSeeds } from '../../data/sessions';
 import { normalizeStudentProgram } from '../../data/packageOptions';
 import { seedLocalPortalStorage } from '../../lib/localSeedStorage';
 import { STUDENT_FIELDS, SESSION_FIELDS, PAYMENT_FIELDS, MQL_ENTRY_FIELDS, sanitizeFields } from '../../config/fieldWhitelists';
+import { getCoachProfile } from '../../config/coachProfiles';
 import {
   getCoachDashboardSnapshot,
   getStudentDirectory,
@@ -2211,6 +2212,7 @@ export function PortalProvider({ children }) {
     dataLoadError,
     dataIntegrityWarnings,
     isDemoMode: DEMO_DATA_ENABLED && !USE_AIRTABLE,
+    coachProfile: session?.role === 'coach' ? getCoachProfile(session?.name) : null,
     currentProfile,
     currentStudent: derivedCurrentStudent,
     students: derivedStudents,
