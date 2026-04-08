@@ -741,6 +741,7 @@ export function PortalProvider({ children }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
   const [dataLoadError, setDataLoadError] = useState(null);
+  const [dataIntegrityWarnings, setDataIntegrityWarnings] = useState([]);
   const [syncPending, setSyncPending] = useState(0);
 
   // ── Track retry queue state ───────────────────────────────────────
@@ -961,8 +962,34 @@ export function PortalProvider({ children }) {
           warnings.push(`${dupeCount} duplicate MQL entries detected`);
         }
 
+        // Check for duplicate payments (same student + amount + date + kind)
+        const paymentFingerprints = new Map();
+        loadedStudentPayments.forEach((p) => {
+          const key = `${p.studentId}|${p.amount}|${p.date}|${p.kind || 'Payment'}`;
+          paymentFingerprints.set(key, (paymentFingerprints.get(key) || 0) + 1);
+        });
+        const dupePayments = [...paymentFingerprints.values()].filter((c) => c > 1).length;
+        if (dupePayments > 0) {
+          warnings.push(`${dupePayments} duplicate payment records detected`);
+        }
+
+        // Check for duplicate sessions (same student + date + hours)
+        const sessionFingerprints = new Map();
+        loadedSessions.forEach((s) => {
+          const key = `${s.studentId}|${s.date}|${s.hours}`;
+          sessionFingerprints.set(key, (sessionFingerprints.get(key) || 0) + 1);
+        });
+        const dupeSessions = [...sessionFingerprints.values()].filter((c) => c > 1).length;
+        if (dupeSessions > 0) {
+          warnings.push(`${dupeSessions} duplicate session records detected`);
+        }
+
+        // Store warnings for UI display
         if (warnings.length > 0) {
           console.warn('[AceTheDAT] Data integrity warnings:', warnings);
+          setDataLoadError(null); // Clear any previous errors
+          // Store warnings for coach dashboard
+          setDataIntegrityWarnings?.(warnings);
         }
 
         return { students: hydratedStudents };
@@ -2178,6 +2205,7 @@ export function PortalProvider({ children }) {
     session,
     loading,
     dataLoadError,
+    dataIntegrityWarnings,
     isDemoMode: DEMO_DATA_ENABLED && !USE_AIRTABLE,
     currentProfile,
     currentStudent: derivedCurrentStudent,
@@ -2284,6 +2312,7 @@ export function PortalProvider({ children }) {
     session,
     loading,
     dataLoadError,
+    dataIntegrityWarnings,
     currentProfile,
     derivedCurrentStudent,
     derivedStudents,

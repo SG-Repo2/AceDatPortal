@@ -120,6 +120,21 @@ function getNetPaymentAmount(payment) {
   return payment?.kind === 'Refund' || payment?.kind === 'Adjustment' ? -amount : amount;
 }
 
+/**
+ * Detect and flag duplicate sessions (same student, same date, same hours).
+ */
+export function flagDuplicateSessions(sessions) {
+  const seen = new Map();
+  return sessions.map(session => {
+    const key = `${session.studentId}|${session.date}|${session.hours || session.duration}`;
+    if (seen.has(key)) {
+      return { ...session, _isDuplicate: true };
+    }
+    seen.set(key, true);
+    return { ...session, _isDuplicate: false };
+  });
+}
+
 export function getStudentUsageSummary(student, sessions = []) {
   const totalPackageHours = Number(student?.totalPackageHours) || 0;
   const studentSessions = getStudentSessions(sessions, student?.id);
@@ -150,8 +165,46 @@ export function getStudentUsageSummary(student, sessions = []) {
   };
 }
 
+/**
+ * Create a deduplication key for a payment record.
+ * Two payments are considered duplicates if they have the same student, amount, date, and kind.
+ */
+function getPaymentDedupKey(payment) {
+  return `${payment.studentId}|${payment.amount}|${payment.date}|${payment.kind || 'Payment'}`;
+}
+
+/**
+ * Detect and flag duplicate payments.
+ * Returns the same array with a `_isDuplicate` flag on duplicates.
+ */
+export function flagDuplicatePayments(payments) {
+  const seen = new Map();
+  return payments.map(payment => {
+    const key = getPaymentDedupKey(payment);
+    if (seen.has(key)) {
+      return { ...payment, _isDuplicate: true };
+    }
+    seen.set(key, true);
+    return { ...payment, _isDuplicate: false };
+  });
+}
+
+/**
+ * Deduplicate payments for calculation purposes.
+ * Only keeps the first occurrence of each unique payment.
+ */
+function deduplicatePayments(payments) {
+  const seen = new Set();
+  return payments.filter(payment => {
+    const key = getPaymentDedupKey(payment);
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+}
+
 export function getStudentPaymentSummary(student, payments = []) {
-  const studentPayments = getStudentPayments(payments, student?.id);
+  const studentPayments = deduplicatePayments(getStudentPayments(payments, student?.id));
   const legacyAmountPaid = Number(student?.amountPaid) || 0;
   const legacyOutstanding = Number(student?.remainingBalance ?? student?.amountOwed) || 0;
   const basePackagePrice = Number(student?.packagePrice ?? (legacyAmountPaid + legacyOutstanding)) || 0;
