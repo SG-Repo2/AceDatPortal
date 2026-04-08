@@ -19,7 +19,7 @@ import { sessions as sessionSeeds } from '../../data/sessions';
 import { normalizeStudentProgram } from '../../data/packageOptions';
 import { seedLocalPortalStorage } from '../../lib/localSeedStorage';
 import { STUDENT_FIELDS, SESSION_FIELDS, PAYMENT_FIELDS, MQL_ENTRY_FIELDS, sanitizeFields } from '../../config/fieldWhitelists';
-import { getCoachProfile } from '../../config/coachProfiles';
+import { getCoachProfile, isMasterCoach } from '../../config/coachProfiles';
 import {
   getCoachDashboardSnapshot,
   getStudentDirectory,
@@ -786,11 +786,11 @@ export function PortalProvider({ children }) {
         // hydrateStudentBaselines needs the raw fields to detect whether
         // baseline values are explicitly set vs. absent.
         //
-        // COACH DATA SCOPING: If a coach is logged in, only show their students.
-        // The session includes the coach's name, which matches the student.coach field.
+        // COACH DATA SCOPING: If a coach is logged in, only show their students
+        // — UNLESS they are a master coach (portal owner), who sees ALL students.
         const isCoachLogin = sessionHint?.role === 'coach';
         const coachName = sessionHint?.name || BOOTSTRAP_COACH_ACCOUNT.name;
-        const rawStudents = isCoachLogin
+        const rawStudents = isCoachLogin && !isMasterCoach(coachName)
           ? atStudents.filter(s => s.coach === coachName)
           : atStudents;
 
@@ -1467,8 +1467,9 @@ export function PortalProvider({ children }) {
   }, [students]);
 
   const updateStudent = useCallback(async (studentId, updates) => {
-    // Coach data scoping guard: verify the student belongs to this coach
-    if (session?.role === 'coach') {
+    // Coach data scoping guard: verify the student belongs to this coach.
+    // Master coaches (portal owners) bypass this check — they can edit any student.
+    if (session?.role === 'coach' && !isMasterCoach(session.name)) {
       const target = students.find(s => s.id === studentId);
       if (target && target.coach !== session.name) {
         console.error(`[AceTheDAT] Coach ${session.name} attempted to update student ${studentId} belonging to ${target.coach}`);

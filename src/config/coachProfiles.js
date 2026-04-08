@@ -69,6 +69,7 @@ export const COACH_PROFILES = {
     displayName: 'Thomas',
     homePath: '/coach/dashboard',
     theme: 'default',
+    isMaster: true,
     features: COACH_TYPE_FEATURES[COACH_TYPES.DAT],
   },
   Farwa: {
@@ -101,6 +102,15 @@ export function getCoachProfile(coachName) {
     theme: 'default',
     features: COACH_TYPE_FEATURES[COACH_TYPES.DAT],
   };
+}
+
+/**
+ * Check if a coach is the master/owner with full visibility across all coaches.
+ * Master coaches can see and edit ALL students regardless of assignment.
+ */
+export function isMasterCoach(coachName) {
+  const profile = getCoachProfile(coachName);
+  return profile.isMaster === true;
 }
 
 /**
