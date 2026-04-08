@@ -56,8 +56,10 @@ import {
 
 const PortalContext = createContext(null);
 
-// ── Feature flag ────────────────────────────────────────────────────
+// ── Feature flags ───────────────────────────────────────────────────
 const USE_AIRTABLE = isAirtableConfigured();
+const IS_PRODUCTION = typeof window !== 'undefined' && window.location.hostname !== 'localhost';
+const DEMO_DATA_ENABLED = import.meta.env.VITE_ENABLE_DEMO_DATA === 'true';
 
 // ── Password Hashing with Web Crypto API ──────────────────────────
 async function hashPassword(password) {
@@ -661,6 +663,7 @@ export function PortalProvider({ children }) {
   const [appTracker, setAppTracker] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [dataLoadError, setDataLoadError] = useState(null);
   const [syncPending, setSyncPending] = useState(0);
 
   // ── Track retry queue state ───────────────────────────────────────
@@ -886,7 +889,28 @@ export function PortalProvider({ children }) {
     }
 
     // ── LOCALSTORAGE PATH (fallback) ─────────────────────────────
-    seedLocalPortalStorage();
+    // In production, if Airtable failed, show an error instead of loading demo data
+    if (IS_PRODUCTION) {
+      console.error('[AceTheDAT] Airtable is unavailable and demo data is disabled in production.');
+      setStudents([]);
+      setSessions([]);
+      setWeeklyPlans({});
+      setWeeklyPlanHistory({});
+      setTaskCompletion({});
+      setNotes({});
+      setMqlEntries([]);
+      setPracticeTests([]);
+      setStudentPayments([]);
+      setTeamPayments([]);
+      // Signal the UI to show an error banner
+      setDataLoadError?.('Unable to connect to the database. Please try again later or contact support.');
+      return { students: [], users: {} };
+    }
+
+    // Only seed demo data if explicitly enabled via env var
+    if (DEMO_DATA_ENABLED) {
+      seedLocalPortalStorage();
+    }
 
     const users = normalizeUsers(readLS(LS_USERS));
     writeLS(LS_USERS, users);
@@ -2038,6 +2062,8 @@ export function PortalProvider({ children }) {
   const value = useMemo(() => ({
     session,
     loading,
+    dataLoadError,
+    isDemoMode: DEMO_DATA_ENABLED && !USE_AIRTABLE,
     currentProfile,
     currentStudent: derivedCurrentStudent,
     students: derivedStudents,
@@ -2142,6 +2168,7 @@ export function PortalProvider({ children }) {
   }), [
     session,
     loading,
+    dataLoadError,
     currentProfile,
     derivedCurrentStudent,
     derivedStudents,

@@ -3,6 +3,7 @@ import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { PortalProvider, usePortal } from './app/providers/PortalProvider';
 import { PortalLayout } from './layouts/PortalLayout';
 import { ErrorBoundary } from './components/ErrorBoundary';
+import { DemoModeBanner } from './components/DemoModeBanner';
 import { ToastProvider } from './components/Toast';
 import { DashboardSkeleton } from './components/LoadingSkeleton';
 import { LoginPage } from './pages/auth/LoginPage';
@@ -134,6 +135,7 @@ export default function App() {
     <ErrorBoundary>
       <PortalProvider>
         <ToastProvider>
+          <DemoModeBanner />
           <BrowserRouter>
             <ThemeProvider>
             <Suspense fallback={<PageLoader />}>
