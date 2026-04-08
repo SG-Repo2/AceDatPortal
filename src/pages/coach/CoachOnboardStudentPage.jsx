@@ -15,7 +15,7 @@ export function CoachOnboardStudentPage() {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    password: 'AceDat2026!',
+    password: '',
     phone: '',
     coach: 'Thomas',
     program: 'DAT Complete',
@@ -77,7 +77,7 @@ export function CoachOnboardStudentPage() {
         setFormData({
           name: '',
           email: '',
-          password: 'AceDat2026!',
+          password: '',
           phone: '',
           coach: 'Thomas',
           program: 'DAT Complete',

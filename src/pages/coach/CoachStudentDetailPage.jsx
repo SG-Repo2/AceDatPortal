@@ -111,12 +111,14 @@ export function CoachStudentDetailPage() {
   }, [weeklyPlan?.weekStart]);
 
   const handleResetPassword = async () => {
-    if (!confirm(`Reset this student's password to the default?`)) return;
+    if (!confirm(`Reset this student's password? A new temporary password will be generated.`)) return;
     setResetting(true);
     const result = await resetStudentPassword(student.email);
     setResetting(false);
     if (result?.success) {
-      showToast(`Password reset successfully. The student should use the default password to log in, then change it in Settings.`, 'success');
+      // Show the temporary password so the coach can share it with the student
+      const tempPw = result.tempPassword || '(check Airtable)';
+      showToast(`Password reset! Temporary password: ${tempPw} — share this with the student securely.`, 'success');
     } else {
       showToast(result?.error || 'Failed to reset password', 'error');
     }

@@ -1,6 +1,8 @@
 import { sessions as sessionSeeds } from './sessions';
 
-export const DEFAULT_LOCAL_STUDENT_PASSWORD = 'AceDat2026!';
+// Default password for LOCAL DEMO MODE ONLY — never used in production.
+// In production, passwords are set per-student during onboarding.
+export const DEFAULT_LOCAL_STUDENT_PASSWORD = 'DemoMode2026!';
 
 export const LOCAL_SEED_STUDENTS = [
   {

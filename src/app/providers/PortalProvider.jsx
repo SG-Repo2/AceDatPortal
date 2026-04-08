@@ -90,12 +90,25 @@ const PAT_QR_COACH_NAME = 'Sarah';
 const OFFICIAL_DAT_SCORE_KEYS = ['AA', 'TS', 'Bio', 'GChem', 'OChem', 'PAT', 'QR', 'RC'];
 
 const LEGACY_DEMO_EMAIL_SUFFIX = '.demo';
+// ── Validate required environment variables ─────────────────────────
+const _requiredCoachEmail = import.meta.env.VITE_COACH_EMAIL;
+const _requiredCoachPassword = import.meta.env.VITE_COACH_PASSWORD;
+const _requiredCoachName = import.meta.env.VITE_COACH_NAME;
+
+if (!_requiredCoachEmail || !_requiredCoachPassword || !_requiredCoachName) {
+  console.error(
+    '[AceTheDAT] FATAL: Missing required environment variables.\n' +
+    'Set VITE_COACH_EMAIL, VITE_COACH_PASSWORD, and VITE_COACH_NAME in your .env file.\n' +
+    'See .env.example for instructions.'
+  );
+}
+
 const BOOTSTRAP_COACH_ACCOUNT = Object.freeze({
-  email: import.meta.env.VITE_COACH_EMAIL || 'thomas@acethedat.com',
-  password: import.meta.env.VITE_COACH_PASSWORD || 'Coach2024!',
+  email: _requiredCoachEmail || '',
+  password: _requiredCoachPassword || '',
   profileId: 'coach-thomas',
   role: 'coach',
-  name: import.meta.env.VITE_COACH_NAME || 'Thomas',
+  name: _requiredCoachName || '',
   studentId: null,
   homePath: '/coach/dashboard',
 });
@@ -1149,13 +1162,17 @@ export function PortalProvider({ children }) {
   const resetStudentPassword = useCallback(async (studentEmail) => {
     if (session?.role !== 'coach') return { success: false, error: 'Not authorized' };
     const email = studentEmail.trim().toLowerCase();
-    const defaultPassword = 'AceDat2026!';
+
+    // Generate a random temporary password (12 chars, alphanumeric + symbols)
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%';
+    const randomBytes = crypto.getRandomValues(new Uint8Array(12));
+    const tempPassword = Array.from(randomBytes, (b) => chars[b % chars.length]).join('');
 
     if (USE_AIRTABLE) {
       try {
         const user = await ATUsers.findByEmail(email);
         if (!user) return { success: false, error: 'User not found' };
-        await ATUsers.update(user._id, { password: defaultPassword });
+        await ATUsers.update(user._id, { password: tempPassword });
       } catch (err) {
         return { success: false, error: 'Failed to reset password in Airtable' };
       }
@@ -1163,10 +1180,10 @@ export function PortalProvider({ children }) {
       const users = normalizeUsers(readLS(LS_USERS));
       const userEntry = users[email];
       if (!userEntry) return { success: false, error: 'User not found' };
-      users[email] = { ...userEntry, password: defaultPassword };
+      users[email] = { ...userEntry, password: tempPassword };
       writeLS(LS_USERS, users);
     }
-    return { success: true };
+    return { success: true, tempPassword };
   }, [session]);
 
   // ── Students CRUD ─────────────────────────────────────────────
