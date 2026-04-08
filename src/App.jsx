@@ -10,19 +10,18 @@ import { LoginPage } from './pages/auth/LoginPage';
 import { ThemeProvider } from './app/providers/ThemeProvider';
 
 // ── Lazy-loaded pages (code-split per route) ──────────────────────
-const CoachDashboard = lazy(() => import('./pages/coach/CoachDashboard').then((m) => ({ default: m.CoachDashboard })));
+const CoachDashboard = lazy(() => import('./pages/coach/CoachDashboardPage').then((m) => ({ default: m.CoachDashboardPage })));
 const CoachDATResultsPage = lazy(() => import('./pages/coach/CoachDATResultsPage').then((m) => ({ default: m.CoachDATResultsPage })));
 const CoachPaymentsPage = lazy(() => import('./pages/coach/CoachPaymentsPage').then((m) => ({ default: m.CoachPaymentsPage })));
 const CoachPlanningHub = lazy(() => import('./pages/coach/CoachPlanningHub').then((m) => ({ default: m.CoachPlanningHub })));
 const CoachStudentDetailPage = lazy(() => import('./pages/coach/CoachStudentDetailPage').then((m) => ({ default: m.CoachStudentDetailPage })));
 const CoachStudents = lazy(() => import('./pages/coach/CoachStudents').then((m) => ({ default: m.CoachStudents })));
 const CoachMQLAggregator = lazy(() => import('./pages/coach/CoachMQLAggregator').then((m) => ({ default: m.CoachMQLAggregator })));
-const StudentDashboard = lazy(() => import('./pages/student/StudentDashboard').then((m) => ({ default: m.StudentDashboard })));
-const StudentMQL = lazy(() => import('./pages/student/StudentMQL').then((m) => ({ default: m.StudentMQL })));
+const StudentDashboard = lazy(() => import('./pages/student/StudentDashboardPage').then((m) => ({ default: m.StudentDashboardPage })));
 const StudentMQLPage = lazy(() => import('./pages/student/StudentMQLPage').then((m) => ({ default: m.StudentMQLPage })));
 const StudentPaymentsPage = lazy(() => import('./pages/student/StudentPaymentsPage').then((m) => ({ default: m.StudentPaymentsPage })));
 const StudentSections = lazy(() => import('./pages/student/StudentSections').then((m) => ({ default: m.StudentSections })));
-const StudentWeeklyPlan = lazy(() => import('./pages/student/StudentWeeklyPlan').then((m) => ({ default: m.StudentWeeklyPlan })));
+const StudentWeeklyPlan = lazy(() => import('./pages/student/StudentWeeklyPlanPage').then((m) => ({ default: m.StudentWeeklyPlanPage })));
 const ChangePasswordPage = lazy(() => import('./pages/student/ChangePasswordPage').then((m) => ({ default: m.ChangePasswordPage })));
 const StudentStatementEditorPage = lazy(() => import('./pages/student/StudentStatementEditorPage').then((m) => ({ default: m.StudentStatementEditorPage })));
 const CoachOnboardStudentPage = lazy(() => import('./pages/coach/CoachOnboardStudentPage').then((m) => ({ default: m.CoachOnboardStudentPage })));
@@ -75,6 +74,7 @@ const FarwaSchedulerPage = lazy(() => import('./pages/farwa/FarwaSchedulerPage')
 
 // Student interactive pages
 const StudentSchedulePage = lazy(() => import('./pages/student/StudentSchedulePage').then((m) => ({ default: m.StudentSchedulePage })));
+const NotFoundPage = lazy(() => import('./pages/shared/NotFoundPage').then((m) => ({ default: m.NotFoundPage })));
 const StudentMilestonesPage = lazy(() => import('./pages/student/StudentMilestonesPage').then((m) => ({ default: m.StudentMilestonesPage })));
 const StudentMessagesPage = lazy(() => import('./pages/student/StudentMessagesPage').then((m) => ({ default: m.StudentMessagesPage })));
 const StudentDocumentsPage = lazy(() => import('./pages/student/StudentDocumentsPage').then((m) => ({ default: m.StudentDocumentsPage })));
@@ -150,7 +150,6 @@ export default function App() {
                   <Route path="student/weekly-plan" element={<RequireRole role="student"><StudentWeeklyPlan /></RequireRole>} />
                   <Route path="student/practice-tests" element={<RequireRole role="student"><StudentSections /></RequireRole>} />
                   <Route path="student/mql" element={<RequireRole role="student"><StudentMQLPage /></RequireRole>} />
-                  <Route path="student/mql-simple" element={<RequireRole role="student"><StudentMQL /></RequireRole>} />
                   <Route path="student/payments" element={<RequireRole role="student"><StudentPaymentsPage /></RequireRole>} />
                   <Route path="student/personal-statement" element={<RequireRole role="student"><StudentStatementEditorPage /></RequireRole>} />
                   <Route path="student/strategy-guide" element={<RequireRole role="student"><StudentStrategyGuidePage /></RequireRole>} />
@@ -226,7 +225,7 @@ export default function App() {
                   <Route path="coach/diagnostic" element={<Navigate replace to="/coach/students" />} />
                   <Route path="coach/session-flow" element={<Navigate replace to="/coach/students" />} />
                 </Route>
-                <Route path="*" element={<Navigate replace to="/" />} />
+                <Route path="*" element={<NotFoundPage />} />
               </Routes>
             </Suspense>
             </ThemeProvider>
