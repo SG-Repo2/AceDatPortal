@@ -61,14 +61,91 @@ const USE_AIRTABLE = isAirtableConfigured();
 const IS_PRODUCTION = typeof window !== 'undefined' && window.location.hostname !== 'localhost';
 const DEMO_DATA_ENABLED = import.meta.env.VITE_ENABLE_DEMO_DATA === 'true';
 
-// ── Password Hashing with Web Crypto API ──────────────────────────
-async function hashPassword(password) {
+// ── Password Hashing with PBKDF2 (Web Crypto API) ────────────────
+const PBKDF2_ITERATIONS = 100000;
+
+function arrayBufferToHex(buffer) {
+  return Array.from(new Uint8Array(buffer), b => b.toString(16).padStart(2, '0')).join('');
+}
+
+function hexToArrayBuffer(hex) {
+  const bytes = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < hex.length; i += 2) {
+    bytes[i / 2] = parseInt(hex.substring(i, i + 2), 16);
+  }
+  return bytes.buffer;
+}
+
+/**
+ * Hash a password with PBKDF2.
+ * Returns { hash, salt } where salt is a hex string.
+ * If a salt is provided, it will be reused (for verification).
+ */
+async function hashPasswordPBKDF2(password, existingSalt) {
+  const encoder = new TextEncoder();
+  const salt = existingSalt
+    ? new Uint8Array(hexToArrayBuffer(existingSalt))
+    : crypto.getRandomValues(new Uint8Array(16));
+
+  const keyMaterial = await crypto.subtle.importKey(
+    'raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']
+  );
+  const hashBuffer = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', salt, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
+    keyMaterial,
+    256,
+  );
+
+  return {
+    hash: arrayBufferToHex(hashBuffer),
+    salt: arrayBufferToHex(salt.buffer),
+  };
+}
+
+/**
+ * Legacy SHA-256 hash for backwards compatibility during migration.
+ * New passwords should always use hashPasswordPBKDF2.
+ */
+async function hashPasswordLegacy(password) {
   const encoder = new TextEncoder();
   const data = encoder.encode(password + 'acethedat-salt-2026');
   const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('');
+  return arrayBufferToHex(hashBuffer);
 }
+
+/**
+ * Verify a password against a stored credential.
+ * Supports both legacy (SHA-256) and new (PBKDF2) formats.
+ * PBKDF2 hashes are stored as "pbkdf2:<salt>:<hash>".
+ */
+async function verifyPassword(password, storedPassword) {
+  // Plaintext match (Airtable stores plaintext for now)
+  if (storedPassword === password) return true;
+
+  // PBKDF2 format: "pbkdf2:<salt>:<hash>"
+  if (storedPassword?.startsWith('pbkdf2:')) {
+    const [, salt, hash] = storedPassword.split(':');
+    const result = await hashPasswordPBKDF2(password, salt);
+    return result.hash === hash;
+  }
+
+  // Legacy SHA-256 match
+  const legacyHash = await hashPasswordLegacy(password);
+  return storedPassword === legacyHash;
+}
+
+/**
+ * Hash a password for storage using the new PBKDF2 format.
+ * Returns a string like "pbkdf2:<salt>:<hash>".
+ */
+async function hashPasswordForStorage(password) {
+  const { hash, salt } = await hashPasswordPBKDF2(password);
+  return `pbkdf2:${salt}:${hash}`;
+}
+
+// ── Session timeout constants ────────────────────────────────────
+const SESSION_TIMEOUT_MS = 4 * 60 * 60 * 1000; // 4 hours
+const SESSION_IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes idle
 
 // ── localStorage keys (fallback when Airtable is not configured) ───
 const LS_SESSION = 'acethedat.session';
@@ -995,10 +1072,13 @@ export function PortalProvider({ children }) {
         }
 
         if (storedSession?.role) {
-          // Check session expiration (24 hours)
-          const loginAge = Date.now() - (storedSession.loginAt || 0);
-          const MAX_SESSION_AGE = 24 * 60 * 60 * 1000; // 24 hours
-          if (loginAge > MAX_SESSION_AGE) {
+          // Check session expiration — 4 hour hard timeout, 30 min idle timeout
+          const now = Date.now();
+          const loginAge = now - (storedSession.loginAt || 0);
+          const lastActivity = storedSession.lastActivity || storedSession.loginAt || 0;
+          const idleTime = now - lastActivity;
+
+          if (loginAge > SESSION_TIMEOUT_MS || idleTime > SESSION_IDLE_TIMEOUT_MS) {
             if (typeof window !== 'undefined') {
               window.localStorage.removeItem(LS_SESSION);
             }
@@ -1048,17 +1128,42 @@ export function PortalProvider({ children }) {
     }
   }, [session, students]);
 
+  // ── Activity-based session extension ──────────────────────────
+  useEffect(() => {
+    if (!session) return;
+    const updateActivity = () => {
+      const updated = { ...readLS(LS_SESSION), lastActivity: Date.now() };
+      writeLS(LS_SESSION, updated);
+    };
+    const events = ['click', 'keydown', 'scroll', 'mousemove'];
+    // Throttle to once per minute
+    let lastUpdate = 0;
+    const throttledUpdate = () => {
+      const now = Date.now();
+      if (now - lastUpdate > 60000) {
+        lastUpdate = now;
+        updateActivity();
+      }
+    };
+    events.forEach(e => window.addEventListener(e, throttledUpdate, { passive: true }));
+    return () => events.forEach(e => window.removeEventListener(e, throttledUpdate));
+  }, [session]);
+
   // ── Auth ──────────────────────────────────────────────────────
   const loginWithCredentials = useCallback(async (email, password) => {
     try {
       let credential = null;
-      const hashedPw = await hashPassword(password);
 
       if (USE_AIRTABLE) {
         try {
           const user = await ATUsers.findByEmail(email.trim());
-          if (user && (user.password === password || user.password === hashedPw)) {
+          if (user && await verifyPassword(password, user.password)) {
             credential = user;
+            // Migrate to PBKDF2 if still using legacy format
+            if (user._id && user.password && !user.password.startsWith('pbkdf2:')) {
+              const upgraded = await hashPasswordForStorage(password);
+              ATUsers.update(user._id, { password: upgraded }).catch(() => {});
+            }
           }
         } catch (airtableErr) {
           console.error('[Login] Airtable auth lookup failed:', airtableErr);
@@ -1071,7 +1176,7 @@ export function PortalProvider({ children }) {
         const users = normalizeUsers(readLS(LS_USERS));
         writeLS(LS_USERS, users);
         credential = users[email.trim().toLowerCase()];
-        if (!credential || (credential.password !== password && credential.password !== hashedPw)) {
+        if (!credential || !(await verifyPassword(password, credential.password))) {
           return { success: false, error: 'Invalid email or password' };
         }
       }
@@ -1084,6 +1189,7 @@ export function PortalProvider({ children }) {
         studentId: credential.studentId,
         homePath: credential.homePath,
         loginAt: Date.now(),
+        lastActivity: Date.now(),
       };
 
       writeLS(LS_SESSION, nextSession);
@@ -1153,18 +1259,15 @@ export function PortalProvider({ children }) {
   const changePassword = useCallback(async (currentPassword, newPassword) => {
     if (!session?.email) return { success: false, error: 'Not logged in' };
 
-    const hashedCurrentPw = await hashPassword(currentPassword);
-
     if (USE_AIRTABLE) {
       const user = await ATUsers.findByEmail(session.email);
       if (!user) return { success: false, error: 'User not found' };
-      // Check current password (support both plaintext legacy and hashed)
-      if (user.password !== currentPassword && user.password !== hashedCurrentPw) {
+      if (!(await verifyPassword(currentPassword, user.password))) {
         return { success: false, error: 'Current password is incorrect' };
       }
-      // Update password in Airtable (store plaintext since Airtable can't hash)
       try {
-        await ATUsers.update(user._id, { password: newPassword });
+        const newHashedPw = await hashPasswordForStorage(newPassword);
+        await ATUsers.update(user._id, { password: newHashedPw });
       } catch (err) {
         return { success: false, error: 'Failed to update password' };
       }
@@ -1172,11 +1275,11 @@ export function PortalProvider({ children }) {
       const users = normalizeUsers(readLS(LS_USERS));
       const userEntry = users[session.email.toLowerCase()];
       if (!userEntry) return { success: false, error: 'User not found' };
-      if (userEntry.password !== currentPassword && userEntry.password !== hashedCurrentPw) {
+      if (!(await verifyPassword(currentPassword, userEntry.password))) {
         return { success: false, error: 'Current password is incorrect' };
       }
-      const hashedNewPw = await hashPassword(newPassword);
-      users[session.email.toLowerCase()] = { ...userEntry, password: hashedNewPw };
+      const newHashedPw = await hashPasswordForStorage(newPassword);
+      users[session.email.toLowerCase()] = { ...userEntry, password: newHashedPw };
       writeLS(LS_USERS, users);
     }
 
@@ -1266,8 +1369,8 @@ export function PortalProvider({ children }) {
 
     const student = normalizeStudent(studentPayload);
 
-    // Hash password before storing
-    const hashedPassword = await hashPassword(password);
+    // Hash password with PBKDF2 before storing
+    const hashedPassword = await hashPasswordForStorage(password);
     const userPayload = {
       email,
       password: hashedPassword,
@@ -1282,12 +1385,8 @@ export function PortalProvider({ children }) {
       try {
         const atStudent = await ATStudents.create(studentPayload);
         student._id = atStudent._id;
-        // Note: For Airtable, storing plaintext password for now as Airtable doesn't support hashing natively
-        const atUserPayload = {
-          ...userPayload,
-          password, // Store plaintext for Airtable as fallback
-        };
-        await ATUsers.create(atUserPayload);
+        // Store PBKDF2 hash in Airtable too — login uses verifyPassword which supports this format
+        await ATUsers.create(userPayload);
       } catch (error) {
         console.error('[AceTheDAT] Airtable create student failed:', error);
         return { success: false, error: 'Failed to create student in Airtable.' };
