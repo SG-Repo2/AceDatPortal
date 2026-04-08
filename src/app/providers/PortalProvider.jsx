@@ -327,6 +327,22 @@ function hydrateStudentBaselines(students, { sessions = [], payments = [] } = {}
   });
 }
 
+function getStudentUsageSyncUpdates(student, sessions = []) {
+  const usage = getStudentUsageSummary(student, sessions);
+  return {
+    usedHours: usage.hoursUsed,
+    remainingHours: usage.remainingHours,
+  };
+}
+
+function getStudentPaymentSyncUpdates(student, payments = []) {
+  const payment = getStudentPaymentSummary(student, payments);
+  return {
+    amountPaid: payment.totalPaid,
+    remainingBalance: payment.outstanding,
+  };
+}
+
 function getPlanTimestamp(plan) {
   return new Date(
     plan?.publishedAt
@@ -1291,33 +1307,37 @@ export function PortalProvider({ children }) {
     updateStudent(studentId, { sections });
   }, [updateStudent]);
 
-  // ── Sync derived student fields (Used Hours, Remaining Hours, Amount Paid, Balance Due) to Airtable ──
-  // Called after any session or payment mutation so the Students table stays in sync.
-  const syncStudentDerivedFields = useCallback((studentId, { nextSessions, nextPayments } = {}) => {
+  // ── Sync derived usage fields (Used Hours, Remaining Hours) to Airtable ──
+  // Keep session/hour sync separate from billing so schedule edits cannot
+  // accidentally rewrite payment totals in the live Students table.
+  const syncStudentUsageFields = useCallback((studentId, nextSessions = sessions) => {
     if (!USE_AIRTABLE) return;
 
     const student = students.find((s) => s.id === studentId);
     if (!student?._id) return;
 
-    // Use the provided next-state arrays if available, otherwise fall back to current state
-    const sessionsToUse = nextSessions ?? sessions;
-    const paymentsToUse = nextPayments ?? studentPayments;
-
-    const usage = getStudentUsageSummary(student, sessionsToUse);
-    const payment = getStudentPaymentSummary(student, paymentsToUse);
-
-    const updates = {
-      usedHours: usage.hoursUsed,
-      remainingHours: usage.remainingHours,
-      amountPaid: payment.totalPaid,
-      remainingBalance: payment.outstanding,
-    };
+    const updates = getStudentUsageSyncUpdates(student, nextSessions);
 
     ATStudents.update(student._id, updates).catch((err) => {
-      console.error(`[AceTheDAT] Failed to sync derived fields for ${student.name}:`, err);
-      enqueueRetry(`Sync ${student.name} derived fields`, () => ATStudents.update(student._id, updates));
+      console.error(`[AceTheDAT] Failed to sync usage fields for ${student.name}:`, err);
+      enqueueRetry(`Sync ${student.name} usage fields`, () => ATStudents.update(student._id, updates));
     });
-  }, [students, sessions, studentPayments]);
+  }, [students, sessions]);
+
+  // ── Sync derived billing fields (Amount Paid, Balance Due) to Airtable ──
+  const syncStudentPaymentFields = useCallback((studentId, nextPayments = studentPayments) => {
+    if (!USE_AIRTABLE) return;
+
+    const student = students.find((s) => s.id === studentId);
+    if (!student?._id) return;
+
+    const updates = getStudentPaymentSyncUpdates(student, nextPayments);
+
+    ATStudents.update(student._id, updates).catch((err) => {
+      console.error(`[AceTheDAT] Failed to sync payment fields for ${student.name}:`, err);
+      enqueueRetry(`Sync ${student.name} payment fields`, () => ATStudents.update(student._id, updates));
+    });
+  }, [students, studentPayments]);
 
   const saveSession = useCallback(async (sessionInput) => {
     const normalizedSession = normalizeSession(sessionInput);
@@ -1364,13 +1384,13 @@ export function PortalProvider({ children }) {
       return nextSessions;
     });
 
-    // Sync derived hours fields to the student record in Airtable
+    // Session saves should only update usage fields.
     if (nextSessionsSnapshot) {
-      syncStudentDerivedFields(normalizedSession.studentId, { nextSessions: nextSessionsSnapshot });
+      syncStudentUsageFields(normalizedSession.studentId, nextSessionsSnapshot);
     }
 
     return normalizedSession;
-  }, [students, syncStudentDerivedFields]);
+  }, [students, syncStudentUsageFields]);
 
   const deleteSession = useCallback(async (sessionId) => {
     let deletedSession = null;
@@ -1394,11 +1414,11 @@ export function PortalProvider({ children }) {
       }
     }
 
-    // Sync derived hours fields after deletion
+    // Session deletes should only update usage fields.
     if (deletedSession?.studentId && nextSessionsSnapshot) {
-      syncStudentDerivedFields(deletedSession.studentId, { nextSessions: nextSessionsSnapshot });
+      syncStudentUsageFields(deletedSession.studentId, nextSessionsSnapshot);
     }
-  }, [syncStudentDerivedFields]);
+  }, [syncStudentUsageFields]);
 
   // ── Task completion & notes (synced to Airtable) ──
   const toggleTask = useCallback((taskId) => {
@@ -1827,13 +1847,13 @@ export function PortalProvider({ children }) {
       return nextPayments;
     });
 
-    // Sync derived payment fields to the student record in Airtable
+    // Payment saves are the only mutations that should rewrite billing fields.
     if (nextPaymentsSnapshot) {
-      syncStudentDerivedFields(studentId, { nextPayments: nextPaymentsSnapshot });
+      syncStudentPaymentFields(studentId, nextPaymentsSnapshot);
     }
 
     return normalizedPayment;
-  }, [syncStudentDerivedFields]);
+  }, [syncStudentPaymentFields]);
 
   const deleteStudentPayment = useCallback(async (paymentId) => {
     let airtableId = null;
@@ -1859,11 +1879,11 @@ export function PortalProvider({ children }) {
       }
     }
 
-    // Sync derived payment fields after deletion
+    // Payment deletes are the only mutations that should rewrite billing fields.
     if (deletedStudentId && nextPaymentsSnapshot) {
-      syncStudentDerivedFields(deletedStudentId, { nextPayments: nextPaymentsSnapshot });
+      syncStudentPaymentFields(deletedStudentId, nextPaymentsSnapshot);
     }
-  }, [syncStudentDerivedFields]);
+  }, [syncStudentPaymentFields]);
 
   const saveTeamPayment = useCallback(async (payment) => {
     const normalizedPayment = normalizeTeamPayment(payment);
@@ -2217,4 +2237,6 @@ export const __testables = {
   normalizeStudent,
   normalizeMqlEntry,
   hydrateStudentBaselines,
+  getStudentUsageSyncUpdates,
+  getStudentPaymentSyncUpdates,
 };

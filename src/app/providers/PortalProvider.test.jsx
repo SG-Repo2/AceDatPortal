@@ -5,6 +5,8 @@ const {
   normalizeStudent,
   normalizeMqlEntry,
   hydrateStudentBaselines,
+  getStudentUsageSyncUpdates,
+  getStudentPaymentSyncUpdates,
 } = __testables;
 
 describe('PortalProvider contract normalizers', () => {
@@ -195,5 +197,57 @@ describe('hydrateStudentBaselines', () => {
       payments: [],
     });
     expect(hydFromRaw.usageBaselineHours).toBe(7); // 10 - 3
+  });
+});
+
+describe('student sync payload helpers', () => {
+  it('keeps usage sync separate from billing sync', () => {
+    const student = normalizeStudent({
+      id: 'S01',
+      name: 'Arianna',
+      totalPackageHours: 20,
+      usedHours: 2,
+      usageBaselineHours: 2,
+      packagePrice: 1000,
+      amountPaid: 100,
+      paymentBaselinePaid: 100,
+    });
+
+    const updates = getStudentUsageSyncUpdates(student, [
+      { id: 'SES-1', studentId: 'S01', date: '2026-04-01', hours: 3, status: 'Completed' },
+      { id: 'SES-2', studentId: 'S01', date: '2026-04-03', hours: 2, status: 'Scheduled' },
+    ]);
+
+    expect(updates).toEqual({
+      usedHours: 5,
+      remainingHours: 15,
+    });
+    expect(updates).not.toHaveProperty('amountPaid');
+    expect(updates).not.toHaveProperty('remainingBalance');
+  });
+
+  it('keeps billing sync separate from usage sync', () => {
+    const student = normalizeStudent({
+      id: 'S01',
+      name: 'Arianna',
+      totalPackageHours: 20,
+      packagePrice: 1000,
+      amountPaid: 100,
+      paymentBaselinePaid: 100,
+      usedHours: 4,
+      usageBaselineHours: 4,
+    });
+
+    const updates = getStudentPaymentSyncUpdates(student, [
+      { id: 'PAY-1', studentId: 'S01', date: '2026-04-01', amount: 250, kind: 'Payment' },
+      { id: 'PAY-2', studentId: 'S01', date: '2026-04-03', amount: 50, kind: 'Refund' },
+    ]);
+
+    expect(updates).toEqual({
+      amountPaid: 300,
+      remainingBalance: 700,
+    });
+    expect(updates).not.toHaveProperty('usedHours');
+    expect(updates).not.toHaveProperty('remainingHours');
   });
 });
