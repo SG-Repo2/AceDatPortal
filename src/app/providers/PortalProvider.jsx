@@ -18,6 +18,7 @@ import { compareByDateDesc, getStartOfWeek, toISODate } from '../../utils/date';
 import { sessions as sessionSeeds } from '../../data/sessions';
 import { normalizeStudentProgram } from '../../data/packageOptions';
 import { seedLocalPortalStorage } from '../../lib/localSeedStorage';
+import { STUDENT_FIELDS, SESSION_FIELDS, PAYMENT_FIELDS, MQL_ENTRY_FIELDS, sanitizeFields } from '../../config/fieldWhitelists';
 import {
   getCoachDashboardSnapshot,
   getStudentDirectory,
@@ -1451,6 +1452,9 @@ export function PortalProvider({ children }) {
       }
     }
 
+    // Sanitize: only allow whitelisted fields
+    const sanitizedUpdates = sanitizeFields(updates, STUDENT_FIELDS, 'updateStudent');
+
     let updatedStudent = null;
 
     setStudents((previousStudents) => {
@@ -1458,7 +1462,7 @@ export function PortalProvider({ children }) {
         if (student.id !== studentId) return student;
         updatedStudent = normalizeStudent({
           ...student,
-          ...updates,
+          ...sanitizedUpdates,
           usageBaselineHours: updates.usageBaselineHours
             ?? updates.hoursUsedBaseline
             ?? (updates.usedHours !== undefined ? Number(updates.usedHours) || 0 : student.usageBaselineHours),
@@ -1478,10 +1482,10 @@ export function PortalProvider({ children }) {
     // Airtable update with retry on failure
     if (USE_AIRTABLE && updatedStudent?._id) {
       const studentName = updatedStudent.name || studentId;
-      ATStudents.update(updatedStudent._id, updates).catch((err) => {
+      ATStudents.update(updatedStudent._id, sanitizedUpdates).catch((err) => {
         console.error('[AceTheDAT] Airtable update student failed:', err);
         setError(`Failed to sync ${studentName}'s data. Retrying...`);
-        enqueueRetry(`Update student ${studentName}`, () => ATStudents.update(updatedStudent._id, updates));
+        enqueueRetry(`Update student ${studentName}`, () => ATStudents.update(updatedStudent._id, sanitizedUpdates));
       });
     }
   }, []);
