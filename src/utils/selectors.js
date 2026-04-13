@@ -7,6 +7,100 @@ import {
 } from '../features/schedules/utils';
 import { compareByDateAsc, compareByDateDesc, formatMonthKey, getStartOfWeek, toISODate } from './date';
 
+function comparePracticeTests(left, right) {
+  if (left.testNumber !== right.testNumber) return left.testNumber - right.testNumber;
+  return compareByDateAsc(left.date || left.takenOn, right.date || right.takenOn);
+}
+
+function buildStudentRecordMap(records, sorter) {
+  const byStudentId = new Map();
+
+  (Array.isArray(records) ? records : []).forEach((record) => {
+    const studentId = record?.studentId;
+    if (!studentId) return;
+    const existing = byStudentId.get(studentId);
+    if (existing) {
+      existing.push(record);
+      return;
+    }
+    byStudentId.set(studentId, [record]);
+  });
+
+  if (typeof sorter === 'function') {
+    byStudentId.forEach((items) => items.sort(sorter));
+  }
+
+  return byStudentId;
+}
+
+function getMqlStatsFromEntries(entries = []) {
+  return entries.reduce((collection, entry) => {
+    collection[entry.section] = (collection[entry.section] || 0) + 1;
+    return collection;
+  }, {});
+}
+
+function getStudentUsageSummaryFromSessions(student, studentSessions = []) {
+  const totalPackageHours = Number(student?.totalPackageHours) || 0;
+  const deliveredSessions = studentSessions.filter(isSessionCountedForUsage);
+  const baselineHoursUsed = Number(
+    student?.usageBaselineHours
+      ?? student?.hoursUsedBaseline
+      ?? (deliveredSessions.length === 0 ? student?.usedHours : 0),
+  ) || 0;
+  const loggedHoursUsed = deliveredSessions.reduce((sum, session) => (
+    sum + (Number(session.hours ?? session.duration) || 0)
+  ), 0);
+  const hoursUsed = baselineHoursUsed + loggedHoursUsed;
+  const fallbackRemainingHours = Number(student?.remainingHours) || 0;
+  const remainingHours = totalPackageHours > 0
+    ? Math.max(totalPackageHours - hoursUsed, 0)
+    : fallbackRemainingHours;
+
+  return {
+    totalPackageHours,
+    hoursUsed,
+    usedHours: hoursUsed,
+    remainingHours,
+    sessionCount: deliveredSessions.length,
+    scheduledSessionCount: Math.max(studentSessions.length - deliveredSessions.length, 0),
+    latestSession: studentSessions[0] || null,
+    latestDeliveredSession: deliveredSessions[0] || null,
+  };
+}
+
+function getStudentPaymentSummaryFromPayments(student, studentPayments = []) {
+  const dedupedStudentPayments = deduplicatePayments(studentPayments);
+  const legacyAmountPaid = Number(student?.amountPaid) || 0;
+  const legacyOutstanding = Number(student?.remainingBalance ?? student?.amountOwed) || 0;
+  const basePackagePrice = Number(student?.packagePrice ?? (legacyAmountPaid + legacyOutstanding)) || 0;
+  const baselinePaid = Number(
+    student?.paymentBaselinePaid
+      ?? student?.amountPaidBaseline
+      ?? (dedupedStudentPayments.length === 0 ? legacyAmountPaid : 0),
+  ) || 0;
+  const loggedPaid = dedupedStudentPayments.reduce((sum, payment) => sum + getNetPaymentAmount(payment), 0);
+  const totalPaid = baselinePaid + loggedPaid;
+  const totalCharges = dedupedStudentPayments
+    .filter(isCharge)
+    .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
+  const packagePrice = Math.max(basePackagePrice + totalCharges, totalPaid);
+  const outstanding = Math.max(packagePrice - totalPaid, 0);
+
+  return {
+    packagePrice,
+    totalPaid,
+    amountPaid: totalPaid,
+    outstanding,
+    remainingBalance: outstanding,
+    amountDue: outstanding,
+    amountOwed: outstanding,
+    totalCharges,
+    paymentCount: dedupedStudentPayments.length,
+    latestPayment: dedupedStudentPayments[0] || null,
+  };
+}
+
 export function getStudentMap(students) {
   return (Array.isArray(students) ? students : []).reduce((collection, student) => {
     collection[student.id] = student;
@@ -48,10 +142,7 @@ export function getCurrentWeeklyPlan(weeklyPlans, studentId, weekStart = getStar
 export function getStudentPracticeTests(practiceTests, studentId) {
   return (Array.isArray(practiceTests) ? practiceTests : [])
     .filter((test) => test.studentId === studentId)
-    .sort((left, right) => {
-      if (left.testNumber !== right.testNumber) return left.testNumber - right.testNumber;
-      return compareByDateAsc(left.date || left.takenOn, right.date || right.takenOn);
-    });
+    .sort(comparePracticeTests);
 }
 
 export function getLastPracticeTest(practiceTests, studentId) {
@@ -136,33 +227,7 @@ export function flagDuplicateSessions(sessions) {
 }
 
 export function getStudentUsageSummary(student, sessions = []) {
-  const totalPackageHours = Number(student?.totalPackageHours) || 0;
-  const studentSessions = getStudentSessions(sessions, student?.id);
-  const deliveredSessions = studentSessions.filter(isSessionCountedForUsage);
-  const baselineHoursUsed = Number(
-    student?.usageBaselineHours
-      ?? student?.hoursUsedBaseline
-      ?? (deliveredSessions.length === 0 ? student?.usedHours : 0),
-  ) || 0;
-  const loggedHoursUsed = deliveredSessions.reduce((sum, session) => (
-    sum + (Number(session.hours ?? session.duration) || 0)
-  ), 0);
-  const hoursUsed = baselineHoursUsed + loggedHoursUsed;
-  const fallbackRemainingHours = Number(student?.remainingHours) || 0;
-  const remainingHours = totalPackageHours > 0
-    ? Math.max(totalPackageHours - hoursUsed, 0)
-    : fallbackRemainingHours;
-
-  return {
-    totalPackageHours,
-    hoursUsed,
-    usedHours: hoursUsed,
-    remainingHours,
-    sessionCount: deliveredSessions.length,
-    scheduledSessionCount: Math.max(studentSessions.length - deliveredSessions.length, 0),
-    latestSession: studentSessions[0] || null,
-    latestDeliveredSession: deliveredSessions[0] || null,
-  };
+  return getStudentUsageSummaryFromSessions(student, getStudentSessions(sessions, student?.id));
 }
 
 /**
@@ -204,37 +269,7 @@ function deduplicatePayments(payments) {
 }
 
 export function getStudentPaymentSummary(student, payments = []) {
-  const studentPayments = deduplicatePayments(getStudentPayments(payments, student?.id));
-  const legacyAmountPaid = Number(student?.amountPaid) || 0;
-  const legacyOutstanding = Number(student?.remainingBalance ?? student?.amountOwed) || 0;
-  const basePackagePrice = Number(student?.packagePrice ?? (legacyAmountPaid + legacyOutstanding)) || 0;
-  const baselinePaid = Number(
-    student?.paymentBaselinePaid
-      ?? student?.amountPaidBaseline
-      ?? (studentPayments.length === 0 ? legacyAmountPaid : 0),
-  ) || 0;
-  const loggedPaid = studentPayments.reduce((sum, payment) => sum + getNetPaymentAmount(payment), 0);
-  const totalPaid = baselinePaid + loggedPaid;
-  // Charges (extra lessons, materials, etc.) increase what's owed.
-  const totalCharges = studentPayments
-    .filter(isCharge)
-    .reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0);
-  // If package price is unknown for a student, never show a negative balance.
-  const packagePrice = Math.max(basePackagePrice + totalCharges, totalPaid);
-  const outstanding = Math.max(packagePrice - totalPaid, 0);
-
-  return {
-    packagePrice,
-    totalPaid,
-    amountPaid: totalPaid,
-    outstanding,
-    remainingBalance: outstanding,
-    amountDue: outstanding,
-    amountOwed: outstanding,
-    totalCharges,
-    paymentCount: studentPayments.length,
-    latestPayment: studentPayments[0] || null,
-  };
+  return getStudentPaymentSummaryFromPayments(student, getStudentPayments(payments, student?.id));
 }
 
 export function getDerivedStudent(student, { sessions = [], payments = [] } = {}) {
@@ -257,12 +292,9 @@ export function getStudentInvoiceStatus(student) {
 }
 
 export function getMqlStatsBySection(mqlEntries, studentId) {
-  return (Array.isArray(mqlEntries) ? mqlEntries : [])
-    .filter((entry) => entry.studentId === studentId)
-    .reduce((collection, entry) => {
-      collection[entry.section] = (collection[entry.section] || 0) + 1;
-      return collection;
-    }, {});
+  return getMqlStatsFromEntries(
+    (Array.isArray(mqlEntries) ? mqlEntries : []).filter((entry) => entry.studentId === studentId),
+  );
 }
 
 export function getMqlStatsBySectionAndErrorType(mqlEntries, studentId) {
@@ -282,52 +314,78 @@ export function getStudentDirectory(students, {
   mqlEntries = [],
   sessions = [],
 } = {}) {
+  const sessionsByStudent = buildStudentRecordMap(sessions, compareByDateDesc);
+  const paymentsByStudent = buildStudentRecordMap(payments, compareByDateDesc);
+  const practiceTestsByStudent = buildStudentRecordMap(practiceTests, comparePracticeTests);
+  const mqlEntriesByStudent = buildStudentRecordMap(mqlEntries);
+
   return (Array.isArray(students) ? students : []).map((student) => {
-    const derivedStudent = getDerivedStudent(student, { sessions, payments });
-    const studentPayments = getStudentPayments(payments, student.id);
+    const studentSessions = sessionsByStudent.get(student.id) || [];
+    const studentPayments = paymentsByStudent.get(student.id) || [];
+    const studentPracticeTests = practiceTestsByStudent.get(student.id) || [];
+    const studentMqlEntries = mqlEntriesByStudent.get(student.id) || [];
+    const dedupedStudentPayments = deduplicatePayments(studentPayments);
+    const usageSummary = getStudentUsageSummaryFromSessions(student, studentSessions);
+    const paymentSummary = getStudentPaymentSummaryFromPayments(student, studentPayments);
+    const derivedStudent = {
+      ...student,
+      packagePrice: paymentSummary.packagePrice,
+      ...usageSummary,
+      ...paymentSummary,
+    };
     const currentPlan = getCurrentWeeklyPlan(weeklyPlans, student.id);
-    const latestPracticeTest = getLastPracticeTest(practiceTests, student.id);
+    const latestPracticeTest = studentPracticeTests[studentPracticeTests.length - 1] || null;
 
     return {
       ...derivedStudent,
-      paymentCount: studentPayments.length,
-      latestPayment: studentPayments[0] || null,
+      paymentCount: dedupedStudentPayments.length,
+      latestPayment: dedupedStudentPayments[0] || null,
       latestPracticeTest,
       invoiceStatus: getStudentInvoiceStatus(derivedStudent),
       currentPlan,
       currentPlanSummary: summarizeWeeklyPlan(currentPlan),
-      mqlStats: getMqlStatsBySection(mqlEntries, student.id),
+      mqlStats: getMqlStatsFromEntries(studentMqlEntries),
       studyAllocation: calculateStudyAllocation({
         ...derivedStudent,
-        practiceTests: getStudentPracticeTests(practiceTests, student.id),
-        mqlEntries: (Array.isArray(mqlEntries) ? mqlEntries : []).filter((entry) => entry.studentId === student.id),
+        practiceTests: studentPracticeTests,
+        mqlEntries: studentMqlEntries,
       }),
     };
   });
 }
 
-export function getCoachDashboardSnapshot({ students, sessions = [], payments, weeklyPlans, practiceTests = [], mqlEntries = [] }) {
-  const roster = getStudentDirectory(students, {
-    payments,
-    weeklyPlans,
-    practiceTests,
-    mqlEntries,
-    sessions,
-  });
-  const totalCollected = roster.reduce((sum, student) => sum + (Number(student.amountPaid) || 0), 0);
-  const totalOutstanding = roster.reduce((sum, student) => (
+export function getCoachDashboardSnapshot({
+  students,
+  sessions = [],
+  payments,
+  weeklyPlans,
+  practiceTests = [],
+  mqlEntries = [],
+  roster,
+}) {
+  const resolvedRoster = Array.isArray(roster)
+    ? roster
+    : getStudentDirectory(students, {
+      payments,
+      weeklyPlans,
+      practiceTests,
+      mqlEntries,
+      sessions,
+    });
+  const totalCollected = resolvedRoster.reduce((sum, student) => sum + (Number(student.amountPaid) || 0), 0);
+  const totalOutstanding = resolvedRoster.reduce((sum, student) => (
     sum + (Number(student.remainingBalance || student.amountOwed) || 0)
   ), 0);
 
   return {
     metrics: [
-      { label: 'Student roster', value: roster.length, helper: 'active student profiles' },
+      { label: 'Student roster', value: resolvedRoster.length, helper: 'active student profiles' },
       { label: 'Collected to date', value: totalCollected, helper: 'derived from payment records' },
-      { label: 'Outstanding balance', value: totalOutstanding, helper: `${roster.filter((student) => (student.remainingBalance || student.amountOwed || 0) > 0).length} open balances` },
+      { label: 'Outstanding balance', value: totalOutstanding, helper: `${resolvedRoster.filter((student) => (student.remainingBalance || student.amountOwed || 0) > 0).length} open balances` },
       { label: 'Practice tests logged', value: (Array.isArray(practiceTests) ? practiceTests.length : 0), helper: 'manual DAT test entries' },
     ],
     revenueSeries: getRevenueSeries(payments),
-    roster,
+    roster: resolvedRoster,
   };
 }
 

@@ -1184,6 +1184,13 @@ export const CycleStages = {
     return records.map(cycleStageFromAirtable);
   },
 
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{StudentId} = '${escapeFormulaValue(portalId)}'`,
+    });
+    return records.map(cycleStageFromAirtable);
+  },
+
   async create(data) {
     const r = await createRecords(this.table(), cycleStageToAirtable(data));
     return cycleStageFromAirtable(r);
@@ -1229,6 +1236,13 @@ export const DocumentStatus = {
 
   async list() {
     const records = await listRecords(this.table());
+    return records.map(docStatusFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{StudentId} = '${escapeFormulaValue(portalId)}'`,
+    });
     return records.map(docStatusFromAirtable);
   },
 
@@ -1279,6 +1293,14 @@ export const CoachSessionNotes = {
 
   async list() {
     const records = await listRecords(this.table(), {
+      sort: [{ field: 'Date', direction: 'desc' }],
+    });
+    return records.map(coachSessionNoteFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{StudentId} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Date', direction: 'desc' }],
     });
     return records.map(coachSessionNoteFromAirtable);
@@ -1392,6 +1414,14 @@ export const StudentIntakes = {
     return records.map(studentIntakeFromAirtable);
   },
 
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
+      sort: [{ field: 'Created At', direction: 'desc' }],
+    });
+    return records.map(studentIntakeFromAirtable);
+  },
+
   async create(data) {
     const r = await createRecords(this.table(), studentIntakeToAirtable(data));
     return studentIntakeFromAirtable(r);
@@ -1469,6 +1499,14 @@ export const DraftSchoolLists = {
 
   async list() {
     const records = await listRecords(this.table(), {
+      sort: [{ field: 'Priority', direction: 'asc' }],
+    });
+    return records.map(draftSchoolListFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Priority', direction: 'asc' }],
     });
     return records.map(draftSchoolListFromAirtable);
@@ -1579,6 +1617,14 @@ export const AppTracker = {
 
   async list() {
     const records = await listRecords(this.table(), {
+      sort: [{ field: 'Priority Rank', direction: 'asc' }],
+    });
+    return records.map(appTrackerFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Priority Rank', direction: 'asc' }],
     });
     return records.map(appTrackerFromAirtable);

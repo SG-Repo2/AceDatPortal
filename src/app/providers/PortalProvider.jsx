@@ -212,6 +212,38 @@ function writeLS(key, value) {
   window.localStorage.setItem(key, JSON.stringify(value));
 }
 
+function isPerfDebugEnabled() {
+  if (typeof window === 'undefined') return false;
+  try {
+    return window.localStorage.getItem('acedat.debugPerf') === '1';
+  } catch {
+    return false;
+  }
+}
+
+function startPerfTimer() {
+  if (typeof performance === 'undefined' || !isPerfDebugEnabled()) return null;
+  return performance.now();
+}
+
+function endPerfTimer(label, start, meta) {
+  if (start == null || typeof performance === 'undefined') return;
+  const duration = performance.now() - start;
+  if (meta) {
+    console.info(`[AceTheDAT perf] ${label}: ${duration.toFixed(1)}ms`, meta);
+    return;
+  }
+  console.info(`[AceTheDAT perf] ${label}: ${duration.toFixed(1)}ms`);
+}
+
+function scheduleNonCriticalWork(work, timeout = 1500) {
+  if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
+    window.requestIdleCallback(() => work(), { timeout });
+    return;
+  }
+  setTimeout(work, timeout);
+}
+
 function getTodayLabel() {
   return new Date().toLocaleDateString('en-US', { weekday: 'long' });
 }
@@ -762,10 +794,14 @@ export function PortalProvider({ children }) {
   // ── Load all data from Airtable or localStorage ─────────────────
   // sessionHint: { role, studentId } — used to scope queries for students
   const loadAllData = useCallback(async (sessionHint) => {
+    const loadTimer = startPerfTimer();
+
     if (USE_AIRTABLE) {
       // ── AIRTABLE PATH ──────────────────────────────────────────
       try {
         const isStudentLogin = sessionHint?.role === 'student' && sessionHint?.studentId;
+        const studentId = isStudentLogin ? sessionHint.studentId : null;
+        const coreTimer = startPerfTimer();
         const [
           atStudents,
           atSessions,
@@ -774,14 +810,21 @@ export function PortalProvider({ children }) {
           atTeamPay,
           atPlans,
         ] = await Promise.all([
-          ATStudents.list(),
-          isStudentLogin ? ATSessions.listForStudent(sessionHint.studentId) : ATSessions.list(),
-          // Students only need their own MQL data — coaches get everything
-          isStudentLogin ? ATMQLEntries.listForStudent(sessionHint.studentId) : ATMQLEntries.list(),
-          ATPayments.listStudentPayments(),
-          ATPayments.listTeamPayments(),
-          ATWeeklyPlans.list(),
+          isStudentLogin
+            ? ATStudents.getByPortalId(studentId).then((student) => (student ? [student] : []))
+            : ATStudents.list(),
+          isStudentLogin ? ATSessions.listForStudent(studentId) : ATSessions.list(),
+          isStudentLogin ? ATMQLEntries.listForStudent(studentId) : ATMQLEntries.list(),
+          isStudentLogin ? ATPayments.listForStudent(studentId) : ATPayments.listStudentPayments(),
+          isStudentLogin ? Promise.resolve([]) : ATPayments.listTeamPayments(),
+          isStudentLogin ? ATWeeklyPlans.listForStudent(studentId) : ATWeeklyPlans.list(),
         ]);
+        endPerfTimer('portal.loadAllData.core', coreTimer, {
+          role: sessionHint?.role || 'anonymous',
+          students: atStudents.length,
+          sessions: atSessions.length,
+          payments: atStudentPay.length,
+        });
 
         // Raw Airtable records — do NOT normalizeStudent before hydration.
         // hydrateStudentBaselines needs the raw fields to detect whether
@@ -819,22 +862,21 @@ export function PortalProvider({ children }) {
         }).filter(Boolean);
         setStudents(hydratedStudents);
 
-        // Persist computed baselines to Airtable for students that were
-        // missing them.  This is a one-time back-fill — once the fields
-        // exist in Airtable the hydration path reads them directly.
-        hydratedStudents.forEach((student) => {
-          const raw = rawStudents.find((r) => r._id === student._id);
-          if (!raw?._id) return;
-          const needsBaselineWrite =
-            raw.usageBaselineHours == null || raw.paymentBaselinePaid == null;
-          if (needsBaselineWrite) {
+        scheduleNonCriticalWork(() => {
+          hydratedStudents.forEach((student) => {
+            const raw = rawStudents.find((record) => record._id === student._id);
+            if (!raw?._id) return;
+            const needsBaselineWrite =
+              raw.usageBaselineHours == null || raw.paymentBaselinePaid == null;
+            if (!needsBaselineWrite) return;
+
             ATStudents.update(raw._id, {
               usageBaselineHours: student.usageBaselineHours,
               paymentBaselinePaid: student.paymentBaselinePaid,
             }).catch((err) => {
               console.error(`[AceTheDAT] Baseline back-fill failed for ${student.name}:`, err);
             });
-          }
+          });
         });
 
         const loadedTeamPayments = atTeamPay
@@ -853,105 +895,125 @@ export function PortalProvider({ children }) {
         writeLS(LS_WEEKLY_PLANS, plansMap);
         setWeeklyPlanHistory(buildWeeklyPlanHistory(plansMap));
 
-        // Task completion and notes from Airtable
-        try {
-          const atTasks = await ATTaskCompletion.list();
-          const taskMap = {};
-          atTasks.forEach((t) => {
-            if (t.key) taskMap[t.key] = t.completed;
+        const supplementalTimer = startPerfTimer();
+        const [
+          taskResult,
+          notesResult,
+          practiceTestsResult,
+          flashcardsResult,
+          farwaResult,
+          farwaV3Result,
+          appStrategyResult,
+        ] = await Promise.allSettled([
+          isStudentLogin ? ATTaskCompletion.listForStudent(studentId) : ATTaskCompletion.list(),
+          isStudentLogin ? ATStudentNotes.listForStudent(studentId) : ATStudentNotes.list(),
+          isStudentLogin ? ATPracticeTests.listForStudent(studentId) : ATPracticeTests.list(),
+          (async () => {
+            const [atCards, atReviews] = await Promise.all([
+              isStudentLogin ? ATFlashcards.listForStudent(studentId) : ATFlashcards.list(),
+              isStudentLogin ? ATReviewHistory.listForStudent(studentId) : Promise.resolve([]),
+            ]);
+            return { atCards, atReviews };
+          })(),
+          (async () => {
+            const [atApps, atStatements, atMeetings, atSchools, atMilestones] = await Promise.all([
+              isStudentLogin ? ATApplications.listForStudent(studentId) : ATApplications.list(),
+              isStudentLogin ? ATPersonalStatements.listForStudent(studentId) : ATPersonalStatements.list(),
+              isStudentLogin ? ATMeetingNotes.listForStudent(studentId) : ATMeetingNotes.list(),
+              isStudentLogin ? ATSchoolLists.listForStudent(studentId) : ATSchoolLists.list(),
+              isStudentLogin ? ATMilestones.listForStudent(studentId) : ATMilestones.list(),
+            ]);
+            return { atApps, atStatements, atMeetings, atSchools, atMilestones };
+          })(),
+          (async () => {
+            const [atFlags, atCycle, atDocs, atSessNotes] = await Promise.all([
+              isStudentLogin ? Promise.resolve([]) : ATCoachFlags.list(),
+              isStudentLogin ? ATCycleStages.listForStudent(studentId) : ATCycleStages.list(),
+              isStudentLogin ? ATDocumentStatus.listForStudent(studentId) : ATDocumentStatus.list(),
+              isStudentLogin ? ATCoachSessionNotes.listForStudent(studentId) : ATCoachSessionNotes.list(),
+            ]);
+            return { atFlags, atCycle, atDocs, atSessNotes };
+          })(),
+          (async () => {
+            const [atIntakes, atDrafts, atTracker] = await Promise.all([
+              isStudentLogin ? ATStudentIntakes.listForStudent(studentId) : ATStudentIntakes.list(),
+              isStudentLogin ? ATDraftSchoolLists.listForStudent(studentId) : ATDraftSchoolLists.list(),
+              isStudentLogin ? ATAppTracker.listForStudent(studentId) : ATAppTracker.list(),
+            ]);
+            return { atIntakes, atDrafts, atTracker };
+          })(),
+        ]);
+        endPerfTimer('portal.loadAllData.supplemental', supplementalTimer, {
+          role: sessionHint?.role || 'anonymous',
+        });
+
+        const taskMap = {};
+        if (taskResult.status === 'fulfilled') {
+          taskResult.value.forEach((task) => {
+            if (task.key) taskMap[task.key] = task.completed;
           });
           setTaskCompletion(taskMap);
           writeLS(LS_TASK_COMPLETION, taskMap);
-        } catch (err) {
-          console.error('[AceTheDAT] Airtable load task completion failed:', err);
+        } else {
+          console.error('[AceTheDAT] Airtable load task completion failed:', taskResult.reason);
           setTaskCompletion(readLS(LS_TASK_COMPLETION) || {});
         }
 
-        try {
-          const atNotes = await ATStudentNotes.list();
-          const notesMap = {};
-          atNotes.forEach((n) => {
-            if (n.key) notesMap[n.key] = n.text;
+        const notesMap = {};
+        if (notesResult.status === 'fulfilled') {
+          notesResult.value.forEach((note) => {
+            if (note.key) notesMap[note.key] = note.text;
           });
           setNotes(notesMap);
           writeLS(LS_NOTES, notesMap);
-        } catch (err) {
-          console.error('[AceTheDAT] Airtable load notes failed:', err);
+        } else {
+          console.error('[AceTheDAT] Airtable load notes failed:', notesResult.reason);
           setNotes(readLS(LS_NOTES) || {});
         }
 
-        // Practice tests from Airtable
-        const atPracticeTests = await ATPracticeTests.list();
-        const normalizedPTs = atPracticeTests
-          .map(normalizePracticeTest)
-          .filter(Boolean)
-          .sort(comparePracticeTests);
-        setPracticeTests(normalizedPTs);
-
-        // ── Flashcards (FSRS spaced repetition) ──────────────────
-        try {
-          const isStudentLogin = sessionHint?.role === 'student' && sessionHint?.studentId;
-          const atCards = isStudentLogin
-            ? await ATFlashcards.listForStudent(sessionHint.studentId)
-            : await ATFlashcards.list();
-          setFlashcards(atCards);
-
-          if (isStudentLogin) {
-            const atReviews = await ATReviewHistory.listForStudent(sessionHint.studentId);
-            setReviewHistory(atReviews);
-          }
-        } catch (err) {
-          console.error('[AceTheDAT] Airtable load flashcards failed:', err);
-          // Non-critical — flashcards failing shouldn't block the portal
+        if (practiceTestsResult.status === 'fulfilled') {
+          const normalizedPTs = practiceTestsResult.value
+            .map(normalizePracticeTest)
+            .filter(Boolean)
+            .sort(comparePracticeTests);
+          setPracticeTests(normalizedPTs);
+        } else {
+          console.error('[AceTheDAT] Airtable load practice tests failed:', practiceTestsResult.reason);
+          setPracticeTests([]);
         }
 
-        // ── Farwa application coaching data ──────────────────────
-        try {
-          const [atApps, atStatements, atMeetings, atSchools, atMilestones] = await Promise.all([
-            ATApplications.list(),
-            ATPersonalStatements.list(),
-            ATMeetingNotes.list(),
-            ATSchoolLists.list(),
-            ATMilestones.list(),
-          ]);
-          setApplications(atApps);
-          setPersonalStatements(atStatements);
-          setMeetingNotes(atMeetings);
-          setSchoolLists(atSchools);
-          setMilestones(atMilestones);
-        } catch (err) {
-          console.error('[AceTheDAT] Airtable load Farwa data failed:', err);
-          // Non-critical — Farwa data failing shouldn't block Thomas
+        if (flashcardsResult.status === 'fulfilled') {
+          setFlashcards(flashcardsResult.value.atCards);
+          setReviewHistory(flashcardsResult.value.atReviews);
+        } else {
+          console.error('[AceTheDAT] Airtable load flashcards failed:', flashcardsResult.reason);
         }
 
-        // ── Farwa v3 tables (flags, cycle, docs, session notes) ───
-        try {
-          const [atFlags, atCycle, atDocs, atSessNotes] = await Promise.all([
-            ATCoachFlags.list(),
-            ATCycleStages.list(),
-            ATDocumentStatus.list(),
-            ATCoachSessionNotes.list(),
-          ]);
-          setCoachFlags(atFlags);
-          setCycleStages(atCycle);
-          setDocumentStatus(atDocs);
-          setCoachSessionNotes(atSessNotes);
-        } catch (err) {
-          console.error('[AceTheDAT] Airtable load Farwa v3 data failed:', err);
+        if (farwaResult.status === 'fulfilled') {
+          setApplications(farwaResult.value.atApps);
+          setPersonalStatements(farwaResult.value.atStatements);
+          setMeetingNotes(farwaResult.value.atMeetings);
+          setSchoolLists(farwaResult.value.atSchools);
+          setMilestones(farwaResult.value.atMilestones);
+        } else {
+          console.error('[AceTheDAT] Airtable load Farwa data failed:', farwaResult.reason);
         }
 
-        // ── Application Strategy tables (intakes, drafts, tracker) ───
-        try {
-          const [atIntakes, atDrafts, atTracker] = await Promise.all([
-            ATStudentIntakes.list(),
-            ATDraftSchoolLists.list(),
-            ATAppTracker.list(),
-          ]);
-          setStudentIntakes(atIntakes);
-          setDraftSchoolLists(atDrafts);
-          setAppTracker(atTracker);
-        } catch (err) {
-          console.error('[AceTheDAT] Airtable load App Strategy data failed:', err);
+        if (farwaV3Result.status === 'fulfilled') {
+          setCoachFlags(farwaV3Result.value.atFlags);
+          setCycleStages(farwaV3Result.value.atCycle);
+          setDocumentStatus(farwaV3Result.value.atDocs);
+          setCoachSessionNotes(farwaV3Result.value.atSessNotes);
+        } else {
+          console.error('[AceTheDAT] Airtable load Farwa v3 data failed:', farwaV3Result.reason);
+        }
+
+        if (appStrategyResult.status === 'fulfilled') {
+          setStudentIntakes(appStrategyResult.value.atIntakes);
+          setDraftSchoolLists(appStrategyResult.value.atDrafts);
+          setAppTracker(appStrategyResult.value.atTracker);
+        } else {
+          console.error('[AceTheDAT] Airtable load App Strategy data failed:', appStrategyResult.reason);
         }
 
         // ── Data integrity checks ─────────────────────────────────
@@ -1013,11 +1075,13 @@ export function PortalProvider({ children }) {
         // Store warnings for UI display
         if (warnings.length > 0) {
           console.warn('[AceTheDAT] Data integrity warnings:', warnings);
-          setDataLoadError(null); // Clear any previous errors
-          // Store warnings for coach dashboard
-          setDataIntegrityWarnings?.(warnings);
         }
-
+        setDataLoadError(null);
+        setDataIntegrityWarnings(warnings);
+        endPerfTimer('portal.loadAllData.total', loadTimer, {
+          role: sessionHint?.role || 'anonymous',
+          warnings: warnings.length,
+        });
         return { students: hydratedStudents };
       } catch (error) {
         console.error('[AceTheDAT] Airtable load failed, falling back to localStorage:', error);
@@ -1114,6 +1178,11 @@ export function PortalProvider({ children }) {
     writeLS(LS_TEAM_PAYMENTS, storedTeamPayments);
     setTeamPayments(storedTeamPayments);
 
+    endPerfTimer('portal.loadAllData.total', loadTimer, {
+      role: sessionHint?.role || 'anonymous',
+      fallback: 'localStorage',
+      students: hydratedStudents.length,
+    });
     return { students: hydratedStudents, users };
   }, []);
 
@@ -1122,6 +1191,11 @@ export function PortalProvider({ children }) {
     (async () => {
       try {
         const storedSession = readLS(LS_SESSION);
+        if (!storedSession?.role) {
+          setLoading(false);
+          return;
+        }
+
         let loadedStudents = [];
         try {
           const result = await loadAllData(storedSession);
@@ -1211,6 +1285,7 @@ export function PortalProvider({ children }) {
 
   // ── Auth ──────────────────────────────────────────────────────
   const loginWithCredentials = useCallback(async (email, password) => {
+    const loginTimer = startPerfTimer();
     try {
       let credential = null;
 
@@ -1222,7 +1297,9 @@ export function PortalProvider({ children }) {
             // Migrate to PBKDF2 if still using legacy format
             if (user._id && user.password && !user.password.startsWith('pbkdf2:')) {
               const upgraded = await hashPasswordForStorage(password);
-              ATUsers.update(user._id, { password: upgraded }).catch(() => {});
+              scheduleNonCriticalWork(() => {
+                ATUsers.update(user._id, { password: upgraded }).catch(() => {});
+              }, 2000);
             }
           }
         } catch (airtableErr) {
@@ -1237,6 +1314,7 @@ export function PortalProvider({ children }) {
         writeLS(LS_USERS, users);
         credential = users[email.trim().toLowerCase()];
         if (!credential || !(await verifyPassword(password, credential.password))) {
+          endPerfTimer('portal.loginWithCredentials', loginTimer, { failed: true, reason: 'invalid-credentials' });
           return { success: false, error: 'Invalid email or password' };
         }
       }
@@ -1284,6 +1362,7 @@ export function PortalProvider({ children }) {
           setSession(null);
           setCurrentProfile(null);
           setCurrentStudent(null);
+          endPerfTimer('portal.loginWithCredentials', loginTimer, { failed: true, reason: 'inactive-student' });
           return { success: false, error: 'This student account is no longer active.' };
         }
         setCurrentStudent(foundStudent);
@@ -1291,9 +1370,14 @@ export function PortalProvider({ children }) {
         setCurrentStudent(null);
       }
 
+      endPerfTimer('portal.loginWithCredentials', loginTimer, {
+        role: credential.role,
+        studentId: credential.studentId || null,
+      });
       return { success: true, profile };
     } catch (err) {
       console.error('[Login] Unexpected error:', err);
+      endPerfTimer('portal.loginWithCredentials', loginTimer, { failed: true });
       return { success: false, error: 'Something went wrong during login. Please try again.' };
     }
   }, [loadAllData]);
@@ -2173,13 +2257,26 @@ export function PortalProvider({ children }) {
   const coachDashboard = useMemo(() => (
     getCoachDashboardSnapshot({
       students,
+      roster: derivedStudents,
       sessions,
       payments: studentPayments,
       weeklyPlans,
       practiceTests,
       mqlEntries,
     })
-  ), [students, sessions, studentPayments, weeklyPlans, practiceTests, mqlEntries]);
+  ), [students, derivedStudents, sessions, studentPayments, weeklyPlans, practiceTests, mqlEntries]);
+
+  const farwaStudentIds = useMemo(() => (
+    derivedStudents
+      .filter((student) => student.coach === APP_COACHING_COACH_NAME)
+      .map((student) => student.id)
+  ), [derivedStudents]);
+
+  const sarahStudentIds = useMemo(() => (
+    derivedStudents
+      .filter((student) => student.coach === PAT_QR_COACH_NAME)
+      .map((student) => student.id)
+  ), [derivedStudents]);
 
   // ── Farwa CRUD (extracted to useFarwaData.js) ──────────────────
   const farwaCrud = useMemo(() => createFarwaCrud({
@@ -2362,9 +2459,9 @@ export function PortalProvider({ children }) {
     studentPayments,
     teamPayments,
     // ── Farwa application coaching data ──
-    farwaStudentIds: derivedStudents.filter(s => s.coach === APP_COACHING_COACH_NAME).map(s => s.id),
+    farwaStudentIds,
     // ── Sarah PAT & QR coaching data ──
-    sarahStudentIds: derivedStudents.filter(s => s.coach === PAT_QR_COACH_NAME).map(s => s.id),
+    sarahStudentIds,
     // ── Application Strategy data ──
     studentIntakes,
     draftSchoolLists,
@@ -2468,6 +2565,8 @@ export function PortalProvider({ children }) {
     weeklyPlan,
     weeklyPlans,
     getLastActive,
+    farwaStudentIds,
+    sarahStudentIds,
     weeklyPlanHistory,
     taskCompletion,
     notes,
