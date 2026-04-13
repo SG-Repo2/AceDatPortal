@@ -6,11 +6,7 @@ import {
   useMemo,
   useState,
 } from 'react';
-import {
-  DAT_SECTIONS,
-  createEmptySectionScores,
-} from '../../data/manualWorkflow';
-import { SECTION_KEY_TO_CODE } from '../../features/schedules/utils';
+import { createEmptySectionScores } from '../../data/manualWorkflow';
 import { compareByDateDesc, getStartOfWeek, toISODate } from '../../utils/date';
 import { sessions as sessionSeeds } from '../../data/sessions';
 import { normalizeStudentProgram } from '../../data/packageOptions';
@@ -57,21 +53,40 @@ import {
 } from '../../lib/airtable/tables';
 import { scheduleReview, getDueCards, getCardStats, createCard } from '../../lib/fsrs';
 import { generateFlashcardsFromMQL } from '../../lib/mqlToFlashcard';
-import { normalizeMqlEntry, normalizeStudent } from './portal/normalizers';
-import {
-  getStudentPaymentSyncUpdates,
-  getStudentUsageSyncUpdates,
-  hydrateStudentBaselines,
-} from './portal/syncHelpers';
 import {
   buildWeeklyPlanHistory,
+  comparePracticeTests,
+  compareSessions,
   createEmptyWeeklyPlan,
+  createProfileState,
+  createSessionState,
+  endPerfTimer,
+  filterLegacyDemoStudents,
+  filterStudentScopedList,
+  filterStudentScopedMap,
   getCurrentWeeklyPlanRecord,
   getLatestWeeklyPlanRecord,
+  getNextStudentId,
   getPreferredStudentPlan,
+  getStudentPaymentSyncUpdates,
+  getStudentUsageSyncUpdates,
+  hashPasswordForStorage,
+  hydrateStudentBaselines,
+  normalizeMqlEntry,
+  normalizePracticeTest,
+  normalizeSession,
   normalizeStoredWeeklyPlans,
+  normalizeStudent,
+  normalizeStudentPayment,
+  normalizeTeamPayment,
+  normalizeUsers,
   normalizeWeeklyPlan,
-} from './portal/weeklyPlans';
+  readLS,
+  scheduleNonCriticalWork,
+  startPerfTimer,
+  verifyPassword,
+  writeLS,
+} from './portal';
 
 const PortalContext = createContext(null);
 
@@ -79,88 +94,6 @@ const PortalContext = createContext(null);
 const USE_AIRTABLE = isAirtableConfigured();
 const IS_PRODUCTION = typeof window !== 'undefined' && window.location.hostname !== 'localhost';
 const DEMO_DATA_ENABLED = import.meta.env.VITE_ENABLE_DEMO_DATA === 'true';
-
-// ── Password Hashing with PBKDF2 (Web Crypto API) ────────────────
-const PBKDF2_ITERATIONS = 100000;
-
-function arrayBufferToHex(buffer) {
-  return Array.from(new Uint8Array(buffer), b => b.toString(16).padStart(2, '0')).join('');
-}
-
-function hexToArrayBuffer(hex) {
-  const bytes = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < hex.length; i += 2) {
-    bytes[i / 2] = parseInt(hex.substring(i, i + 2), 16);
-  }
-  return bytes.buffer;
-}
-
-/**
- * Hash a password with PBKDF2.
- * Returns { hash, salt } where salt is a hex string.
- * If a salt is provided, it will be reused (for verification).
- */
-async function hashPasswordPBKDF2(password, existingSalt) {
-  const encoder = new TextEncoder();
-  const salt = existingSalt
-    ? new Uint8Array(hexToArrayBuffer(existingSalt))
-    : crypto.getRandomValues(new Uint8Array(16));
-
-  const keyMaterial = await crypto.subtle.importKey(
-    'raw', encoder.encode(password), 'PBKDF2', false, ['deriveBits']
-  );
-  const hashBuffer = await crypto.subtle.deriveBits(
-    { name: 'PBKDF2', salt, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' },
-    keyMaterial,
-    256,
-  );
-
-  return {
-    hash: arrayBufferToHex(hashBuffer),
-    salt: arrayBufferToHex(salt.buffer),
-  };
-}
-
-/**
- * Legacy SHA-256 hash for backwards compatibility during migration.
- * New passwords should always use hashPasswordPBKDF2.
- */
-async function hashPasswordLegacy(password) {
-  const encoder = new TextEncoder();
-  const data = encoder.encode(password + 'acethedat-salt-2026');
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  return arrayBufferToHex(hashBuffer);
-}
-
-/**
- * Verify a password against a stored credential.
- * Supports both legacy (SHA-256) and new (PBKDF2) formats.
- * PBKDF2 hashes are stored as "pbkdf2:<salt>:<hash>".
- */
-async function verifyPassword(password, storedPassword) {
-  // Plaintext match (Airtable stores plaintext for now)
-  if (storedPassword === password) return true;
-
-  // PBKDF2 format: "pbkdf2:<salt>:<hash>"
-  if (storedPassword?.startsWith('pbkdf2:')) {
-    const [, salt, hash] = storedPassword.split(':');
-    const result = await hashPasswordPBKDF2(password, salt);
-    return result.hash === hash;
-  }
-
-  // Legacy SHA-256 match
-  const legacyHash = await hashPasswordLegacy(password);
-  return storedPassword === legacyHash;
-}
-
-/**
- * Hash a password for storage using the new PBKDF2 format.
- * Returns a string like "pbkdf2:<salt>:<hash>".
- */
-async function hashPasswordForStorage(password) {
-  const { hash, salt } = await hashPasswordPBKDF2(password);
-  return `pbkdf2:${salt}:${hash}`;
-}
 
 // ── Session timeout constants ────────────────────────────────────
 const SESSION_TIMEOUT_MS = 4 * 60 * 60 * 1000; // 4 hours
@@ -217,251 +150,6 @@ const BOOTSTRAP_COACH_ACCOUNT = Object.freeze({
   coachSpecialties: DEFAULT_BOOTSTRAP_COACH_PROFILE.specialties,
   coachScope: DEFAULT_BOOTSTRAP_COACH_PROFILE.scope,
 });
-
-function readLS(key) {
-  if (typeof window === 'undefined') return null;
-  try {
-    return JSON.parse(window.localStorage.getItem(key));
-  } catch {
-    return null;
-  }
-}
-
-function writeLS(key, value) {
-  if (typeof window === 'undefined') return;
-  window.localStorage.setItem(key, JSON.stringify(value));
-}
-
-function isPerfDebugEnabled() {
-  if (typeof window === 'undefined') return false;
-  try {
-    return window.localStorage.getItem('acedat.debugPerf') === '1';
-  } catch {
-    return false;
-  }
-}
-
-function startPerfTimer() {
-  if (typeof performance === 'undefined' || !isPerfDebugEnabled()) return null;
-  return performance.now();
-}
-
-function endPerfTimer(label, start, meta) {
-  if (start == null || typeof performance === 'undefined') return;
-  const duration = performance.now() - start;
-  if (meta) {
-    console.info(`[AceTheDAT perf] ${label}: ${duration.toFixed(1)}ms`, meta);
-    return;
-  }
-  console.info(`[AceTheDAT perf] ${label}: ${duration.toFixed(1)}ms`);
-}
-
-function scheduleNonCriticalWork(work, timeout = 1500) {
-  if (typeof window !== 'undefined' && typeof window.requestIdleCallback === 'function') {
-    window.requestIdleCallback(() => work(), { timeout });
-    return;
-  }
-  setTimeout(work, timeout);
-}
-
-function isLegacyDemoEmail(email) {
-  return typeof email === 'string' && email.toLowerCase().endsWith(LEGACY_DEMO_EMAIL_SUFFIX);
-}
-
-function filterLegacyDemoStudents(students) {
-  return (Array.isArray(students) ? students : []).filter((student) => !isLegacyDemoEmail(student?.email));
-}
-
-function getNextStudentId(students) {
-  const nextNumber = (Array.isArray(students) ? students : []).reduce((max, student) => {
-    const numericId = Number(String(student?.id || '').replace(/\D/g, ''));
-    return Number.isFinite(numericId) ? Math.max(max, numericId) : max;
-  }, 0) + 1;
-
-  return `S${String(nextNumber).padStart(2, '0')}`;
-}
-
-function filterStudentScopedList(records, validStudentIds) {
-  return (Array.isArray(records) ? records : []).filter((record) => validStudentIds.has(record?.studentId));
-}
-
-function filterStudentScopedMap(records, validStudentIds) {
-  return Object.entries(records || {}).reduce((collection, [key, value]) => {
-    const studentId = value?.studentId || key.split(':')[0] || key;
-    if (validStudentIds.has(studentId)) {
-      collection[key] = value;
-    }
-    return collection;
-  }, {});
-}
-
-function normalizeUsers(users) {
-  const list = Array.isArray(users) ? users : Object.values(users || {});
-  const normalized = list.reduce((collection, user) => {
-    if (!user?.email) return collection;
-    collection[user.email.toLowerCase()] = {
-      ...user,
-      email: user.email.toLowerCase(),
-      coachRoles: user.coachRoles ?? user.roles ?? [],
-      coachSpecialties: user.coachSpecialties ?? user.specialties ?? [],
-      coachFeatureFlags: user.coachFeatureFlags ?? user.featureFlags ?? [],
-      coachScope: user.coachScope ?? user.scope ?? '',
-      coachSlug: user.coachSlug ?? user.slug ?? '',
-    };
-    return collection;
-  }, {});
-
-  if (!normalized[BOOTSTRAP_COACH_ACCOUNT.email]) {
-    normalized[BOOTSTRAP_COACH_ACCOUNT.email] = BOOTSTRAP_COACH_ACCOUNT;
-  }
-
-  return normalized;
-}
-
-function getCoachSessionFields(account) {
-  if (account?.role !== 'coach') return {};
-
-  return {
-    coachRoles: account.coachRoles ?? account.roles ?? [],
-    coachSpecialties: account.coachSpecialties ?? account.specialties ?? [],
-    coachFeatureFlags: account.coachFeatureFlags ?? account.featureFlags ?? [],
-    coachScope: account.coachScope ?? account.scope ?? '',
-    coachSlug: account.coachSlug ?? account.slug ?? '',
-  };
-}
-
-function getHomePathForAccount(account) {
-  if (!account) return '/';
-  if (account.homePath) return account.homePath;
-  if (account.role === 'coach') return getCoachProfile(account).homePath;
-  return '/student/dashboard';
-}
-
-function createSessionState(account, extra = {}) {
-  return {
-    email: account.email,
-    profileId: account.profileId,
-    role: account.role,
-    name: account.name,
-    studentId: account.studentId,
-    homePath: getHomePathForAccount(account),
-    ...getCoachSessionFields(account),
-    ...extra,
-  };
-}
-
-function createProfileState(account) {
-  return {
-    id: account.profileId,
-    role: account.role,
-    name: account.name,
-    email: account.email || '',
-    studentId: account.studentId || null,
-    homePath: getHomePathForAccount(account),
-    ...getCoachSessionFields(account),
-    label: account.role === 'coach' ? 'Coach Workspace' : `${account.name} Portal`,
-  };
-}
-
-function normalizeSession(session) {
-  if (!session?.studentId) return null;
-  const hours = Number(session.hours ?? session.duration) || 0;
-  return {
-    _id: session._id || null,
-    id: session.id || session._id || `session-${Date.now()}`,
-    studentId: session.studentId,
-    studentName: session.studentName || '',
-    coach: session.coach || 'Thomas',
-    date: session.date || toISODate(new Date()),
-    hours,
-    duration: hours,
-    topicSummary: session.topicSummary || session.summary || 'Coaching session',
-    sessionType: session.sessionType || 'Tutoring',
-    homework: session.homework || '',
-    note: session.note || '',
-    nextSteps: session.nextSteps || '',
-    status: session.status || 'Completed',
-  };
-}
-
-function compareSessions(left, right) {
-  return compareByDateDesc(left.date, right.date);
-}
-
-function normalizePracticeTest(record) {
-  if (!record?.studentId) return null;
-  const generatedId = record.id || record.testId || `pt-${Date.now()}`;
-
-  const sections = DAT_SECTIONS.reduce((collection, section) => {
-    const code = SECTION_KEY_TO_CODE[section];
-    const rawValue = record.sections?.[section]
-      ?? record.sectionScores?.[code]
-      ?? record.sectionScores?.[section]
-      ?? record[section]
-      ?? record[code]
-      ?? null;
-    if (rawValue === '' || rawValue === null || rawValue === undefined) {
-      collection[section] = null;
-      return collection;
-    }
-    const numericValue = Number(rawValue);
-    collection[section] = Number.isFinite(numericValue) ? numericValue : null;
-    return collection;
-  }, {});
-
-  const sectionScores = Object.entries(SECTION_KEY_TO_CODE).reduce((collection, [sectionKey, code]) => {
-    collection[code] = sections[sectionKey] ?? null;
-    return collection;
-  }, {});
-
-  return {
-    _id: record._id || null,
-    id: generatedId,
-    testId: generatedId,
-    studentId: record.studentId,
-    testNumber: Math.min(15, Math.max(1, Number(record.testNumber) || 1)),
-    date: record.date || record.takenOn || toISODate(new Date()),
-    takenOn: record.takenOn || record.date || toISODate(new Date()),
-    sections,
-    sectionScores,
-    notes: record.notes || '',
-    createdAt: record.createdAt || new Date().toISOString(),
-  };
-}
-
-function comparePracticeTests(left, right) {
-  if (left.testNumber !== right.testNumber) {
-    return left.testNumber - right.testNumber;
-  }
-  return new Date(left.takenOn).getTime() - new Date(right.takenOn).getTime();
-}
-
-function normalizeStudentPayment(payment) {
-  if (!payment?.studentId) return null;
-  return {
-    id: payment.id || payment._id || `pay-${Date.now()}`,
-    _id: payment._id || null,
-    studentId: payment.studentId,
-    date: payment.date || toISODate(new Date()),
-    amount: Number(payment.amount) || 0,
-    method: payment.method || 'Manual',
-    note: payment.note || '',
-    kind: payment.kind || 'Payment',
-  };
-}
-
-function normalizeTeamPayment(payment) {
-  return {
-    id: payment.id || payment._id || `team-${Date.now()}`,
-    _id: payment._id || null,
-    payee: payment.payee || '',
-    date: payment.date || toISODate(new Date()),
-    amount: Number(payment.amount) || 0,
-    method: payment.method || 'Manual',
-    note: payment.note || '',
-    isTeamPayout: true,
-  };
-}
 
 
 // ════════════════════════════════════════════════════════════════════
@@ -558,7 +246,7 @@ export function PortalProvider({ children }) {
         const rawStudents = isCoachLogin && !isMasterCoach(sessionHint)
           ? atStudents.filter(s => s.coach === coachName)
           : atStudents;
-        const loadedUsers = normalizeUsers(atUsers);
+        const loadedUsers = normalizeUsers(atUsers, BOOTSTRAP_COACH_ACCOUNT);
         setUsersByEmail(loadedUsers);
         writeLS(LS_USERS, loadedUsers);
 
@@ -837,12 +525,12 @@ export function PortalProvider({ children }) {
       seedLocalPortalStorage();
     }
 
-    const users = normalizeUsers(readLS(LS_USERS));
+    const users = normalizeUsers(readLS(LS_USERS), BOOTSTRAP_COACH_ACCOUNT);
     writeLS(LS_USERS, users);
     setUsersByEmail(users);
 
     // Keep raw localStorage records for hydration — same fix as Airtable path.
-    const rawStoredStudents = filterLegacyDemoStudents(readLS(LS_STUDENTS) || []);
+    const rawStoredStudents = filterLegacyDemoStudents(readLS(LS_STUDENTS) || [], LEGACY_DEMO_EMAIL_SUFFIX);
 
     // We still need a quick ID set for scoping other tables.
     // Use raw .id (localStorage records already have portal IDs).
@@ -1046,7 +734,7 @@ export function PortalProvider({ children }) {
 
       // Fall back to localStorage / bootstrap
       if (!credential) {
-        const users = normalizeUsers(readLS(LS_USERS));
+        const users = normalizeUsers(readLS(LS_USERS), BOOTSTRAP_COACH_ACCOUNT);
         writeLS(LS_USERS, users);
         credential = users[email.trim().toLowerCase()];
         if (!credential || !(await verifyPassword(password, credential.password))) {
@@ -1138,7 +826,7 @@ export function PortalProvider({ children }) {
         return { success: false, error: 'Failed to update password' };
       }
     } else {
-      const users = normalizeUsers(readLS(LS_USERS));
+      const users = normalizeUsers(readLS(LS_USERS), BOOTSTRAP_COACH_ACCOUNT);
       const userEntry = users[session.email.toLowerCase()];
       if (!userEntry) return { success: false, error: 'User not found' };
       if (!(await verifyPassword(currentPassword, userEntry.password))) {
@@ -1170,7 +858,7 @@ export function PortalProvider({ children }) {
         return { success: false, error: 'Failed to reset password in Airtable' };
       }
     } else {
-      const users = normalizeUsers(readLS(LS_USERS));
+      const users = normalizeUsers(readLS(LS_USERS), BOOTSTRAP_COACH_ACCOUNT);
       const userEntry = users[email];
       if (!userEntry) return { success: false, error: 'User not found' };
       users[email] = { ...userEntry, password: tempPassword };
@@ -1204,7 +892,7 @@ export function PortalProvider({ children }) {
         return { success: false, error: 'An account with this email already exists.' };
       }
     } else {
-      const existingUsers = normalizeUsers(readLS(LS_USERS));
+      const existingUsers = normalizeUsers(readLS(LS_USERS), BOOTSTRAP_COACH_ACCOUNT);
       if (existingUsers[email] || students.some((student) => student.email === email)) {
         return { success: false, error: 'An account with this email already exists.' };
       }
@@ -1258,7 +946,7 @@ export function PortalProvider({ children }) {
         return { success: false, error: 'Failed to create student in Airtable.' };
       }
     } else {
-      const existingUsers = normalizeUsers(readLS(LS_USERS));
+      const existingUsers = normalizeUsers(readLS(LS_USERS), BOOTSTRAP_COACH_ACCOUNT);
       const nextUsers = {
         ...existingUsers,
         [email]: userPayload,

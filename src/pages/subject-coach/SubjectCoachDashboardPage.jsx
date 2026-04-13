@@ -6,7 +6,7 @@ import { MetricCard } from '../../components/common/MetricCard';
 import { EmptyState } from '../../components/EmptyState';
 import { formatCurrency, formatHours } from '../../utils/formatters';
 import { formatDate } from '../../utils/date';
-import { isSessionCountedForUsage } from '../../utils/selectors';
+import { buildStudentRecordMap, isSessionCountedForUsage } from '../../utils/selectors';
 import { useSubjectCoachScope } from '../../hooks/useSubjectCoachScope';
 
 export function SubjectCoachDashboardPage() {
@@ -37,6 +37,16 @@ export function SubjectCoachDashboardPage() {
       .sort((left, right) => new Date(right.date || 0) - new Date(left.date || 0))
       .slice(0, 6)
   ), [activeSessions]);
+
+  const sessionsByStudent = useMemo(
+    () => buildStudentRecordMap(activeSessions),
+    [activeSessions],
+  );
+
+  const mqlEntriesByStudent = useMemo(
+    () => buildStudentRecordMap(activeMqlEntries),
+    [activeMqlEntries],
+  );
 
   const studentMap = useMemo(() => (
     allStudents.reduce((collection, student) => {
@@ -98,12 +108,12 @@ export function SubjectCoachDashboardPage() {
           ) : (
             <div style={{ display: 'grid', gap: 8 }}>
               {activeStudents.map((student) => {
-                const studentSessions = activeSessions.filter((session) => session.studentId === student.id);
+                const studentSessions = sessionsByStudent.get(student.id) || [];
                 const studentHours = studentSessions.reduce(
                   (sum, session) => sum + (isSessionCountedForUsage(session) ? (Number(session.hours) || 0) : 0),
                   0,
                 );
-                const studentMqlCount = activeMqlEntries.filter((entry) => entry.studentId === student.id).length;
+                const studentMqlCount = (mqlEntriesByStudent.get(student.id) || []).length;
 
                 return (
                   <div

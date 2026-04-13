@@ -6,46 +6,21 @@ import {
   summarizeWeeklyPlan,
 } from '../features/schedules/utils';
 import { compareByDateAsc, compareByDateDesc, formatMonthKey, getStartOfWeek, toISODate } from './date';
+import {
+  buildStudentRecordMap,
+  getMqlStatsFromEntries,
+  normalizeStringList,
+} from './selectors/index.js';
+
+export {
+  buildStudentRecordMap,
+  getMqlStatsFromEntries,
+  normalizeStringList,
+} from './selectors/index.js';
 
 function comparePracticeTests(left, right) {
   if (left.testNumber !== right.testNumber) return left.testNumber - right.testNumber;
   return compareByDateAsc(left.date || left.takenOn, right.date || right.takenOn);
-}
-
-function buildStudentRecordMap(records, sorter) {
-  const byStudentId = new Map();
-
-  (Array.isArray(records) ? records : []).forEach((record) => {
-    const studentId = record?.studentId;
-    if (!studentId) return;
-    const existing = byStudentId.get(studentId);
-    if (existing) {
-      existing.push(record);
-      return;
-    }
-    byStudentId.set(studentId, [record]);
-  });
-
-  if (typeof sorter === 'function') {
-    byStudentId.forEach((items) => items.sort(sorter));
-  }
-
-  return byStudentId;
-}
-
-function normalizeStringList(values) {
-  return [...new Set(
-    (Array.isArray(values) ? values : [values])
-      .map((value) => String(value || '').trim().toLowerCase())
-      .filter(Boolean),
-  )];
-}
-
-function getMqlStatsFromEntries(entries = []) {
-  return entries.reduce((collection, entry) => {
-    collection[entry.section] = (collection[entry.section] || 0) + 1;
-    return collection;
-  }, {});
 }
 
 function getStudentUsageSummaryFromSessions(student, studentSessions = []) {

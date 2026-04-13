@@ -6,6 +6,7 @@ import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { DAT_SECTIONS, WEEKDAY_META } from '../../data/manualWorkflow';
 import { calculateStudyAllocation } from '../../features/schedules/utils';
 import { getStartOfWeek, toISODate } from '../../utils/date';
+import { buildStudentRecordMap } from '../../utils/selectors';
 
 function createTask(dayKey, index) {
   return {
@@ -55,10 +56,12 @@ export function CoachPlanningHub() {
   }, [plan, selectedStudent, taskCompletion]);
 
   const history = selectedStudentId ? (weeklyPlanHistory[selectedStudentId] || []) : [];
-  const studentTestCount = practiceTests.filter((test) => test.studentId === selectedStudentId).length;
-  const studentMqlCount = mqlEntries.filter((entry) => entry.studentId === selectedStudentId).length;
-  const studentPracticeTests = practiceTests.filter((test) => test.studentId === selectedStudentId);
-  const studentMqlEntries = mqlEntries.filter((entry) => entry.studentId === selectedStudentId);
+  const practiceTestsByStudent = useMemo(() => buildStudentRecordMap(practiceTests), [practiceTests]);
+  const mqlEntriesByStudent = useMemo(() => buildStudentRecordMap(mqlEntries), [mqlEntries]);
+  const studentPracticeTests = practiceTestsByStudent.get(selectedStudentId) || [];
+  const studentMqlEntries = mqlEntriesByStudent.get(selectedStudentId) || [];
+  const studentTestCount = studentPracticeTests.length;
+  const studentMqlCount = studentMqlEntries.length;
   const suggestedHours = selectedStudent
     ? calculateStudyAllocation({
       ...selectedStudent,

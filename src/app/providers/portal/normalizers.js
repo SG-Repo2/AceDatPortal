@@ -1,6 +1,8 @@
 import { MQL_ERROR_TYPES } from '../../../data/manualWorkflow';
+import { DAT_SECTIONS } from '../../../data/manualWorkflow';
+import { SECTION_KEY_TO_CODE } from '../../../features/schedules/utils';
+import { compareByDateDesc, toISODate } from '../../../utils/date';
 import { normalizeStudentProgram } from '../../../data/packageOptions';
-import { toISODate } from '../../../utils/date';
 
 const OFFICIAL_DAT_SCORE_KEYS = ['AA', 'TS', 'Bio', 'GChem', 'OChem', 'PAT', 'QR', 'RC'];
 
@@ -117,5 +119,108 @@ export function normalizeMqlEntry(entry) {
     patternFlag: entry.patternFlag || '',
     confidence: Number.isFinite(confidence) ? confidence : null,
     resolved: entry.resolved || false,
+  };
+}
+
+/** Normalize a session record to the provider contract. */
+export function normalizeSession(session) {
+  if (!session?.studentId) return null;
+  const hours = Number(session.hours ?? session.duration) || 0;
+  return {
+    _id: session._id || null,
+    id: session.id || session._id || `session-${Date.now()}`,
+    studentId: session.studentId,
+    studentName: session.studentName || '',
+    coach: session.coach || 'Thomas',
+    date: session.date || toISODate(new Date()),
+    hours,
+    duration: hours,
+    topicSummary: session.topicSummary || session.summary || 'Coaching session',
+    sessionType: session.sessionType || 'Tutoring',
+    homework: session.homework || '',
+    note: session.note || '',
+    nextSteps: session.nextSteps || '',
+    status: session.status || 'Completed',
+  };
+}
+
+export function compareSessions(left, right) {
+  return compareByDateDesc(left.date, right.date);
+}
+
+/** Normalize a practice-test payload from Airtable/local storage. */
+export function normalizePracticeTest(record) {
+  if (!record?.studentId) return null;
+  const generatedId = record.id || record.testId || `pt-${Date.now()}`;
+
+  const sections = DAT_SECTIONS.reduce((collection, section) => {
+    const code = SECTION_KEY_TO_CODE[section];
+    const rawValue = record.sections?.[section]
+      ?? record.sectionScores?.[code]
+      ?? record.sectionScores?.[section]
+      ?? record[section]
+      ?? record[code]
+      ?? null;
+    if (rawValue === '' || rawValue === null || rawValue === undefined) {
+      collection[section] = null;
+      return collection;
+    }
+    const numericValue = Number(rawValue);
+    collection[section] = Number.isFinite(numericValue) ? numericValue : null;
+    return collection;
+  }, {});
+
+  const sectionScores = Object.entries(SECTION_KEY_TO_CODE).reduce((collection, [sectionKey, code]) => {
+    collection[code] = sections[sectionKey] ?? null;
+    return collection;
+  }, {});
+
+  return {
+    _id: record._id || null,
+    id: generatedId,
+    testId: generatedId,
+    studentId: record.studentId,
+    testNumber: Math.min(15, Math.max(1, Number(record.testNumber) || 1)),
+    date: record.date || record.takenOn || toISODate(new Date()),
+    takenOn: record.takenOn || record.date || toISODate(new Date()),
+    sections,
+    sectionScores,
+    notes: record.notes || '',
+    createdAt: record.createdAt || new Date().toISOString(),
+  };
+}
+
+export function comparePracticeTests(left, right) {
+  if (left.testNumber !== right.testNumber) {
+    return left.testNumber - right.testNumber;
+  }
+  return new Date(left.takenOn).getTime() - new Date(right.takenOn).getTime();
+}
+
+/** Normalize student payment rows from Airtable/local storage. */
+export function normalizeStudentPayment(payment) {
+  if (!payment?.studentId) return null;
+  return {
+    id: payment.id || payment._id || `pay-${Date.now()}`,
+    _id: payment._id || null,
+    studentId: payment.studentId,
+    date: payment.date || toISODate(new Date()),
+    amount: Number(payment.amount) || 0,
+    method: payment.method || 'Manual',
+    note: payment.note || '',
+    kind: payment.kind || 'Payment',
+  };
+}
+
+export function normalizeTeamPayment(payment) {
+  return {
+    id: payment.id || payment._id || `team-${Date.now()}`,
+    _id: payment._id || null,
+    payee: payment.payee || '',
+    date: payment.date || toISODate(new Date()),
+    amount: Number(payment.amount) || 0,
+    method: payment.method || 'Manual',
+    note: payment.note || '',
+    isTeamPayout: true,
   };
 }
