@@ -26,7 +26,7 @@
 .fw-page {
   padding: 2.5rem 3rem 4rem;
   max-width: 920px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   color: var(--fw-ink);
 }
 .fw-page * { box-sizing: border-box; }
@@ -40,7 +40,7 @@
   margin-bottom: 0.35rem;
 }
 .fw-title {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.85rem;
   font-weight: 400;
   color: var(--fw-ink);
@@ -78,7 +78,7 @@
   margin-bottom: 3px;
 }
 .fw-stat-value {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.45rem;
   font-weight: 600;
   color: var(--fw-green);
@@ -176,7 +176,7 @@
 .fw-table tr:last-child td { border-bottom: none; }
 .fw-table tr.data-row:hover td { background: #fafaf8; }
 .fw-table td.money {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-weight: 600;
   color: var(--fw-green);
 }
@@ -188,7 +188,7 @@
   gap: 5px;
   padding: 0.38rem 0.9rem;
   border-radius: 5px;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
@@ -262,7 +262,7 @@
   border: 1px solid var(--fw-bd);
   border-radius: 5px;
   padding: 0.38rem 0.65rem;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.82rem;
   color: var(--fw-ink);
   background: #fff;
@@ -387,7 +387,7 @@
   border: 1px solid var(--fw-bd);
   border-radius: 5px;
   padding: 0.35rem 0.6rem;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.8rem;
   color: var(--fw-ink);
   background: var(--fw-cream);
@@ -423,7 +423,7 @@
   border: 1px solid var(--fw-bd);
   border-radius: 5px;
   padding: 0.5rem 0.7rem;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.8rem;
   color: var(--fw-ink);
   background: var(--fw-cream);
@@ -523,7 +523,7 @@
 }
 .fw-ps-count-display { text-align: right; }
 .fw-ps-count-num {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.6rem;
   font-weight: 600;
   color: var(--fw-green);
@@ -539,7 +539,7 @@
   border: none;
   outline: none;
   padding: 1rem 1.1rem;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.87rem;
   color: var(--fw-ink);
   line-height: 1.8;
@@ -584,7 +584,7 @@
   margin-bottom: 0.4rem;
 }
 .fw-ps-stat-card-value {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.4rem;
   font-weight: 600;
   color: var(--fw-green);
@@ -614,7 +614,7 @@
   border: 1px solid var(--fw-bd);
   border-radius: 5px;
   background: transparent;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.78rem;
   color: var(--fw-muted);
   cursor: pointer;
@@ -660,7 +660,7 @@
   border-radius: 6px;
   background: #15c39a;
   color: #fff;
-  font-family: 'DM Sans', sans-serif;
+  font-family: var(--font-body);
   font-size: 0.82rem;
   font-weight: 500;
   text-align: center;
@@ -690,7 +690,7 @@
   margin-bottom: 3px;
 }
 .fw-hs-val {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.3rem;
   font-weight: 600;
   color: var(--fw-green);
@@ -718,7 +718,7 @@
   margin-bottom: 4px;
 }
 .fw-pay-card-value {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.35rem;
   font-weight: 600;
   color: var(--fw-green);
@@ -955,7 +955,7 @@
 .fw-stat-pair { display: flex; gap: 20px; align-items: center; }
 .fw-stat-divider { width: 1px; height: 30px; background: var(--fw-bd); }
 .fw-mini-stat__value {
-  font-family: 'Playfair Display', serif;
+  font-family: var(--font-display);
   font-size: 1.3rem;
   font-weight: 600;
   color: var(--fw-green);

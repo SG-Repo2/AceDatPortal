@@ -5,11 +5,9 @@ const ThemeContext = createContext();
 
 /**
  * Determines the default theme based on the current route.
- * - Application coaching pages (/coach/farwa/*, /coach/app/*) default to 'light'
- * - Everything else defaults to 'dark'
+ * Coach workspaces all share the same default dark theme.
  */
 function getRouteDefault(pathname) {
-  if (pathname.startsWith('/coach/farwa') || pathname.startsWith('/coach/app')) return 'light';
   return 'dark';
 }
 

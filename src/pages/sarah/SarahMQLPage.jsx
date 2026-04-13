@@ -117,7 +117,7 @@ export function SubjectCoachMQLPage() {
           : 'Missed question analysis for PAT & QR sections across your students'
       }
     >
-      <div style={{ fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif' }}>
+      <div style={{ fontFamily: 'var(--font-body)' }}>
 
         {/* Guidance */}
         <div style={{ background: 'var(--bg-panel)', border: '1px solid var(--border)', borderRadius: 12, padding: '1.5rem', marginBottom: '1.75rem' }}>
