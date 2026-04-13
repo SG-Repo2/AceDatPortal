@@ -84,6 +84,26 @@ function getStudentPaymentSummaryFromPayments(student, studentPayments = []) {
   };
 }
 
+/**
+ * Sum delivered hours from sessions (excludes scheduled).
+ */
+export function sumDeliveredHours(sessions) {
+  return (Array.isArray(sessions) ? sessions : []).reduce(
+    (sum, session) => sum + (isSessionCountedForUsage(session) ? (Number(session.hours) || 0) : 0),
+    0,
+  );
+}
+
+/**
+ * Sum payment amounts from a list of payments.
+ */
+export function sumPaymentAmounts(payments) {
+  return (Array.isArray(payments) ? payments : []).reduce(
+    (sum, payment) => sum + (Number(payment.amount) || 0),
+    0,
+  );
+}
+
 export function getStudentMap(students) {
   return (Array.isArray(students) ? students : []).reduce((collection, student) => {
     collection[student.id] = student;

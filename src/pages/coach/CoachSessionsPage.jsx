@@ -8,7 +8,7 @@ import { SectionCard } from '../../components/common/SectionCard';
 import { EmptyState } from '../../components/EmptyState';
 import { formatDate } from '../../utils/date';
 import { formatHours } from '../../utils/formatters';
-import { isSessionCountedForUsage, getStudentUsageSummary } from '../../utils/selectors';
+import { sumDeliveredHours, getStudentUsageSummary } from '../../utils/selectors';
 import {
   SESSION_LOG_STATUS_OPTIONS,
   SESSION_LOG_TYPES,
@@ -33,9 +33,7 @@ export function CoachSessionsPage() {
     return list;
   }, [sessions, status, filterStudentId]);
 
-  const deliveredHours = sessions.reduce((sum, session) => (
-    sum + (isSessionCountedForUsage(session) ? (Number(session.hours) || 0) : 0)
-  ), 0);
+  const deliveredHours = sumDeliveredHours(sessions);
   const scheduledSessions = sessions.filter((session) => session.status === 'Scheduled').length;
 
   const handleAddSession = useCallback(async () => {

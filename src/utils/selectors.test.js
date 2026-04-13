@@ -7,6 +7,8 @@ import {
   getStudentPaymentSummary,
   getStudentSessions,
   getStudentUsageSummary,
+  sumDeliveredHours,
+  sumPaymentAmounts,
 } from './selectors';
 
 describe('derived student summaries', () => {
@@ -228,6 +230,36 @@ describe('derived student summaries', () => {
       outstanding: 1900,     // 3300 - 1400
       totalCharges: 300,
     });
+  });
+
+  it('sums delivered hours excluding scheduled sessions', () => {
+    expect(sumDeliveredHours([
+      { hours: 2, status: 'Completed' },
+      { hours: 1.5, status: 'Scheduled' },
+      { hours: 3 },
+    ])).toBe(5);
+  });
+
+  it('returns 0 for empty or missing session lists', () => {
+    expect(sumDeliveredHours([])).toBe(0);
+    expect(sumDeliveredHours(null)).toBe(0);
+  });
+
+  it('sums payment amounts', () => {
+    expect(sumPaymentAmounts([
+      { amount: 300 },
+      { amount: 200 },
+      { amount: '150' },
+    ])).toBe(650);
+  });
+
+  it('returns 0 for empty or missing payment lists', () => {
+    expect(sumPaymentAmounts([])).toBe(0);
+    expect(sumPaymentAmounts(null)).toBe(0);
+  });
+
+  it('handles string amounts in sumPaymentAmounts', () => {
+    expect(sumPaymentAmounts([{ amount: '0' }, { amount: '' }])).toBe(0);
   });
 
   it('derives coach dashboard payment totals from payment records', () => {

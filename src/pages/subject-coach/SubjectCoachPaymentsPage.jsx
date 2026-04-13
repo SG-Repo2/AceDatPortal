@@ -5,7 +5,7 @@ import { MetricCard } from '../../components/common/MetricCard';
 import { SectionCard } from '../../components/common/SectionCard';
 import { EmptyState } from '../../components/EmptyState';
 import { formatCurrency, formatHours } from '../../utils/formatters';
-import { isSessionCountedForUsage } from '../../utils/selectors';
+import { formatDate } from '../../utils/date';
 import { useSubjectCoachScope } from '../../hooks/useSubjectCoachScope';
 
 export function SubjectCoachPaymentsPage() {
@@ -13,34 +13,16 @@ export function SubjectCoachPaymentsPage() {
     coachName,
     isMasterView,
     loading,
-    activeStudents,
     activeSessions,
     activePayments,
+    totalHours,
+    totalEarned,
+    studentStats,
   } = useSubjectCoachScope();
 
-  const totalHours = useMemo(() => (
-    activeSessions.reduce(
-      (sum, session) => sum + (isSessionCountedForUsage(session) ? (Number(session.hours) || 0) : 0),
-      0,
-    )
-  ), [activeSessions]);
-
-  const totalEarned = useMemo(() => (
-    activePayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0)
-  ), [activePayments]);
-
-  const studentHours = useMemo(() => {
-    const map = {};
-    activeStudents.forEach((student) => {
-      map[student.id] = { name: student.name, hours: 0, sessions: 0 };
-    });
-    activeSessions.forEach((session) => {
-      if (!map[session.studentId]) return;
-      map[session.studentId].sessions += 1;
-      if (isSessionCountedForUsage(session)) map[session.studentId].hours += Number(session.hours) || 0;
-    });
-    return Object.values(map).sort((left, right) => right.hours - left.hours);
-  }, [activeStudents, activeSessions]);
+  const studentHours = useMemo(() => (
+    Object.values(studentStats).sort((left, right) => right.hours - left.hours)
+  ), [studentStats]);
 
   if (loading) {
     return (
@@ -132,9 +114,7 @@ export function SubjectCoachPaymentsPage() {
                 {activePayments.map((payment) => (
                   <tr key={payment.id}>
                     <td style={{ whiteSpace: 'nowrap' }}>
-                      {payment.date
-                        ? new Date(`${payment.date}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
-                        : '\u2014'}
+                      {payment.date ? formatDate(payment.date) : '\u2014'}
                     </td>
                     {isMasterView && <td>{payment.payee || '\u2014'}</td>}
                     <td style={{ textAlign: 'right', fontWeight: 600, color: 'var(--success)' }} className="tabular-nums">

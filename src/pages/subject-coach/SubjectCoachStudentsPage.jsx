@@ -1,10 +1,8 @@
-import { useMemo } from 'react';
 import { Users } from 'lucide-react';
 import { PageShell } from '../../components/common/PageShell';
 import { EmptyState } from '../../components/EmptyState';
 import { Badge } from '../../components/common/Badge';
 import { formatHours } from '../../utils/formatters';
-import { isSessionCountedForUsage } from '../../utils/selectors';
 import { useSubjectCoachScope } from '../../hooks/useSubjectCoachScope';
 
 export function SubjectCoachStudentsPage() {
@@ -13,35 +11,8 @@ export function SubjectCoachStudentsPage() {
     isMasterView,
     loading,
     activeStudents,
-    activeSessions,
-    activeMqlEntries,
+    studentStats,
   } = useSubjectCoachScope();
-
-  const studentStats = useMemo(() => {
-    const map = {};
-
-    activeStudents.forEach((student) => {
-      map[student.id] = { sessions: 0, hours: 0, mqlPAT: 0, mqlQR: 0, lastSession: null };
-    });
-
-    activeSessions.forEach((session) => {
-      if (!map[session.studentId]) return;
-      map[session.studentId].sessions += 1;
-      if (isSessionCountedForUsage(session)) map[session.studentId].hours += Number(session.hours) || 0;
-      const date = new Date(session.date || 0);
-      if (!map[session.studentId].lastSession || date > map[session.studentId].lastSession) {
-        map[session.studentId].lastSession = date;
-      }
-    });
-
-    activeMqlEntries.forEach((entry) => {
-      if (!map[entry.studentId]) return;
-      if (entry.section === 'PAT') map[entry.studentId].mqlPAT += 1;
-      if (entry.section === 'QR') map[entry.studentId].mqlQR += 1;
-    });
-
-    return map;
-  }, [activeStudents, activeSessions, activeMqlEntries]);
 
   if (loading) {
     return (

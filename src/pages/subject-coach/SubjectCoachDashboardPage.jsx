@@ -6,7 +6,6 @@ import { MetricCard } from '../../components/common/MetricCard';
 import { EmptyState } from '../../components/EmptyState';
 import { formatCurrency, formatHours } from '../../utils/formatters';
 import { formatDate } from '../../utils/date';
-import { buildStudentRecordMap, isSessionCountedForUsage } from '../../utils/selectors';
 import { useSubjectCoachScope } from '../../hooks/useSubjectCoachScope';
 
 export function SubjectCoachDashboardPage() {
@@ -18,42 +17,16 @@ export function SubjectCoachDashboardPage() {
     activeSessions,
     activeMqlEntries,
     activePayments,
-    allStudents,
+    totalHours,
+    totalEarned,
+    studentStats,
   } = useSubjectCoachScope();
-
-  const totalHours = useMemo(() => (
-    activeSessions.reduce(
-      (sum, session) => sum + (isSessionCountedForUsage(session) ? (Number(session.hours) || 0) : 0),
-      0,
-    )
-  ), [activeSessions]);
-
-  const totalEarned = useMemo(() => (
-    activePayments.reduce((sum, payment) => sum + (Number(payment.amount) || 0), 0)
-  ), [activePayments]);
 
   const recentSessions = useMemo(() => (
     [...activeSessions]
       .sort((left, right) => new Date(right.date || 0) - new Date(left.date || 0))
       .slice(0, 6)
   ), [activeSessions]);
-
-  const sessionsByStudent = useMemo(
-    () => buildStudentRecordMap(activeSessions),
-    [activeSessions],
-  );
-
-  const mqlEntriesByStudent = useMemo(
-    () => buildStudentRecordMap(activeMqlEntries),
-    [activeMqlEntries],
-  );
-
-  const studentMap = useMemo(() => (
-    allStudents.reduce((collection, student) => {
-      collection[student.id] = student.name;
-      return collection;
-    }, {})
-  ), [allStudents]);
 
   if (loading) {
     return (
@@ -108,12 +81,8 @@ export function SubjectCoachDashboardPage() {
           ) : (
             <div style={{ display: 'grid', gap: 8 }}>
               {activeStudents.map((student) => {
-                const studentSessions = sessionsByStudent.get(student.id) || [];
-                const studentHours = studentSessions.reduce(
-                  (sum, session) => sum + (isSessionCountedForUsage(session) ? (Number(session.hours) || 0) : 0),
-                  0,
-                );
-                const studentMqlCount = (mqlEntriesByStudent.get(student.id) || []).length;
+                const stat = studentStats[student.id] || {};
+                const mqlCount = (stat.mqlPAT || 0) + (stat.mqlQR || 0);
 
                 return (
                   <div
@@ -127,10 +96,10 @@ export function SubjectCoachDashboardPage() {
                   >
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                       <div style={{ fontWeight: 700, fontSize: 13, color: 'var(--text-hi)' }}>{student.name}</div>
-                      <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 600 }}>{formatHours(studentHours)} hrs</div>
+                      <div style={{ fontSize: 12, color: 'var(--gold)', fontWeight: 600 }}>{formatHours(stat.hours || 0)} hrs</div>
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--text-lo)', marginTop: 4 }}>
-                      {studentSessions.length} session{studentSessions.length !== 1 ? 's' : ''} · {studentMqlCount} MQL entr{studentMqlCount !== 1 ? 'ies' : 'y'}
+                      {stat.sessions || 0} session{(stat.sessions || 0) !== 1 ? 's' : ''} · {mqlCount} MQL entr{mqlCount !== 1 ? 'ies' : 'y'}
                     </div>
                   </div>
                 );
@@ -160,7 +129,7 @@ export function SubjectCoachDashboardPage() {
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
                     <div style={{ fontSize: 13, fontWeight: 700, color: 'var(--text-hi)' }}>
-                      {session.studentName || studentMap[session.studentId] || session.studentId}
+                      {session.studentName || studentStats[session.studentId]?.name || session.studentId}
                     </div>
                     <div style={{ fontSize: 12, color: 'var(--gold)' }}>{formatHours(session.hours)} hrs</div>
                   </div>
