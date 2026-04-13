@@ -867,6 +867,103 @@
   gap: 1rem;
   align-items: start;
 }
+.fw-grid-2col {
+  display: grid;
+  grid-template-columns: 1.4fr 1fr;
+  gap: 1rem;
+  align-items: start;
+}
+
+/* ── DASHBOARD URGENT PANEL ── */
+.fw-urgent-panel { margin-bottom: 1.25rem; }
+.fw-urgent-label { display: flex; align-items: center; gap: 6px; }
+.fw-urgent-list { display: flex; flex-direction: column; gap: 6px; }
+.fw-urgent-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0.5rem 0.65rem;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.fw-urgent-item:hover { background: #fafaf8; }
+.fw-urgent-item--danger { background: var(--fw-redl); }
+.fw-urgent-item--danger:hover { background: var(--fw-redl); }
+.fw-urgent-icon--danger { color: var(--fw-red); flex-shrink: 0; }
+.fw-urgent-icon--warning { color: var(--fw-amber); flex-shrink: 0; }
+.fw-urgent-item__label { flex: 1; font-size: 0.82rem; color: var(--fw-ink); }
+.fw-urgent-item__date { font-size: 0.7rem; font-weight: 500; color: var(--fw-hint); flex-shrink: 0; }
+.fw-urgent-item__date--danger { color: var(--fw-red); }
+.fw-urgent-chevron { color: var(--fw-hint); flex-shrink: 0; }
+
+/* ── DASHBOARD QUICK ACTIONS ── */
+.fw-quick-actions { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+
+/* ── DASHBOARD SECTION LABEL ── */
+.fw-section-label { margin-bottom: 0.5rem; display: flex; align-items: center; gap: 5px; }
+
+/* ── DASHBOARD SNAPSHOT LIST ── */
+.fw-snapshot-list { display: flex; flex-direction: column; gap: 8px; }
+
+/* ── DASHBOARD STUDENT CARD ── */
+.fw-student-card {
+  cursor: pointer;
+  margin-bottom: 0;
+  transition: box-shadow 0.15s;
+}
+.fw-student-card:hover { box-shadow: 0 2px 8px rgba(0,0,0,0.06); }
+.fw-student-card__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.fw-student-card__name { font-weight: 500; font-size: 0.88rem; color: var(--fw-ink); }
+.fw-student-card__progress { margin-bottom: 8px; }
+.fw-student-card__progress-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+  color: var(--fw-hint);
+  margin-bottom: 3px;
+}
+.fw-student-card__footer {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font-size: 0.73rem;
+  color: var(--fw-hint);
+}
+.fw-student-card__stat { display: flex; align-items: center; gap: 3px; }
+.fw-student-card__alert { color: var(--fw-red); font-weight: 500; display: flex; align-items: center; gap: 3px; }
+
+/* ── DASHBOARD ACTIVITY CARD ── */
+.fw-activity-card { padding: 0.6rem 0; }
+.fw-activity-empty { padding: 1rem; font-size: 0.82rem; color: var(--fw-hint); text-align: center; }
+.fw-activity-item { display: flex; align-items: flex-start; gap: 10px; padding: 0.55rem 1rem; }
+.fw-activity-icon { color: var(--fw-gold); margin-top: 2px; flex-shrink: 0; }
+.fw-activity-content { flex: 1; }
+.fw-activity-text { font-size: 0.8rem; color: var(--fw-ink); line-height: 1.45; }
+.fw-activity-date { font-size: 0.68rem; color: var(--fw-hint); margin-top: 2px; }
+
+/* ── DASHBOARD MINI CARDS ── */
+.fw-mini-card { margin-top: 8px; }
+.fw-stat-pair { display: flex; gap: 20px; align-items: center; }
+.fw-stat-divider { width: 1px; height: 30px; background: var(--fw-bd); }
+.fw-mini-stat__value {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.3rem;
+  font-weight: 600;
+  color: var(--fw-green);
+}
+.fw-mini-stat__label { font-size: 0.7rem; color: var(--fw-hint); }
+
+/* Dark mode overrides for new dashboard classes */
+[data-theme="dark"] .fw-urgent-item:hover { background: var(--bg-surface-hover, rgba(255,255,255,0.04)); }
+[data-theme="dark"] .fw-urgent-item--danger,
+[data-theme="dark"] .fw-urgent-item--danger:hover { background: rgba(248,113,113,0.08); }
+[data-theme="dark"] .fw-mini-stat__value { color: var(--gold, #C9A84C); }
 
 @media (max-width: 768px) {
   .fw-page { padding: 1.5rem 1rem 3rem; }
@@ -876,4 +973,5 @@
   .fw-cycle-grid { grid-template-columns: 1fr; }
   .fw-ps-layout { grid-template-columns: 1fr; }
   .fw-dash-grid { grid-template-columns: 1fr; }
+  .fw-grid-2col { grid-template-columns: 1fr; }
 }

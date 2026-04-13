@@ -1646,6 +1646,68 @@ details.panel > div {
   animation: fadeInUp 0.25s ease-out both;
 }
 
+/* ── DASHBOARD FORM ── */
+.dashboard-form { display: grid; gap: 10px; }
+
+/* ── RECENT SESSION CARD ── */
+.session-card {
+  padding: 10px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-panel-hover);
+}
+.session-card__row {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+}
+.session-card__name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-hi);
+}
+.session-card__hours {
+  font-size: 12px;
+  color: var(--gold);
+}
+.session-card__meta {
+  font-size: 12px;
+  color: var(--text-lo);
+  margin-top: 4px;
+}
+
+/* ── WEEK COMPLETION INLINE ── */
+.week-completion {
+  margin-top: 4px;
+}
+.week-completion__label {
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  justify-content: flex-end;
+}
+.week-completion__label--done { color: var(--success); }
+.week-completion__label--partial { color: var(--gold); }
+.week-completion__label--none { color: var(--text-lo); }
+.week-completion__bar {
+  margin-top: 3px;
+  height: 4px;
+  border-radius: 999px;
+  background: var(--border);
+  overflow: hidden;
+  width: 80px;
+  margin-left: auto;
+}
+.week-completion__fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s;
+}
+.week-completion__fill--done { background: var(--success); }
+.week-completion__fill--partial { background: var(--gold); }
+
 /* ── WARNING BANNER ── */
 .warning-banner {
   padding: var(--sp-4) var(--sp-5);
