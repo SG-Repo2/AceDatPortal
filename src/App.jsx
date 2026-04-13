@@ -38,8 +38,6 @@ const AppCoachNotificationsPage = lazy(() => import('./pages/app-coach/AppCoachN
 const FarwaDashboardPage = lazy(() => import('./pages/farwa/FarwaDashboardPage').then((m) => ({ default: m.FarwaDashboardPage })));
 const FarwaStudentsPage = lazy(() => import('./pages/farwa/FarwaStudentsPage').then((m) => ({ default: m.FarwaStudentsPage })));
 const FarwaSessionsPage = lazy(() => import('./pages/farwa/FarwaSessionsPage').then((m) => ({ default: m.FarwaSessionsPage })));
-const FarwaMeetingNotesPage = lazy(() => import('./pages/farwa/FarwaMeetingNotesPage').then((m) => ({ default: m.FarwaMeetingNotesPage })));
-const FarwaHoursPage = lazy(() => import('./pages/farwa/FarwaHoursPage').then((m) => ({ default: m.FarwaHoursPage })));
 const FarwaCyclePage = lazy(() => import('./pages/farwa/FarwaCyclePage').then((m) => ({ default: m.FarwaCyclePage })));
 const FarwaDocsPage = lazy(() => import('./pages/farwa/FarwaDocsPage').then((m) => ({ default: m.FarwaDocsPage })));
 const FarwaProgressPage = lazy(() => import('./pages/farwa/FarwaProgressPage').then((m) => ({ default: m.FarwaProgressPage })));

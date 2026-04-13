@@ -1,12 +1,9 @@
 import { useState, useMemo } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
 
 const PS_LIMIT = 4500;
 const WARN_THRESHOLD = 4200;
 
 export function FarwaPSCheckerPage() {
-  const { } = usePortal();
-
   const [text, setText] = useState('');
 
   // Compute character, word, and paragraph counts

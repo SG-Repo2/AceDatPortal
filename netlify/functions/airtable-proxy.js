@@ -4,6 +4,8 @@
 export default async function handler(req, context) {
   const AIRTABLE_PAT = process.env.AIRTABLE_PAT;
   const AIRTABLE_BASE_ID = process.env.AIRTABLE_BASE_ID;
+  const writesAllowed = String(process.env.ALLOW_AIRTABLE_WRITES ?? 'true').toLowerCase() !== 'false';
+  const isWriteMethod = ['POST', 'PATCH', 'PUT', 'DELETE'].includes(req.method);
 
   console.log('[AceDatProxy] ENV check — PAT:', !!AIRTABLE_PAT, 'BASE_ID:', !!AIRTABLE_BASE_ID);
 
@@ -16,6 +18,16 @@ export default async function handler(req, context) {
     return new Response(
       JSON.stringify({ error: 'Server not configured v2', hasPat: !!AIRTABLE_PAT, hasBaseId: !!AIRTABLE_BASE_ID }),
       { status: 500, headers: noCacheHeaders }
+    );
+  }
+
+  if (isWriteMethod && !writesAllowed) {
+    return new Response(
+      JSON.stringify({
+        error: 'Airtable proxy is running in read-only mode. Writes are disabled for this environment.',
+        method: req.method,
+      }),
+      { status: 403, headers: noCacheHeaders }
     );
   }
 
@@ -61,4 +73,3 @@ export default async function handler(req, context) {
     );
   }
 }
-
