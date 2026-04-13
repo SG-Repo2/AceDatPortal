@@ -1,7 +1,10 @@
 import { useState, useMemo, useCallback } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { useAppCoachScope } from '../../hooks/useAppCoachScope';
 import { useToast } from '../../components/Toast';
+
+const PROGRESS_OVERVIEW_PATH = '/coach/farwa/progress';
 
 function emptyForm() {
   return {
@@ -11,37 +14,35 @@ function emptyForm() {
 }
 
 export function FarwaProgressPage() {
-  const {
-    students,
-    farwaStudentIds,
-    milestones,
-    saveMilestone,
-    deleteMilestone,
-  } = usePortal();
+  const { saveMilestone, deleteMilestone } = usePortal();
+  const { activeStudents, activeMilestones } = useAppCoachScope();
   const { showToast } = useToast();
   const [searchParams] = useSearchParams();
 
-  const farwaStudents = useMemo(
-    () => students.filter(s => farwaStudentIds.includes(s.id)),
-    [students, farwaStudentIds],
-  );
   const selectedStudentId = searchParams.get('studentId') || '';
   const selectedStudent = useMemo(
-    () => farwaStudents.find((student) => student.id === selectedStudentId) || null,
-    [farwaStudents, selectedStudentId],
+    () => activeStudents.find((student) => student.id === selectedStudentId) || null,
+    [activeStudents, selectedStudentId],
   );
-  const visibleStudents = selectedStudent ? [selectedStudent] : farwaStudents;
+  const visibleStudents = selectedStudent ? [selectedStudent] : activeStudents;
 
   const [expandedNotes, setExpandedNotes] = useState({});
   const [studentForms, setStudentForms] = useState({});
 
   const studentMilestones = useMemo(() => {
-    const map = {};
-    farwaStudents.forEach(s => {
-      map[s.id] = milestones.filter(m => m.studentId === s.id);
+    const map = activeStudents.reduce((collection, student) => {
+      collection[student.id] = [];
+      return collection;
+    }, {});
+
+    activeMilestones.forEach((milestone) => {
+      if (map[milestone.studentId]) {
+        map[milestone.studentId].push(milestone);
+      }
     });
+
     return map;
-  }, [farwaStudents, milestones]);
+  }, [activeMilestones, activeStudents]);
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '—';
@@ -128,7 +129,7 @@ export function FarwaProgressPage() {
       <p className="fw-subtitle">Monitor student progress toward key milestones and goals.</p>
       {selectedStudent && (
         <div className="fw-note" style={{ marginBottom: '1rem' }}>
-          Viewing {selectedStudent.name}'s milestone view. <Link to="/coach/farwa/progress" className="fw-link">Show all students</Link>
+          Viewing {selectedStudent.name}'s milestone view. <Link to={PROGRESS_OVERVIEW_PATH} className="fw-link">Show all students</Link>
         </div>
       )}
 

@@ -8,22 +8,13 @@ import { formatDate } from '../../utils/date';
 import { formatHours } from '../../utils/formatters';
 import { isSessionCountedForUsage } from '../../utils/selectors';
 import { useSubjectCoachScope } from '../../hooks/useSubjectCoachScope';
-
-const STATUS_OPTIONS = ['All', 'Completed', 'Scheduled'];
-const SESSION_TYPES = ['Tutoring', 'Strategy', 'Review', 'Practice Test', 'Check-in', 'Other'];
-
-function emptySessionForm() {
-  return {
-    date: new Date().toISOString().slice(0, 10),
-    studentId: '',
-    hours: '',
-    topicSummary: '',
-    sessionType: 'Tutoring',
-    homework: '',
-    note: '',
-    status: 'Completed',
-  };
-}
+import {
+  SESSION_LOG_STATUS_OPTIONS,
+  SESSION_LOG_TYPES,
+  createSessionLogForm,
+  validateSessionLogForm,
+  createSessionLogPayload,
+} from '../../utils/sessionWorkflow';
 
 export function SubjectCoachSessionLogPage() {
   const { saveSession, deleteSession } = usePortalWithToast();
@@ -37,7 +28,7 @@ export function SubjectCoachSessionLogPage() {
 
   const [status, setStatus] = useState('All');
   const [showAddSession, setShowAddSession] = useState(false);
-  const [sessionForm, setSessionForm] = useState(emptySessionForm());
+  const [sessionForm, setSessionForm] = useState(() => createSessionLogForm());
   const [formErrors, setFormErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [filterStudentId, setFilterStudentId] = useState('');
@@ -61,23 +52,18 @@ export function SubjectCoachSessionLogPage() {
   ), [activeSessions]);
 
   const handleAddSession = useCallback(async () => {
-    const errors = {};
-    if (!sessionForm.studentId) errors.studentId = 'Select a student';
-    if (!sessionForm.date) errors.date = 'Date is required';
-    if (!sessionForm.hours || Number(sessionForm.hours) <= 0) errors.hours = 'Enter hours';
+    const errors = validateSessionLogForm(sessionForm);
     setFormErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
     setSaving(true);
     try {
       const student = activeStudents.find((entry) => entry.id === sessionForm.studentId);
-      await saveSession({
-        ...sessionForm,
-        hours: Number(sessionForm.hours) || 0,
+      await saveSession(createSessionLogPayload(sessionForm, {
         studentName: student?.name || '',
         coach: coachName,
-      });
-      setSessionForm(emptySessionForm());
+      }));
+      setSessionForm(createSessionLogForm());
       setShowAddSession(false);
       setFormErrors({});
     } finally {
@@ -116,7 +102,7 @@ export function SubjectCoachSessionLogPage() {
 
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
         <div className="segmented-control" style={{ marginBottom: 0 }}>
-          {STATUS_OPTIONS.map((option) => (
+          {SESSION_LOG_STATUS_OPTIONS.map((option) => (
             <button
               className={['segmented-control__item', option === status ? 'segmented-control__item--active' : ''].filter(Boolean).join(' ')}
               key={option}
@@ -205,7 +191,7 @@ export function SubjectCoachSessionLogPage() {
                   value={sessionForm.sessionType}
                   onChange={(event) => setSessionForm((form) => ({ ...form, sessionType: event.target.value }))}
                 >
-                  {SESSION_TYPES.map((type) => <option key={type}>{type}</option>)}
+                  {SESSION_LOG_TYPES.map((type) => <option key={type}>{type}</option>)}
                 </select>
               </div>
               <div>

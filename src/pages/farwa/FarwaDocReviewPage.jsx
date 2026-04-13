@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { useAppCoachScope } from '../../hooks/useAppCoachScope';
 
 function emptyForm() {
   return {
@@ -19,11 +20,14 @@ const DOC_TYPES = [
 
 export function FarwaDocReviewPage() {
   const {
-    students,
-    personalStatements,
     savePersonalStatement,
     updatePersonalStatement,
   } = usePortal();
+  const {
+    activeStudents,
+    activeStudentMap,
+    activePersonalStatements,
+  } = useAppCoachScope();
 
   const [studentFilter, setStudentFilter] = useState('all');
   const [showForm, setShowForm] = useState(false);
@@ -31,21 +35,12 @@ export function FarwaDocReviewPage() {
   const [saving, setSaving] = useState(false);
   const [expandedFeedback, setExpandedFeedback] = useState(new Set());
 
-  // Get Farwa's student IDs
-  const farwaStudentIds = useMemo(() => {
-    return new Set(
-      (Array.isArray(students) ? students : [])
-        .filter((s) => s.coach === 'Farwa')
-        .map((s) => s.id),
-    );
-  }, [students]);
-
-  // Filter personal statements for Farwa's students
+  // Filter personal statements for the active app-coach scope
   const docReviews = useMemo(() => {
-    return (Array.isArray(personalStatements) ? personalStatements : [])
-      .filter((ps) => ps.type === 'review' && farwaStudentIds.has(ps.studentId))
+    return (Array.isArray(activePersonalStatements) ? activePersonalStatements : [])
+      .filter((ps) => ps.type === 'review')
       .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
-  }, [personalStatements, farwaStudentIds]);
+  }, [activePersonalStatements]);
 
   // Organize by column (status)
   const submittedDocs = useMemo(() => {
@@ -97,7 +92,6 @@ export function FarwaDocReviewPage() {
     e.preventDefault();
     if (!form.studentId) return;
 
-    const student = students.find((s) => s.id === form.studentId);
     const payload = {
       studentId: form.studentId,
       type: 'review',
@@ -116,7 +110,7 @@ export function FarwaDocReviewPage() {
       setSaving(false);
     }
     resetForm();
-  }, [form, students, savePersonalStatement, resetForm]);
+  }, [form, savePersonalStatement, resetForm]);
 
   const handleMoveStage = useCallback((doc, direction) => {
     const statusOrder = ['submitted', 'reviewing', 'approved'];
@@ -154,7 +148,7 @@ export function FarwaDocReviewPage() {
   };
 
   const renderDocCard = (doc, canMoveBack, canMoveForward) => {
-    const student = students.find((s) => s.id === doc.studentId);
+    const student = activeStudentMap[doc.studentId];
     return (
       <div key={doc.id} className="fw-card">
         <div style={{ marginBottom: '0.75rem' }}>
@@ -243,10 +237,6 @@ export function FarwaDocReviewPage() {
     );
   };
 
-  const farwaStudents = Array.isArray(students)
-    ? students.filter((s) => s.coach === 'Farwa')
-    : [];
-
   return (
     <div className="fw-page">
       <div className="fw-label">Document Workflow</div>
@@ -287,8 +277,8 @@ export function FarwaDocReviewPage() {
           onChange={(e) => setStudentFilter(e.target.value)}
           style={{ width: '200px' }}
         >
-          <option value="all">All Students ({farwaStudents.length})</option>
-          {farwaStudents.map((s) => (
+          <option value="all">All Students ({activeStudents.length})</option>
+          {activeStudents.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
             </option>
@@ -316,7 +306,7 @@ export function FarwaDocReviewPage() {
                   required
                 >
                   <option value="">Select student</option>
-                  {farwaStudents.map((s) => (
+                  {activeStudents.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
                     </option>

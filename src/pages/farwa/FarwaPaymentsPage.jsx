@@ -1,16 +1,12 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { useToast } from '../../components/Toast';
-
-function emptyForm(payee = 'Farwa') {
-  return {
-    payee,
-    date: new Date().toISOString().slice(0, 10),
-    amount: '',
-    method: 'Zelle',
-    note: '',
-  };
-}
+import { filterTeamPaymentsByCoachNames } from '../../utils/selectors';
+import {
+  createTeamPaymentForm,
+  validateTeamPaymentForm,
+  createTeamPaymentPayload,
+} from '../../utils/paymentWorkflow';
 
 const FARWA_SPLIT = 0.6;
 
@@ -27,15 +23,13 @@ export function FarwaPaymentsPage() {
   const { showToast } = useToast();
 
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState(() => emptyForm(coachName));
+  const [form, setForm] = useState(() => createTeamPaymentForm({ payee: coachName, method: 'Zelle' }));
   const [saving, setSaving] = useState(false);
 
   // Filter to team payouts (Farwa's payments from Thomas)
-  const myTeamPayments = useMemo(() => {
-    return (Array.isArray(teamPayments) ? teamPayments : [])
-      .filter((payment) => (payment.payee || '').toLowerCase().includes(coachName.toLowerCase()))
-      .sort((a, b) => new Date(b.date) - new Date(a.date));
-  }, [teamPayments, coachName]);
+  const myTeamPayments = useMemo(() => (
+    filterTeamPaymentsByCoachNames(teamPayments, [coachName])
+  ), [teamPayments, coachName]);
 
   // Calculate summary stats — 60% of student revenue
   const stats = useMemo(() => {
@@ -70,27 +64,27 @@ export function FarwaPaymentsPage() {
   }, [myTeamPayments, payments, farwaStudentIds]);
 
   const resetForm = useCallback(() => {
-    setForm(emptyForm(coachName));
+    setForm(createTeamPaymentForm({ payee: coachName, method: 'Zelle' }));
     setShowForm(false);
   }, [coachName]);
 
   const handleSubmit = useCallback((e) => {
     e.preventDefault();
-    if (!form.date || !form.amount) {
+    const errors = validateTeamPaymentForm(form, { requirePayee: false });
+    if (Object.keys(errors).length > 0) {
       showToast('Date and Amount are required', 'warning');
       return;
     }
 
-    const payload = {
-      payee: form.payee || coachName,
-      date: form.date,
-      amount: parseFloat(form.amount),
-      method: form.method,
-      note: form.note.trim(),
-    };
-
     setSaving(true);
-    try { saveTeamPayment(payload); } finally { setSaving(false); }
+    try {
+      saveTeamPayment(createTeamPaymentPayload(form, {
+        payeeFallback: coachName,
+        trimNote: true,
+      }));
+    } finally {
+      setSaving(false);
+    }
     resetForm();
   }, [coachName, form, saveTeamPayment, resetForm, showToast]);
 

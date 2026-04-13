@@ -9,28 +9,19 @@ import { EmptyState } from '../../components/EmptyState';
 import { formatDate } from '../../utils/date';
 import { formatHours } from '../../utils/formatters';
 import { isSessionCountedForUsage, getStudentUsageSummary } from '../../utils/selectors';
-
-const statusOptions = ['All', 'Completed', 'Scheduled'];
-const SESSION_TYPES = ['Tutoring', 'Strategy', 'Review', 'Practice Test', 'Check-in', 'Other'];
-
-function emptySessionForm() {
-  return {
-    date: new Date().toISOString().slice(0, 10),
-    studentId: '',
-    hours: '',
-    topicSummary: '',
-    sessionType: 'Tutoring',
-    homework: '',
-    note: '',
-    status: 'Completed',
-  };
-}
+import {
+  SESSION_LOG_STATUS_OPTIONS,
+  SESSION_LOG_TYPES,
+  createSessionLogForm,
+  validateSessionLogForm,
+  createSessionLogPayload,
+} from '../../utils/sessionWorkflow';
 
 export function CoachSessionsPage() {
   const { sessions, students, saveSession, deleteSession, loading } = usePortalWithToast();
   const [status, setStatus] = useState('All');
   const [showAddSession, setShowAddSession] = useState(false);
-  const [sessionForm, setSessionForm] = useState(emptySessionForm());
+  const [sessionForm, setSessionForm] = useState(() => createSessionLogForm());
   const [formErrors, setFormErrors] = useState({});
   const [saving, setSaving] = useState(false);
   const [filterStudentId, setFilterStudentId] = useState('');
@@ -48,20 +39,14 @@ export function CoachSessionsPage() {
   const scheduledSessions = sessions.filter((session) => session.status === 'Scheduled').length;
 
   const handleAddSession = useCallback(async () => {
-    const errors = {};
-    if (!sessionForm.studentId) errors.studentId = 'Select a student';
-    if (!sessionForm.date) errors.date = 'Date is required';
-    if (!sessionForm.hours || Number(sessionForm.hours) <= 0) errors.hours = 'Enter hours';
+    const errors = validateSessionLogForm(sessionForm);
     setFormErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
     setSaving(true);
     try {
-      await saveSession({
-        ...sessionForm,
-        hours: Number(sessionForm.hours) || 0,
-      });
-      setSessionForm(emptySessionForm());
+      await saveSession(createSessionLogPayload(sessionForm));
+      setSessionForm(createSessionLogForm());
       setShowAddSession(false);
       setFormErrors({});
     } finally {
@@ -100,7 +85,7 @@ export function CoachSessionsPage() {
       {/* Controls Row */}
       <div style={{ display: 'flex', alignItems: 'center', gap: 12, marginBottom: 16, flexWrap: 'wrap' }}>
         <div className="segmented-control" style={{ marginBottom: 0 }}>
-          {statusOptions.map((option) => (
+          {SESSION_LOG_STATUS_OPTIONS.map((option) => (
             <button
               className={['segmented-control__item', option === status ? 'segmented-control__item--active' : ''].filter(Boolean).join(' ')}
               key={option}
@@ -181,7 +166,7 @@ export function CoachSessionsPage() {
                   value={sessionForm.sessionType}
                   onChange={(e) => setSessionForm((f) => ({ ...f, sessionType: e.target.value }))}
                 >
-                  {SESSION_TYPES.map((t) => <option key={t}>{t}</option>)}
+                  {SESSION_LOG_TYPES.map((t) => <option key={t}>{t}</option>)}
                 </select>
               </div>
               <div>

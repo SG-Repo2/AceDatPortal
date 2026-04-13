@@ -5,16 +5,17 @@ import { formatCurrency } from '../../utils/formatters';
 import { EmptyState } from '../../components/EmptyState';
 import { PageShell } from '../../components/common/PageShell';
 import { TableSkeleton } from '../../components/LoadingSkeleton';
+import {
+  createTeamPaymentForm,
+  validateTeamPaymentForm,
+  createTeamPaymentPayload,
+} from '../../utils/paymentWorkflow';
 
 const PAYMENT_METHODS = ['Zelle', 'Venmo', 'Cash', 'Check', 'PayPal', 'Wire', 'Other'];
 const PAYMENT_KINDS = ['Payment', 'Deposit', 'Refund', 'Adjustment', 'Charge'];
 
 function emptyPaymentForm() {
   return { date: new Date().toISOString().slice(0, 10), amount: '', method: 'Zelle', kind: 'Payment', note: '' };
-}
-
-function emptyTeamForm() {
-  return { payee: '', date: new Date().toISOString().slice(0, 10), amount: '', note: '' };
 }
 
 export function CoachPaymentsPage() {
@@ -31,7 +32,7 @@ export function CoachPaymentsPage() {
 
   const [selectedStudentId, setSelectedStudentId] = useState('');
   const [paymentForm, setPaymentForm] = useState(emptyPaymentForm());
-  const [teamForm, setTeamForm] = useState(emptyTeamForm());
+  const [teamForm, setTeamForm] = useState(() => createTeamPaymentForm());
   const [showAddPayment, setShowAddPayment] = useState(false);
   const [showAddTeam, setShowAddTeam] = useState(false);
   const [tab, setTab] = useState('students');
@@ -99,18 +100,15 @@ export function CoachPaymentsPage() {
   }, [selectedStudent, paymentForm, saveStudentPayment]);
 
   const handleAddTeamPayment = useCallback(() => {
-    const errors = {};
-    if (!teamForm.payee?.trim()) errors.payee = 'Payee name is required';
-    if (!teamForm.amount || Number(teamForm.amount) <= 0) errors.amount = 'Enter a valid amount';
-    if (!teamForm.date) errors.date = 'Date is required';
+    const errors = validateTeamPaymentForm(teamForm);
     setTeamErrors(errors);
     if (Object.keys(errors).length > 0) return;
 
     setSaving('team');
-    saveTeamPayment({ ...teamForm, amount: Number(teamForm.amount) || 0 });
+    saveTeamPayment(createTeamPaymentPayload(teamForm));
     setTimeout(() => {
       setSaving(null);
-      setTeamForm(emptyTeamForm());
+      setTeamForm(createTeamPaymentForm());
       setShowAddTeam(false);
       setTeamErrors({});
     }, 400);

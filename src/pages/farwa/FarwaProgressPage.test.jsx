@@ -38,4 +38,14 @@ describe('FarwaProgressPage', () => {
     expect(screen.queryByText('Leo Park')).not.toBeInTheDocument();
     expect(screen.getByRole('link', { name: /show all students/i })).toHaveAttribute('href', '/coach/farwa/progress');
   });
+
+  it('keeps the Farwa overview handoff even when rendered from the shared app-coach route family', () => {
+    render(
+      <MemoryRouter initialEntries={['/coach/app/progress?studentId=student-1']}>
+        <FarwaProgressPage />
+      </MemoryRouter>,
+    );
+
+    expect(screen.getByRole('link', { name: /show all students/i })).toHaveAttribute('href', '/coach/farwa/progress');
+  });
 });

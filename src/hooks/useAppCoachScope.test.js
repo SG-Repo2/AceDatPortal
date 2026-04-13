@@ -35,6 +35,10 @@ function createPortalState(overrides = {}) {
       { id: 'note-1', studentId: 'student-nadia', date: '2026-04-03' },
       { id: 'note-2', studentId: 'student-farwa', date: '2026-04-02' },
     ],
+    coachSessionNotes: [
+      { id: 'coach-note-1', studentId: 'student-nadia', date: '2026-04-03', deliverable: 'Finalize list' },
+      { id: 'coach-note-2', studentId: 'student-farwa', date: '2026-04-02', deliverable: 'Polish draft' },
+    ],
     payments: [
       { id: 'payment-1', studentId: 'student-nadia', date: '2026-04-03', amount: 200 },
       { id: 'payment-2', studentId: 'student-farwa', date: '2026-04-02', amount: 180 },
@@ -98,6 +102,7 @@ describe('useAppCoachScope', () => {
     expect(result.current.activeStudentIds).toEqual(['student-nadia']);
     expect(result.current.activeStudents.map((student) => student.name)).toEqual(['Jules Kim']);
     expect(result.current.activeMeetingNotes.map((note) => note.id)).toEqual(['note-1']);
+    expect(result.current.activeCoachSessionNotes.map((note) => note.id)).toEqual(['coach-note-1']);
     expect(result.current.activePayments.map((payment) => payment.id)).toEqual(['payment-1']);
     expect(result.current.activeTeamPayments.map((payment) => payment.id)).toEqual(['team-1', 'team-3']);
   });
@@ -115,6 +120,7 @@ describe('useAppCoachScope', () => {
     expect(result.current.isMasterView).toBe(true);
     expect(result.current.coachNames).toEqual(['Farwa', 'Nadia']);
     expect(result.current.activeStudentIds).toEqual(['student-farwa', 'student-nadia']);
+    expect(result.current.activeCoachSessionNotes.map((note) => note.id)).toEqual(['coach-note-1', 'coach-note-2']);
     expect(result.current.activeTeamPayments.map((payment) => payment.id)).toEqual(['team-1', 'team-2', 'team-3']);
     expect(result.current.activeMilestones.map((milestone) => milestone.id)).toEqual(['milestone-1', 'milestone-2']);
   });

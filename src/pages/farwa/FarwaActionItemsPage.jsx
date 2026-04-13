@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
+import { useAppCoachScope } from '../../hooks/useAppCoachScope';
 
 function emptyForm() {
   return {
@@ -13,39 +14,34 @@ function emptyForm() {
 export function FarwaActionItemsPage() {
   const {
     students,
-    coachFlags,
     saveCoachFlag,
     updateCoachFlag,
-    coachSessionNotes,
   } = usePortal();
+  const {
+    activeStudents,
+    activeStudentMap,
+    activeCoachFlags,
+    activeCoachSessionNotes,
+  } = useAppCoachScope();
 
   const [studentFilter, setStudentFilter] = useState('all');
   const [showForm, setShowForm] = useState(false);
   const [form, setForm] = useState(emptyForm());
   const [saving, setSaving] = useState(false);
 
-  // Get Farwa's student IDs
-  const farwaStudentIds = useMemo(() => {
-    return new Set(
-      (Array.isArray(students) ? students : [])
-        .filter((s) => s.coach === 'Farwa')
-        .map((s) => s.id),
-    );
-  }, [students]);
-
-  // Filter action items from coachFlags
+  // Filter action items for the active app-coach scope
   const actionItems = useMemo(() => {
-    return (Array.isArray(coachFlags) ? coachFlags : [])
-      .filter((flag) => flag.type === 'action_item' && farwaStudentIds.has(flag.studentId))
+    return (Array.isArray(activeCoachFlags) ? activeCoachFlags : [])
+      .filter((flag) => flag.type === 'action_item')
       .sort((a, b) => new Date(b.date) - new Date(a.date));
-  }, [coachFlags, farwaStudentIds]);
+  }, [activeCoachFlags]);
 
   // Auto-populate pending items from coach session notes
   const autoDetectedItems = useMemo(() => {
     const detected = [];
-    (Array.isArray(coachSessionNotes) ? coachSessionNotes : []).forEach((note) => {
-      if (!farwaStudentIds.has(note.studentId) || !note.deliverable) return;
-      const student = students.find((s) => s.id === note.studentId);
+    (Array.isArray(activeCoachSessionNotes) ? activeCoachSessionNotes : []).forEach((note) => {
+      if (!note.deliverable) return;
+      const student = activeStudentMap[note.studentId];
       detected.push({
         studentId: note.studentId,
         studentName: student?.name || 'Unknown',
@@ -54,7 +50,7 @@ export function FarwaActionItemsPage() {
       });
     });
     return detected;
-  }, [coachSessionNotes, farwaStudentIds, students]);
+  }, [activeCoachSessionNotes, activeStudentMap]);
 
   // Separate open and completed items
   const openItems = useMemo(() => {
@@ -136,10 +132,6 @@ export function FarwaActionItemsPage() {
     return 'fw-badge-pending';
   };
 
-  const farwaStudents = Array.isArray(students)
-    ? students.filter((s) => s.coach === 'Farwa')
-    : [];
-
   const formatDate = (dateStr) => {
     if (!dateStr) return '—';
     return new Date(dateStr).toLocaleDateString('en-US', {
@@ -190,8 +182,8 @@ export function FarwaActionItemsPage() {
           onChange={(e) => setStudentFilter(e.target.value)}
           style={{ width: '200px' }}
         >
-          <option value="all">All Students ({farwaStudents.length})</option>
-          {farwaStudents.map((s) => (
+          <option value="all">All Students ({activeStudents.length})</option>
+          {activeStudents.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
             </option>
@@ -219,7 +211,7 @@ export function FarwaActionItemsPage() {
                   required
                 >
                   <option value="">Select student</option>
-                  {farwaStudents.map((s) => (
+                  {activeStudents.map((s) => (
                     <option key={s.id} value={s.id}>
                       {s.name}
                     </option>

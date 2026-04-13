@@ -28,6 +28,7 @@ export function useAppCoachScope() {
     students,
     sessions,
     meetingNotes,
+    coachSessionNotes,
     payments,
     teamPayments,
     schoolLists,
@@ -140,6 +141,10 @@ export function useAppCoachScope() {
     filterRecordsByStudentIds(meetingNotes, activeStudentIdSet)
   ), [activeStudentIdSet, meetingNotes]);
 
+  const activeCoachSessionNotes = useMemo(() => (
+    filterRecordsByStudentIds(coachSessionNotes, activeStudentIdSet)
+  ), [activeStudentIdSet, coachSessionNotes]);
+
   const activePayments = useMemo(() => (
     filterRecordsByStudentIds(payments, activeStudentIdSet)
   ), [activeStudentIdSet, payments]);
@@ -183,6 +188,7 @@ export function useAppCoachScope() {
     activeStudentMap,
     activeSessions,
     activeMeetingNotes,
+    activeCoachSessionNotes,
     activePayments,
     activeTeamPayments,
     activeSchoolLists,
