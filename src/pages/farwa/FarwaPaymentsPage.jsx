@@ -2,14 +2,13 @@ import { useState, useMemo, useCallback } from 'react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { useToast } from '../../components/Toast';
 
-function emptyForm() {
+function emptyForm(payee = 'Farwa') {
   return {
+    payee,
     date: new Date().toISOString().slice(0, 10),
     amount: '',
-    from: 'Thomas',
     method: 'Zelle',
-    description: '',
-    notes: '',
+    note: '',
   };
 }
 
@@ -18,29 +17,29 @@ const FARWA_SPLIT = 0.6;
 export function FarwaPaymentsPage() {
   const {
     payments,
+    teamPayments,
     saveTeamPayment,
     deleteTeamPayment,
     currentProfile,
-    students,
     farwaStudentIds,
   } = usePortal();
   const coachName = currentProfile?.name?.split(' ')[0] || 'Farwa';
   const { showToast } = useToast();
 
   const [showForm, setShowForm] = useState(false);
-  const [form, setForm] = useState(emptyForm());
+  const [form, setForm] = useState(() => emptyForm(coachName));
   const [saving, setSaving] = useState(false);
 
   // Filter to team payouts (Farwa's payments from Thomas)
-  const teamPayments = useMemo(() => {
-    return (Array.isArray(payments) ? payments : [])
-      .filter(p => p.isTeamPayout === true && p.coachName === coachName)
+  const myTeamPayments = useMemo(() => {
+    return (Array.isArray(teamPayments) ? teamPayments : [])
+      .filter((payment) => (payment.payee || '').toLowerCase().includes(coachName.toLowerCase()))
       .sort((a, b) => new Date(b.date) - new Date(a.date));
-  }, [payments]);
+  }, [teamPayments, coachName]);
 
   // Calculate summary stats — 60% of student revenue
   const stats = useMemo(() => {
-    const totalPaidOut = teamPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+    const totalPaidOut = myTeamPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
 
     // Student revenue for Farwa's students
     const studentPayments = (Array.isArray(payments) ? payments : [])
@@ -68,12 +67,12 @@ export function FarwaPaymentsPage() {
       balance,
       thisMonthOwed,
     };
-  }, [teamPayments, payments, farwaStudentIds]);
+  }, [myTeamPayments, payments, farwaStudentIds]);
 
   const resetForm = useCallback(() => {
-    setForm(emptyForm());
+    setForm(emptyForm(coachName));
     setShowForm(false);
-  }, []);
+  }, [coachName]);
 
   const handleSubmit = useCallback((e) => {
     e.preventDefault();
@@ -83,22 +82,17 @@ export function FarwaPaymentsPage() {
     }
 
     const payload = {
-      id: `TP-${Date.now()}`,
-      studentId: null, // Team payouts aren't per-student
+      payee: form.payee || coachName,
       date: form.date,
       amount: parseFloat(form.amount),
-      kind: 'Team Payout',
-      notes: form.notes,
       method: form.method,
-      isTeamPayout: true,
-      coachName: coachName,
-      createdAt: new Date().toISOString(),
+      note: form.note.trim(),
     };
 
     setSaving(true);
     try { saveTeamPayment(payload); } finally { setSaving(false); }
     resetForm();
-  }, [form, saveTeamPayment, resetForm]);
+  }, [coachName, form, saveTeamPayment, resetForm, showToast]);
 
   const handleDelete = useCallback((payment) => {
     if (window.confirm(`Delete payment of $${parseFloat(payment.amount).toFixed(2)} from ${payment.date}?`)) {
@@ -166,7 +160,7 @@ export function FarwaPaymentsPage() {
       {/* Count & Log Button */}
       <div className="fw-flex-between">
         <div className="fw-label" style={{ marginBottom: 0 }}>
-          {teamPayments.length} payment{teamPayments.length !== 1 ? 's' : ''} logged
+          {myTeamPayments.length} payment{myTeamPayments.length !== 1 ? 's' : ''} logged
         </div>
         <button
           className="fw-btn fw-btn-gold fw-btn-sm"
@@ -210,11 +204,11 @@ export function FarwaPaymentsPage() {
                 />
               </div>
               <div className="fw-form-group">
-                <label>From</label>
+                <label>Payee</label>
                 <input
                   type="text"
-                  value={form.from}
-                  onChange={(e) => setForm({ ...form, from: e.target.value })}
+                  value={form.payee}
+                  onChange={(e) => setForm({ ...form, payee: e.target.value })}
                   disabled
                 />
               </div>
@@ -234,15 +228,6 @@ export function FarwaPaymentsPage() {
                   <option value="Other">Other</option>
                 </select>
               </div>
-              <div className="fw-form-group" style={{ flex: 1 }}>
-                <label>For (Description)</label>
-                <input
-                  type="text"
-                  placeholder="e.g., November coaching hours"
-                  value={form.description}
-                  onChange={(e) => setForm({ ...form, description: e.target.value })}
-                />
-              </div>
             </div>
 
             <div className="fw-form-row">
@@ -250,8 +235,8 @@ export function FarwaPaymentsPage() {
                 <label>Notes</label>
                 <textarea
                   placeholder="Add any additional notes..."
-                  value={form.notes}
-                  onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                  value={form.note}
+                  onChange={(e) => setForm({ ...form, note: e.target.value })}
                   style={{ minHeight: '60px' }}
                 />
               </div>
@@ -278,30 +263,28 @@ export function FarwaPaymentsPage() {
       </div>
 
       {/* Payments Table */}
-      {teamPayments.length > 0 ? (
+      {myTeamPayments.length > 0 ? (
         <div className="fw-table-wrap">
           <table className="fw-table">
             <thead>
               <tr>
                 <th>Date</th>
                 <th>Amount</th>
-                <th>From</th>
+                <th>Payee</th>
                 <th>Method</th>
-                <th>For</th>
                 <th>Notes</th>
                 <th style={{ width: '30px' }}></th>
               </tr>
             </thead>
             <tbody>
-              {teamPayments.map(payment => (
+              {myTeamPayments.map(payment => (
                 <tr key={payment.id} className="data-row">
                   <td>{formatDate(payment.date)}</td>
                   <td className="money">{formatMoney(payment.amount)}</td>
-                  <td>{payment.from || 'Thomas'}</td>
+                  <td>{payment.payee || coachName}</td>
                   <td>{payment.method || '—'}</td>
-                  <td>{payment.description || '—'}</td>
                   <td style={{ fontSize: '0.75rem', color: 'var(--fw-hint)' }}>
-                    {payment.notes ? payment.notes.substring(0, 30) + (payment.notes.length > 30 ? '...' : '') : '—'}
+                    {payment.note ? payment.note.substring(0, 30) + (payment.note.length > 30 ? '...' : '') : '—'}
                   </td>
                   <td style={{ textAlign: 'center' }}>
                     <button

@@ -9,7 +9,7 @@ import { DAT_SECTIONS, MQL_ERROR_TYPES, WEEKDAY_META } from '../../data/manualWo
 import { STUDENT_PROGRAM_OPTIONS, normalizeStudentProgram } from '../../data/packageOptions';
 import { formatCurrency, formatHours } from '../../utils/formatters';
 import { getStartOfWeek, toISODate } from '../../utils/date';
-import { getStudentUsageSummary, getStudentPaymentSummary } from '../../utils/selectors';
+import { getStudentUsageSummary } from '../../utils/selectors';
 import { KeyRound, Pencil, Check, Plus, Trash2, Clock, DollarSign } from 'lucide-react';
 
 function buildMqlSummary(entries) {
@@ -44,7 +44,7 @@ export function CoachStudentDetailPage() {
   const {
     students,
     sessions,
-    studentPayments: allPayments,
+    paymentSummaries,
     getWeeklyPlan,
     getStudentPracticeTests,
     getStudentMqlEntries,
@@ -70,15 +70,13 @@ export function CoachStudentDetailPage() {
   const mqlEntries = student ? getStudentMqlEntries(student.id) : [];
   const payments = student ? getStudentPayments(student.id) : [];
 
-  // Derived summaries — computed from session/payment logs
+  // Derived summaries — usage is calculated from sessions, billing comes
+  // from the provider's canonical payment summaries.
   const usageSummary = useMemo(
     () => student ? getStudentUsageSummary(student, sessions) : null,
     [student, sessions],
   );
-  const paymentSummary = useMemo(
-    () => student ? getStudentPaymentSummary(student, allPayments) : null,
-    [student, allPayments],
-  );
+  const paymentSummary = student ? paymentSummaries?.[student.id] || null : null;
 
   const mqlSummary = useMemo(() => buildMqlSummary(mqlEntries), [mqlEntries]);
   const totalPlanTasks = weeklyPlan?.days?.reduce((sum, day) => sum + day.tasks.length, 0) || 0;

@@ -3,7 +3,6 @@ import { DollarSign, Calendar, Clock, CreditCard } from 'lucide-react';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { PageShell } from '../../components/common/PageShell';
 import { formatCurrency } from '../../utils/formatters';
-import { getStudentPaymentSummary } from '../../utils/selectors';
 
 function formatDatePretty(dateStr) {
   if (!dateStr) return null;
@@ -45,17 +44,14 @@ function getUrgencyLabel(daysUntil) {
 }
 
 export function StudentPaymentsPage() {
-  const { currentStudent, getStudentPayments, studentPayments: allPayments } = usePortal();
+  const { currentStudent, getStudentPayments, paymentSummaries } = usePortal();
 
   const payments = useMemo(
     () => (currentStudent ? getStudentPayments(currentStudent.id) : []),
     [currentStudent, getStudentPayments],
   );
 
-  const paymentSummary = useMemo(
-    () => currentStudent ? getStudentPaymentSummary(currentStudent, allPayments) : null,
-    [currentStudent, allPayments],
-  );
+  const paymentSummary = currentStudent ? paymentSummaries?.[currentStudent.id] || null : null;
 
   if (!currentStudent) {
     return <div style={{ padding: 30, color: 'var(--text-muted)' }}>Loading your payments...</div>;

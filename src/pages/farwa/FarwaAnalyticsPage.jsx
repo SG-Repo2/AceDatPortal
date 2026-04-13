@@ -7,7 +7,7 @@ export function FarwaAnalyticsPage() {
     farwaStudentIds,
     sessions,
     meetingNotes,
-    payments,
+    teamPayments,
     milestones,
     schoolLists,
     documentStatus,
@@ -43,9 +43,9 @@ export function FarwaAnalyticsPage() {
       .reduce((sum, session) => sum + (session.hours || 0), 0);
 
     // Revenue this month
-    const revenueThisMonth = payments
+    const revenueThisMonth = teamPayments
       .filter(payment => {
-        if (!payment.isTeamPayout || payment.coachName !== 'Farwa') return false;
+        if (!(payment.payee || '').toLowerCase().includes('farwa')) return false;
         const paymentDate = new Date(payment.date);
         return paymentDate.getMonth() === currentMonth && paymentDate.getFullYear() === currentYear;
       })
@@ -57,7 +57,7 @@ export function FarwaAnalyticsPage() {
       hoursThisMonth: hoursThisMonth.toFixed(1),
       revenueThisMonth: revenueThisMonth.toFixed(2),
     };
-  }, [farwaStudents, farwaStudentIds, sessions, meetingNotes, payments]);
+  }, [farwaStudents, farwaStudentIds, sessions, meetingNotes, teamPayments]);
 
   // Build student progress matrix
   const progressMatrix = useMemo(() => {

@@ -707,6 +707,7 @@ function normalizeTeamPayment(payment) {
     payee: payment.payee || '',
     date: payment.date || toISODate(new Date()),
     amount: Number(payment.amount) || 0,
+    method: payment.method || 'Manual',
     note: payment.note || '',
     isTeamPayout: true,
   };

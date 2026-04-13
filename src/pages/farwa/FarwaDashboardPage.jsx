@@ -23,6 +23,7 @@ export function FarwaDashboardPage() {
     sessions,
     meetingNotes,
     payments,
+    teamPayments,
     schoolLists,
     milestones,
     coachFlags,
@@ -607,8 +608,8 @@ export function FarwaDashboardPage() {
               const thisMonthEarnings = thisMonthRevenue * FARWA_SPLIT;
 
               // Also include direct team payouts already received
-              const directPayouts = payments
-                .filter(p => p.isTeamPayout && p.coachName === 'Farwa')
+              const directPayouts = teamPayments
+                .filter((payment) => (payment.payee || '').toLowerCase().includes('farwa'))
                 .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
 
               return (
