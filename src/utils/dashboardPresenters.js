@@ -456,9 +456,21 @@ export function buildFarwaActivityFeed({ farwaStudentIds, meetingNotes, schoolLi
 /**
  * Calculate Farwa's sessions this month + earnings.
  */
-export function buildFarwaEarnings({ farwaStudentIds, payments, teamPayments, sessions, meetingNotes }) {
+export function buildFarwaEarnings({
+  farwaStudentIds,
+  payments,
+  teamPayments,
+  sessions,
+  meetingNotes,
+  coachNames = ['Farwa'],
+}) {
   const FARWA_SPLIT = 0.6;
   const now = new Date();
+  const normalizedCoachNames = [...new Set(
+    asArray(coachNames)
+      .map((name) => String(name || '').trim().toLowerCase())
+      .filter(Boolean),
+  )];
   const isThisMonth = (dateStr) => {
     if (!dateStr) return false;
     const d = new Date(dateStr);
@@ -483,7 +495,7 @@ export function buildFarwaEarnings({ farwaStudentIds, payments, teamPayments, se
     .filter((p) => isThisMonth(p.date))
     .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0) * FARWA_SPLIT;
   const directPayouts = asArray(teamPayments)
-    .filter((p) => (p.payee || '').toLowerCase().includes('farwa'))
+    .filter((p) => normalizedCoachNames.some((coachName) => String(p.payee || '').toLowerCase().includes(coachName)))
     .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
 
   return {

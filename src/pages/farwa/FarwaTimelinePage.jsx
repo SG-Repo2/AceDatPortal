@@ -1,23 +1,16 @@
 import { useState, useMemo } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { useAppCoachScope } from '../../hooks/useAppCoachScope';
 
 export function FarwaTimelinePage() {
   const {
-    students,
-    schoolLists,
-    milestones,
-  } = usePortal();
+    activeStudents,
+    activeStudentIdSet,
+    activeStudentMap,
+    activeSchoolLists,
+    activeMilestones,
+  } = useAppCoachScope();
 
   const [studentFilter, setStudentFilter] = useState('all');
-
-  // Get Farwa's student IDs
-  const farwaStudentIds = useMemo(() => {
-    return new Set(
-      (Array.isArray(students) ? students : [])
-        .filter((s) => s.coach === 'Farwa')
-        .map((s) => s.id),
-    );
-  }, [students]);
 
   // Collect all timeline events
   const timelineEvents = useMemo(() => {
@@ -26,9 +19,9 @@ export function FarwaTimelinePage() {
     now.setHours(0, 0, 0, 0);
 
     // School list deadlines
-    (Array.isArray(schoolLists) ? schoolLists : []).forEach((sl) => {
-      if (!farwaStudentIds.has(sl.studentId) || !sl.deadline) return;
-      const student = students.find((s) => s.id === sl.studentId);
+    activeSchoolLists.forEach((sl) => {
+      if (!activeStudentIdSet.has(sl.studentId) || !sl.deadline) return;
+      const student = activeStudentMap[sl.studentId];
       events.push({
         date: new Date(sl.deadline),
         studentId: sl.studentId,
@@ -40,9 +33,9 @@ export function FarwaTimelinePage() {
     });
 
     // Milestone target dates
-    (Array.isArray(milestones) ? milestones : []).forEach((m) => {
-      if (!farwaStudentIds.has(m.studentId) || !m.targetDate) return;
-      const student = students.find((s) => s.id === m.studentId);
+    activeMilestones.forEach((m) => {
+      if (!activeStudentIdSet.has(m.studentId) || !m.targetDate) return;
+      const student = activeStudentMap[m.studentId];
       events.push({
         date: new Date(m.targetDate),
         studentId: m.studentId,
@@ -54,8 +47,8 @@ export function FarwaTimelinePage() {
     });
 
     // Next payment dates
-    (Array.isArray(students) ? students : []).forEach((student) => {
-      if (!farwaStudentIds.has(student.id) || !student.nextPaymentDate) return;
+    activeStudents.forEach((student) => {
+      if (!activeStudentIdSet.has(student.id) || !student.nextPaymentDate) return;
       events.push({
         date: new Date(student.nextPaymentDate),
         studentId: student.id,
@@ -70,7 +63,7 @@ export function FarwaTimelinePage() {
     return events
       .filter((e) => e.date >= now)
       .sort((a, b) => a.sort - b.sort);
-  }, [schoolLists, milestones, students, farwaStudentIds]);
+  }, [activeMilestones, activeSchoolLists, activeStudentIdSet, activeStudentMap, activeStudents]);
 
   // Filter events by student
   const filteredEvents = useMemo(() => {
@@ -152,10 +145,6 @@ export function FarwaTimelinePage() {
     return `${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${end.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
   };
 
-  const farwaStudents = Array.isArray(students)
-    ? students.filter((s) => s.coach === 'Farwa')
-    : [];
-
   return (
     <div className="fw-page">
       <div className="fw-label">Timeline</div>
@@ -201,8 +190,8 @@ export function FarwaTimelinePage() {
           onChange={(e) => setStudentFilter(e.target.value)}
           style={{ width: '200px' }}
         >
-          <option value="all">All Students ({farwaStudents.length})</option>
-          {farwaStudents.map((s) => (
+          <option value="all">All Students ({activeStudents.length})</option>
+          {activeStudents.map((s) => (
             <option key={s.id} value={s.id}>
               {s.name}
             </option>

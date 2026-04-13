@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { usePortal } from '../app/providers/PortalProvider';
 import { COACH_SPECIALTIES } from '../config/coachProfiles';
+import { useAppCoachScope } from './useAppCoachScope';
 import {
   buildFarwaActivityFeed,
   buildFarwaEarnings,
@@ -20,112 +20,82 @@ export function useDashboardData(config) {
     : (config || {});
 
   const {
-    students,
-    coachProfile,
-    farwaStudentIds,
-    appCoachingStudents,
-    appCoachingStudentIds,
-    myAppCoachingStudents,
-    myAppCoachingStudentIds,
-    sessions,
-    meetingNotes,
-    payments,
-    teamPayments,
-    schoolLists,
-    milestones,
-    coachFlags,
-    cycleStages,
-    personalStatements,
+    coachNames,
     loading,
-  } = usePortal();
-
-  const scopedStudents = useMemo(() => {
-    if (options.specialty !== COACH_SPECIALTIES.APP_COACH) return [];
-    if (coachProfile?.isMaster) return appCoachingStudents;
-    if ((myAppCoachingStudents || []).length > 0) return myAppCoachingStudents;
-    return students.filter((student) => farwaStudentIds.includes(student.id));
-  }, [
-    options.specialty,
-    coachProfile,
-    appCoachingStudents,
-    myAppCoachingStudents,
-    students,
-    farwaStudentIds,
-  ]);
-
-  const scopedStudentIds = useMemo(() => {
-    if (options.specialty !== COACH_SPECIALTIES.APP_COACH) return [];
-    if (coachProfile?.isMaster) return appCoachingStudentIds;
-    if ((myAppCoachingStudentIds || []).length > 0) return myAppCoachingStudentIds;
-    return farwaStudentIds;
-  }, [
-    options.specialty,
-    coachProfile,
-    appCoachingStudentIds,
-    myAppCoachingStudentIds,
-    farwaStudentIds,
-  ]);
+    activeStudents,
+    activeStudentIds,
+    activeSessions,
+    activeMeetingNotes,
+    activePayments,
+    activeTeamPayments,
+    activeSchoolLists,
+    activeMilestones,
+    activeCoachFlags,
+    activeCycleStages,
+    activePersonalStatements,
+  } = useAppCoachScope();
 
   const specialtyDashboard = useMemo(() => {
     if (options.specialty !== COACH_SPECIALTIES.APP_COACH) return null;
 
-    const nameOf = createStudentNameResolver(students);
+    const nameOf = createStudentNameResolver(activeStudents);
 
     return {
       loading,
-      farwaStudents: scopedStudents,
+      farwaStudents: activeStudents,
       stats: buildFarwaStats({
-        farwaStudents: scopedStudents,
-        farwaStudentIds: scopedStudentIds,
-        schoolLists,
-        milestones,
-        personalStatements,
-        coachFlags,
+        farwaStudents: activeStudents,
+        farwaStudentIds: activeStudentIds,
+        schoolLists: activeSchoolLists,
+        milestones: activeMilestones,
+        personalStatements: activePersonalStatements,
+        coachFlags: activeCoachFlags,
       }),
       urgentItems: buildFarwaUrgentItems({
-        farwaStudentIds: scopedStudentIds,
-        schoolLists,
-        milestones,
-        personalStatements,
-        coachFlags,
+        farwaStudentIds: activeStudentIds,
+        schoolLists: activeSchoolLists,
+        milestones: activeMilestones,
+        personalStatements: activePersonalStatements,
+        coachFlags: activeCoachFlags,
         nameOf,
       }),
-      studentSnapshots: buildFarwaStudentSnapshots(scopedStudents, {
-        schoolLists,
-        milestones,
-        cycleStages,
-        meetingNotes,
+      studentSnapshots: buildFarwaStudentSnapshots(activeStudents, {
+        schoolLists: activeSchoolLists,
+        milestones: activeMilestones,
+        cycleStages: activeCycleStages,
+        meetingNotes: activeMeetingNotes,
       }),
       recentActivity: buildFarwaActivityFeed({
-        farwaStudentIds: scopedStudentIds,
-        meetingNotes,
-        schoolLists,
-        milestones,
-        personalStatements,
+        farwaStudentIds: activeStudentIds,
+        meetingNotes: activeMeetingNotes,
+        schoolLists: activeSchoolLists,
+        milestones: activeMilestones,
+        personalStatements: activePersonalStatements,
         nameOf,
       }),
       earnings: buildFarwaEarnings({
-        farwaStudentIds: scopedStudentIds,
-        payments,
-        teamPayments,
-        sessions,
-        meetingNotes,
+        farwaStudentIds: activeStudentIds,
+        payments: activePayments,
+        teamPayments: activeTeamPayments,
+        sessions: activeSessions,
+        meetingNotes: activeMeetingNotes,
+        coachNames,
       }),
     };
   }, [
     options.specialty,
-    students,
-    scopedStudents,
-    scopedStudentIds,
-    sessions,
-    meetingNotes,
-    payments,
-    teamPayments,
-    schoolLists,
-    milestones,
-    coachFlags,
-    cycleStages,
-    personalStatements,
+    coachNames,
+    activeStudents,
+    activeStudentIds,
+    activeSessions,
+    activeMeetingNotes,
+    activePayments,
+    activeTeamPayments,
+    activeSchoolLists,
+    activeMilestones,
+    activeCoachFlags,
+    activeCycleStages,
+    activePersonalStatements,
     loading,
   ]);
 

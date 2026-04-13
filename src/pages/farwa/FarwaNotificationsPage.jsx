@@ -1,24 +1,19 @@
 import { useState, useMemo } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { useAppCoachScope } from '../../hooks/useAppCoachScope';
 
 export function FarwaNotificationsPage() {
   const {
-    students,
-    farwaStudentIds,
-    schoolLists,
-    milestones,
-    meetingNotes,
-    documentStatus,
-    payments,
-    coachFlags,
-  } = usePortal();
+    activeStudents,
+    activeStudentMap,
+    activeSchoolLists,
+    activeMilestones,
+    activeMeetingNotes,
+    activeDocumentStatus,
+    activePayments,
+    activeCoachFlags,
+  } = useAppCoachScope();
 
   const [filterType, setFilterType] = useState('All');
-
-  const farwaStudents = useMemo(
-    () => students.filter(s => farwaStudentIds.includes(s.id)),
-    [students, farwaStudentIds],
-  );
 
   // Generate notifications from all data sources
   const notifications = useMemo(() => {
@@ -27,9 +22,8 @@ export function FarwaNotificationsPage() {
     today.setHours(0, 0, 0, 0);
 
     // a) DEADLINE ALERTS from schoolLists
-    schoolLists.forEach(school => {
-      if (!farwaStudentIds.includes(school.studentId)) return;
-      const student = farwaStudents.find(s => s.id === school.studentId);
+    activeSchoolLists.forEach((school) => {
+      const student = activeStudentMap[school.studentId];
       if (!student || !school.deadline) return;
 
       const deadlineDate = new Date(school.deadline);
@@ -64,12 +58,12 @@ export function FarwaNotificationsPage() {
     });
 
     // b) MILESTONE ALERTS
-    farwaStudents.forEach(student => {
-      const studentMilestones = milestones.filter(m => m.studentId === student.id);
-      const overdueMilestones = studentMilestones.filter(m => {
-        if (m.status === 'completed') return false;
-        if (!m.targetDate) return false;
-        const targetDate = new Date(m.targetDate);
+    activeStudents.forEach((student) => {
+      const studentMilestones = activeMilestones.filter((milestone) => milestone.studentId === student.id);
+      const overdueMilestones = studentMilestones.filter((milestone) => {
+        if (milestone.status === 'completed') return false;
+        if (!milestone.targetDate) return false;
+        const targetDate = new Date(milestone.targetDate);
         return targetDate < today;
       });
 
@@ -87,22 +81,22 @@ export function FarwaNotificationsPage() {
         });
       }
 
-      const completedRecently = studentMilestones.filter(m => {
-        if (m.status !== 'completed') return false;
-        if (!m.completedDate) return false;
-        const completedDate = new Date(m.completedDate);
+      const completedRecently = studentMilestones.filter((milestone) => {
+        if (milestone.status !== 'completed') return false;
+        if (!milestone.completedDate) return false;
+        const completedDate = new Date(milestone.completedDate);
         const daysSince = Math.floor((today - completedDate) / (1000 * 60 * 60 * 24));
         return daysSince === 0;
       });
 
       if (completedRecently.length > 0) {
-        completedRecently.forEach(m => {
+        completedRecently.forEach((milestone) => {
           notifs.push({
-            id: `milestone-completed-${m.id}`,
+            id: `milestone-completed-${milestone.id}`,
             type: 'Milestones',
             priority: 'Info',
             icon: '✅',
-            title: `${student.name} completed: ${m.title}`,
+            title: `${student.name} completed: ${milestone.title}`,
             description: 'Great progress!',
             studentId: student.id,
             studentName: student.name,
@@ -113,9 +107,9 @@ export function FarwaNotificationsPage() {
     });
 
     // c) SESSION ALERTS
-    farwaStudents.forEach(student => {
-      const lastNote = meetingNotes
-        .filter(n => n.studentId === student.id)
+    activeStudents.forEach((student) => {
+      const lastNote = activeMeetingNotes
+        .filter((note) => note.studentId === student.id)
         .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
 
       if (lastNote) {
@@ -164,9 +158,9 @@ export function FarwaNotificationsPage() {
     });
 
     // d) DOCUMENT ALERTS
-    farwaStudents.forEach(student => {
-      const studentDocs = documentStatus.filter(d => d.studentId === student.id);
-      const inProgressDocs = studentDocs.filter(d => d.status === 'in_progress');
+    activeStudents.forEach((student) => {
+      const studentDocs = activeDocumentStatus.filter((doc) => doc.studentId === student.id);
+      const inProgressDocs = studentDocs.filter((doc) => doc.status === 'in_progress');
 
       if (inProgressDocs.length > 0) {
         notifs.push({
@@ -184,8 +178,8 @@ export function FarwaNotificationsPage() {
     });
 
     // e) PAYMENT ALERTS
-    farwaStudents.forEach(student => {
-      const studentPayment = payments.find(p => p.studentId === student.id);
+    activeStudents.forEach((student) => {
+      const studentPayment = activePayments.find((payment) => payment.studentId === student.id);
       if (!studentPayment) return;
 
       if (studentPayment.dueDate) {
@@ -222,11 +216,11 @@ export function FarwaNotificationsPage() {
     });
 
     // f) ACTION ITEM ALERTS
-    const actionItemFlags = (coachFlags || []).filter(f => f.type === 'action_item' && farwaStudentIds.includes(f.studentId));
+    const actionItemFlags = activeCoachFlags.filter((flag) => flag.type === 'action_item');
     const overdueActionItems = {};
 
-    actionItemFlags.forEach(flag => {
-      const student = farwaStudents.find(s => s.id === flag.studentId);
+    actionItemFlags.forEach((flag) => {
+      const student = activeStudentMap[flag.studentId];
       if (!student) return;
 
       if (flag.dueDate) {
@@ -241,7 +235,7 @@ export function FarwaNotificationsPage() {
     });
 
     Object.entries(overdueActionItems).forEach(([studentId, items]) => {
-      const student = farwaStudents.find(s => s.id === studentId);
+      const student = activeStudentMap[studentId];
       if (student && items.length > 0) {
         notifs.push({
           id: `action-items-overdue-${studentId}`,
@@ -259,14 +253,14 @@ export function FarwaNotificationsPage() {
 
     return notifs;
   }, [
-    farwaStudentIds,
-    farwaStudents,
-    schoolLists,
-    milestones,
-    meetingNotes,
-    documentStatus,
-    payments,
-    coachFlags,
+    activeCoachFlags,
+    activeDocumentStatus,
+    activeMeetingNotes,
+    activeMilestones,
+    activePayments,
+    activeSchoolLists,
+    activeStudentMap,
+    activeStudents,
   ]);
 
   // Filter notifications
@@ -406,7 +400,7 @@ export function FarwaNotificationsPage() {
       )}
 
       {/* Empty State for No Students */}
-      {farwaStudents.length === 0 && (
+      {activeStudents.length === 0 && (
         <div className="fw-note">
           <strong>No students in your roster yet.</strong> Notifications will appear once students are assigned to you.
         </div>

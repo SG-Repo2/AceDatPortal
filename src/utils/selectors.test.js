@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
+  filterRecordsByStudentIds,
+  filterTeamPaymentsByCoachNames,
   getCoachDashboardSnapshot,
   getDerivedStudent,
   getStudentPaymentSummary,
@@ -8,6 +10,26 @@ import {
 } from './selectors';
 
 describe('derived student summaries', () => {
+  it('filters record collections by scoped student ids', () => {
+    const records = filterRecordsByStudentIds([
+      { id: 'rec-1', studentId: 'S01' },
+      { id: 'rec-2', studentId: 'S02' },
+      { id: 'rec-3', studentId: 'S03' },
+    ], new Set(['S01', 'S03']));
+
+    expect(records.map((record) => record.id)).toEqual(['rec-1', 'rec-3']);
+  });
+
+  it('filters coach payouts by coach name and sorts newest-first', () => {
+    const payouts = filterTeamPaymentsByCoachNames([
+      { id: 'team-1', payee: 'Farwa', date: '2026-04-01', amount: 100 },
+      { id: 'team-2', payee: 'Nadia bonus', date: '2026-04-03', amount: 120 },
+      { id: 'team-3', payee: 'Coach NAdia', date: '2026-04-02', amount: 90 },
+    ], ['nadia']);
+
+    expect(payouts.map((payment) => payment.id)).toEqual(['team-2', 'team-3']);
+  });
+
   it('falls back to stored package usage when no sessions exist', () => {
     const summary = getStudentUsageSummary({
       id: 'S01',

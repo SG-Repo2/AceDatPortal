@@ -1,46 +1,40 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { useAppCoachScope } from '../../hooks/useAppCoachScope';
 
 export function FarwaStudentsPage() {
   const {
-    students,
-    farwaStudentIds,
-    sessions,
-    meetingNotes,
-    payments,
-  } = usePortal();
+    activeStudents,
+    activeSessions,
+    activeMeetingNotes,
+    activePayments,
+  } = useAppCoachScope();
 
   const FARWA_SPLIT = 0.6;
-
-  // Filter to only Farwa's students
-  const farwaStudents = useMemo(() => {
-    return students.filter(s => farwaStudentIds.includes(s.id));
-  }, [students, farwaStudentIds]);
 
   // Per-student stats
   const studentStats = useMemo(() => {
     const map = {};
-    farwaStudents.forEach(s => {
+    activeStudents.forEach((student) => {
       // Total hours logged
-      const hours = sessions
-        .filter(sess => sess.studentId === s.id)
-        .reduce((sum, sess) => sum + (sess.hours || 0), 0);
+      const hours = activeSessions
+        .filter((session) => session.studentId === student.id)
+        .reduce((sum, session) => sum + (session.hours || 0), 0);
 
       // Session count
-      const sessionCount = meetingNotes.filter(n => n.studentId === s.id).length;
+      const sessionCount = activeMeetingNotes.filter((note) => note.studentId === student.id).length;
 
       // Last session date
-      const lastSession = meetingNotes
-        .filter(n => n.studentId === s.id && n.date)
+      const lastSession = activeMeetingNotes
+        .filter((note) => note.studentId === student.id && note.date)
         .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
 
       // Student revenue + Farwa's 60%
-      const studentRevenue = (Array.isArray(payments) ? payments : [])
-        .filter(p => !p.isTeamPayout && p.studentId === s.id)
-        .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
+      const studentRevenue = activePayments
+        .filter((payment) => !payment.isTeamPayout && payment.studentId === student.id)
+        .reduce((sum, payment) => sum + (parseFloat(payment.amount) || 0), 0);
 
-      map[s.id] = {
+      map[student.id] = {
         hours,
         sessionCount,
         lastSession: lastSession?.date || null,
@@ -48,7 +42,7 @@ export function FarwaStudentsPage() {
       };
     });
     return map;
-  }, [farwaStudents, sessions, meetingNotes, payments]);
+  }, [activeMeetingNotes, activePayments, activeSessions, activeStudents]);
 
   const formatDate = (dateStr) => {
     if (!dateStr) return '—';
@@ -82,7 +76,7 @@ export function FarwaStudentsPage() {
             </tr>
           </thead>
           <tbody>
-            {farwaStudents.map(student => {
+            {activeStudents.map((student) => {
               const s = studentStats[student.id] || {};
               return (
                 <tr key={student.id} className="data-row">
@@ -113,7 +107,7 @@ export function FarwaStudentsPage() {
       </div>
 
       {/* Empty state fallback */}
-      {farwaStudents.length === 0 && (
+      {activeStudents.length === 0 && (
         <div className="fw-note fw-note-green">
           No students assigned yet. Check back when Thomas adds students to your roster.
         </div>

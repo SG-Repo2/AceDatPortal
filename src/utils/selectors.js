@@ -33,6 +33,14 @@ function buildStudentRecordMap(records, sorter) {
   return byStudentId;
 }
 
+function normalizeStringList(values) {
+  return [...new Set(
+    (Array.isArray(values) ? values : [values])
+      .map((value) => String(value || '').trim().toLowerCase())
+      .filter(Boolean),
+  )];
+}
+
 function getMqlStatsFromEntries(entries = []) {
   return entries.reduce((collection, entry) => {
     collection[entry.section] = (collection[entry.section] || 0) + 1;
@@ -106,6 +114,27 @@ export function getStudentMap(students) {
     collection[student.id] = student;
     return collection;
   }, {});
+}
+
+export function filterRecordsByStudentIds(records, studentIds) {
+  const studentIdSet = studentIds instanceof Set
+    ? studentIds
+    : new Set(Array.isArray(studentIds) ? studentIds : []);
+
+  if (studentIdSet.size === 0) return [];
+
+  return (Array.isArray(records) ? records : []).filter((record) => studentIdSet.has(record?.studentId));
+}
+
+export function filterTeamPaymentsByCoachNames(teamPayments, coachNames) {
+  const normalizedCoachNames = normalizeStringList(coachNames);
+
+  if (normalizedCoachNames.length === 0) return [];
+
+  return [...(Array.isArray(teamPayments) ? teamPayments : []).filter((payment) => {
+    const payee = String(payment?.payee || '').toLowerCase();
+    return normalizedCoachNames.some((coachName) => payee.includes(coachName));
+  })].sort((left, right) => compareByDateDesc(left.date, right.date));
 }
 
 export function getStudentPayments(payments, studentId) {

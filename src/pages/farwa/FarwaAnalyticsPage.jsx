@@ -1,93 +1,83 @@
-import { useState, useMemo } from 'react';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { useMemo } from 'react';
+import { useAppCoachScope } from '../../hooks/useAppCoachScope';
 
 export function FarwaAnalyticsPage() {
   const {
-    students,
-    farwaStudentIds,
-    sessions,
-    meetingNotes,
-    teamPayments,
-    milestones,
-    schoolLists,
-    documentStatus,
-  } = usePortal();
-
-  // Filter to Farwa's students
-  const farwaStudents = useMemo(
-    () => students.filter(s => farwaStudentIds.includes(s.id)),
-    [students, farwaStudentIds],
-  );
+    activeStudents,
+    activeSessions,
+    activeMeetingNotes,
+    activeTeamPayments,
+    activeMilestones,
+    activeSchoolLists,
+    activeDocumentStatus,
+  } = useAppCoachScope();
 
   // Compute key metrics
   const metrics = useMemo(() => {
-    const activeStudents = farwaStudents.length;
+    const activeStudentCount = activeStudents.length;
 
     // Sessions this month
     const now = new Date();
     const currentMonth = now.getMonth();
     const currentYear = now.getFullYear();
-    const sessionsThisMonth = meetingNotes.filter(note => {
-      if (!farwaStudentIds.includes(note.studentId)) return false;
+    const sessionsThisMonth = activeMeetingNotes.filter((note) => {
       const noteDate = new Date(note.date);
       return noteDate.getMonth() === currentMonth && noteDate.getFullYear() === currentYear;
     }).length;
 
     // Hours this month
-    const hoursThisMonth = sessions
-      .filter(session => {
-        if (!farwaStudentIds.includes(session.studentId)) return false;
+    const hoursThisMonth = activeSessions
+      .filter((session) => {
         const sessionDate = new Date(session.date || session.sessionDate || '');
         return sessionDate.getMonth() === currentMonth && sessionDate.getFullYear() === currentYear;
       })
       .reduce((sum, session) => sum + (session.hours || 0), 0);
 
     // Revenue this month
-    const revenueThisMonth = teamPayments
-      .filter(payment => {
-        if (!(payment.payee || '').toLowerCase().includes('farwa')) return false;
+    const revenueThisMonth = activeTeamPayments
+      .filter((payment) => {
         const paymentDate = new Date(payment.date);
         return paymentDate.getMonth() === currentMonth && paymentDate.getFullYear() === currentYear;
       })
       .reduce((sum, payment) => sum + (parseFloat(payment.amount) || 0), 0);
 
     return {
-      activeStudents,
+      activeStudents: activeStudentCount,
       sessionsThisMonth,
       hoursThisMonth: hoursThisMonth.toFixed(1),
       revenueThisMonth: revenueThisMonth.toFixed(2),
     };
-  }, [farwaStudents, farwaStudentIds, sessions, meetingNotes, teamPayments]);
+  }, [activeMeetingNotes, activeSessions, activeStudents, activeTeamPayments]);
 
   // Build student progress matrix
   const progressMatrix = useMemo(() => {
-    return farwaStudents.map(student => {
-      const studentMilestones = milestones.filter(m => m.studentId === student.id);
-      const milestonesDone = studentMilestones.filter(m => m.status === 'completed').length;
+    return activeStudents.map((student) => {
+      const studentMilestones = activeMilestones.filter((milestone) => milestone.studentId === student.id);
+      const milestonesDone = studentMilestones.filter((milestone) => milestone.status === 'completed').length;
       const milestonesPercent = studentMilestones.length > 0
         ? Math.round((milestonesDone / studentMilestones.length) * 100)
         : 0;
 
       // Document status: PS, Resume, Supplements, Activities
-      const docStatus = documentStatus.filter(d => d.studentId === student.id);
+      const docStatus = activeDocumentStatus.filter((doc) => doc.studentId === student.id);
       const docMap = {};
-      docStatus.forEach(d => {
-        if (d.documentType === 'Personal Statement') docMap.ps = d.status;
-        if (d.documentType === 'Resume') docMap.resume = d.status;
-        if (d.documentType === 'Supplements') docMap.supps = d.status;
-        if (d.documentType === 'Activities') docMap.activities = d.status;
+      docStatus.forEach((doc) => {
+        if (doc.documentType === 'Personal Statement') docMap.ps = doc.status;
+        if (doc.documentType === 'Resume') docMap.resume = doc.status;
+        if (doc.documentType === 'Supplements') docMap.supps = doc.status;
+        if (doc.documentType === 'Activities') docMap.activities = doc.status;
       });
 
       // Cycle stage (highest reached)
-      const studentSchools = schoolLists.filter(s => s.studentId === student.id);
+      const studentSchools = activeSchoolLists.filter((school) => school.studentId === student.id);
       let cycleStage = 'Not Started';
-      if (studentSchools.some(s => s.appSubmitted)) cycleStage = 'Submitted';
-      else if (studentSchools.some(s => s.appCompleted)) cycleStage = 'Completed';
+      if (studentSchools.some((school) => school.appSubmitted)) cycleStage = 'Submitted';
+      else if (studentSchools.some((school) => school.appCompleted)) cycleStage = 'Completed';
       else if (studentSchools.length > 0) cycleStage = 'In Progress';
 
       // Last session
-      const lastNote = meetingNotes
-        .filter(n => n.studentId === student.id)
+      const lastNote = activeMeetingNotes
+        .filter((note) => note.studentId === student.id)
         .sort((a, b) => new Date(b.date) - new Date(a.date))[0];
       const lastSessionDate = lastNote ? new Date(lastNote.date) : null;
 
@@ -118,7 +108,7 @@ export function FarwaAnalyticsPage() {
         status,
       };
     });
-  }, [farwaStudents, milestones, documentStatus, schoolLists, meetingNotes]);
+  }, [activeDocumentStatus, activeMeetingNotes, activeMilestones, activeSchoolLists, activeStudents]);
 
   // Session type breakdown
   const sessionBreakdown = useMemo(() => {
@@ -129,17 +119,17 @@ export function FarwaAnalyticsPage() {
       'Other': 0,
     };
 
-    meetingNotes
-      .filter(n => farwaStudentIds.includes(n.studentId))
-      .forEach(n => {
-        const type = n.sessionType || 'Other';
-        if (breakdown.hasOwnProperty(type)) {
-          breakdown[type]++;
-        }
-      });
+    activeMeetingNotes.forEach((note) => {
+      const type = note.sessionType || 'Other';
+      if (Object.prototype.hasOwnProperty.call(breakdown, type)) {
+        breakdown[type] += 1;
+      } else {
+        breakdown.Other += 1;
+      }
+    });
 
     return breakdown;
-  }, [meetingNotes, farwaStudentIds]);
+  }, [activeMeetingNotes]);
 
   const totalSessions = Object.values(sessionBreakdown).reduce((a, b) => a + b, 0);
 

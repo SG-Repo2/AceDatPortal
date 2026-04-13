@@ -91,7 +91,7 @@ export function LoginPage() {
                 <input
                   type={showPw ? 'text' : 'password'}
                   className="form-input"
-                  placeholder={'\u2022\u2022\u2022\u2022\u2022\u2022\u2022\u2022'}
+                  placeholder={'Enter your password'}
                   value={password}
                   onChange={(e) => { setPassword(e.target.value); setError(''); }}
                   autoComplete="current-password"
