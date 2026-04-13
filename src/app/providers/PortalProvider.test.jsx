@@ -1,5 +1,7 @@
-import { describe, expect, it } from 'vitest';
-import { __testables } from './PortalProvider';
+import { describe, expect, it, vi } from 'vitest';
+import React from 'react';
+import { render } from '@testing-library/react';
+import { PortalProvider, usePortal, __testables } from './PortalProvider';
 
 const {
   normalizeStudent,
@@ -249,5 +251,378 @@ describe('student sync payload helpers', () => {
     });
     expect(updates).not.toHaveProperty('usedHours');
     expect(updates).not.toHaveProperty('remainingHours');
+  });
+});
+
+// ═══════════════════════════════════════════════════════════════════
+// Active-Flow Contract Characterization Tests
+// ═══════════════════════════════════════════════════════════════════
+// These tests freeze the public surface of usePortal() for active
+// routed flows. Any internal provider decomposition must keep these
+// keys present. If a key is intentionally removed, the corresponding
+// consumer page must be updated in the same PR.
+// ═══════════════════════════════════════════════════════════════════
+
+function captureContextValue() {
+  let captured = null;
+  function Consumer() {
+    captured = usePortal();
+    return null;
+  }
+  render(
+    <PortalProvider>
+      <Consumer />
+    </PortalProvider>,
+  );
+  return captured;
+}
+
+describe('Active-flow provider contract — context shape', () => {
+  let ctx;
+
+  beforeAll(() => {
+    // Suppress expected console noise from missing env vars / demo mode
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    ctx = captureContextValue();
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
+  // ── Auth / session keys (App.jsx, LoginPage, PortalLayout) ──────
+  it('exposes auth and session keys used by route guards and layout', () => {
+    const authKeys = [
+      'session',
+      'loading',
+      'coachProfile',
+      'currentProfile',
+      'isDemoMode',
+      'loginWithCredentials',
+      'logout',
+    ];
+    for (const key of authKeys) {
+      expect(ctx).toHaveProperty(key);
+    }
+  });
+
+  // ── Bootstrap / error / sync keys (DemoModeBanner, PortalLayout) ─
+  it('exposes bootstrap, error, and sync keys', () => {
+    const bootstrapKeys = [
+      'dataLoadError',
+      'dataIntegrityWarnings',
+      'error',
+      'syncPending',
+      'clearError',
+    ];
+    for (const key of bootstrapKeys) {
+      expect(ctx).toHaveProperty(key);
+    }
+  });
+
+  // ── Core student data (coach pages, student pages) ──────────────
+  it('exposes core student and session data keys', () => {
+    const coreDataKeys = [
+      'students',
+      'currentStudent',
+      'sessions',
+      'mqlEntries',
+      'practiceTests',
+      'weeklyPlan',
+      'weeklyPlans',
+      'weeklyPlanHistory',
+      'taskCompletion',
+      'notes',
+    ];
+    for (const key of coreDataKeys) {
+      expect(ctx).toHaveProperty(key);
+    }
+  });
+
+  // ── Payment keys (coach/student payments pages) ─────────────────
+  it('exposes payment data and mutation keys', () => {
+    const paymentKeys = [
+      'payments',
+      'studentPayments',
+      'teamPayments',
+      'paymentSummaries',
+      'getStudentPayments',
+      'saveStudentPayment',
+      'deleteStudentPayment',
+      'saveTeamPayment',
+      'deleteTeamPayment',
+    ];
+    for (const key of paymentKeys) {
+      expect(ctx).toHaveProperty(key);
+    }
+  });
+
+  // ── Coach scoping keys (useDashboardData, useSubjectCoachScope) ─
+  it('exposes coach scoping keys used by dashboard hooks', () => {
+    const scopingKeys = [
+      'farwaStudentIds',
+      'sarahStudentIds',
+      'appCoachingStudents',
+      'appCoachingStudentIds',
+      'myAppCoachingStudents',
+      'myAppCoachingStudentIds',
+      'subjectCoachingStudents',
+      'subjectCoachingStudentIds',
+      'mySubjectCoachingStudents',
+      'mySubjectCoachingStudentIds',
+      'subjectCoachNames',
+      'myAssignedStudents',
+      'myAssignedStudentIds',
+    ];
+    for (const key of scopingKeys) {
+      expect(ctx).toHaveProperty(key);
+    }
+  });
+
+  // ── Farwa domain data (farwa/* pages) ───────────────────────────
+  it('exposes Farwa domain data keys used by farwa pages', () => {
+    const farwaDataKeys = [
+      'applications',
+      'personalStatements',
+      'meetingNotes',
+      'schoolLists',
+      'milestones',
+      'coachFlags',
+      'cycleStages',
+      'documentStatus',
+      'coachSessionNotes',
+    ];
+    for (const key of farwaDataKeys) {
+      expect(ctx).toHaveProperty(key);
+    }
+  });
+
+  // ── App Strategy data (coach/app-strategy/* pages) ──────────────
+  it('exposes App Strategy data and CRUD keys', () => {
+    const strategyKeys = [
+      'studentIntakes',
+      'draftSchoolLists',
+      'appTracker',
+      'saveAppTrackerEntry',
+      'updateAppTrackerEntry',
+      'deleteAppTrackerEntry',
+      'saveStudentIntake',
+      'updateStudentIntake',
+      'deleteStudentIntake',
+      'saveDraftSchoolList',
+      'updateDraftSchoolList',
+      'deleteDraftSchoolList',
+    ];
+    for (const key of strategyKeys) {
+      expect(ctx).toHaveProperty(key);
+    }
+  });
+
+  // ── Flashcard / spaced-repetition keys (StudentFlashcardsPage) ──
+  it('exposes flashcard and spaced-repetition keys', () => {
+    const flashcardKeys = [
+      'flashcards',
+      'reviewHistory',
+      'saveFlashcard',
+      'reviewFlashcard',
+      'deleteFlashcard',
+      'generateFlashcardsFromMQLEntries',
+      'getStudentDueCards',
+      'getStudentCardStats',
+    ];
+    for (const key of flashcardKeys) {
+      expect(ctx).toHaveProperty(key);
+    }
+  });
+
+  // ── Core coach mutations (coach pages) ──────────────────────────
+  it('exposes core coach mutation functions', () => {
+    const coachMutations = [
+      'addStudent',
+      'updateStudent',
+      'updateStudentSections',
+      'saveSession',
+      'deleteSession',
+      'addMqlError',
+      'addMqlErrorForStudent',
+      'updateMqlError',
+      'deleteMqlError',
+      'getStudentMqlEntries',
+      'savePracticeTest',
+      'updatePracticeTest',
+      'deletePracticeTest',
+      'getStudentPracticeTests',
+      'changePassword',
+      'resetStudentPassword',
+      'toggleTask',
+      'saveNote',
+      'saveWeeklyPlan',
+      'updateWeeklyPlan',
+      'publishWeeklyPlan',
+      'getWeeklyPlan',
+      'createWeeklyPlanDraft',
+    ];
+    for (const key of coachMutations) {
+      expect(ctx).toHaveProperty(key);
+    }
+  });
+
+  // ── Farwa CRUD mutations (farwa/* pages) ────────────────────────
+  it('exposes Farwa CRUD mutation functions', () => {
+    const farwaCrud = [
+      'saveApplication', 'updateApplication', 'deleteApplication',
+      'savePersonalStatement', 'updatePersonalStatement', 'deletePersonalStatement',
+      'saveMeetingNote', 'updateMeetingNote', 'deleteMeetingNote',
+      'saveSchoolListEntry', 'updateSchoolListEntry', 'deleteSchoolListEntry',
+      'saveMilestone', 'updateMilestone', 'deleteMilestone',
+      'saveCoachFlag', 'updateCoachFlag', 'deleteCoachFlag',
+      'saveCycleStage', 'updateCycleStage', 'deleteCycleStage',
+      'saveDocumentStatus', 'updateDocumentStatus', 'deleteDocumentStatus',
+      'saveCoachSessionNote', 'updateCoachSessionNote', 'deleteCoachSessionNote',
+    ];
+    for (const key of farwaCrud) {
+      expect(ctx).toHaveProperty(key);
+    }
+  });
+
+  // ── Coach lookup helpers (various coach pages) ──────────────────
+  it('exposes coach lookup and specialty helpers', () => {
+    const lookupKeys = [
+      'usersByEmail',
+      'coachDirectory',
+      'coachDashboard',
+      'getCoachProfileByName',
+      'getAssignedStudentsForCoach',
+      'getStudentsForSpecialty',
+      'getStudentIdsForSpecialty',
+      'getMyStudentsForSpecialty',
+      'getMyStudentIdsForSpecialty',
+      'getLegacyStudentIds',
+      'getLegacyStudentIdSet',
+      'getLastActive',
+      'appCoachNames',
+      'subjectCoachNames',
+      'datCoachNames',
+    ];
+    for (const key of lookupKeys) {
+      expect(ctx).toHaveProperty(key);
+    }
+  });
+});
+
+describe('Active-flow provider contract — convenience aliases', () => {
+  let ctx;
+
+  beforeAll(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    ctx = captureContextValue();
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('payments is the same reference as studentPayments', () => {
+    expect(ctx.payments).toBe(ctx.studentPayments);
+  });
+
+  it('mqlErrors is the same reference as mqlEntries', () => {
+    expect(ctx.mqlErrors).toBe(ctx.mqlEntries);
+  });
+
+  it('farwaStudentIds is an array (alias for appCoachingStudentIds)', () => {
+    expect(Array.isArray(ctx.farwaStudentIds)).toBe(true);
+  });
+
+  it('sarahStudentIds is an array (alias for subjectCoachingStudentIds)', () => {
+    expect(Array.isArray(ctx.sarahStudentIds)).toBe(true);
+  });
+});
+
+describe('Active-flow provider contract — removeAppTrackerEntry compatibility alias', () => {
+  let ctx;
+
+  beforeAll(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    ctx = captureContextValue();
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('exposes removeAppTrackerEntry as a compatibility alias for deleteAppTrackerEntry', () => {
+    expect(ctx).toHaveProperty('removeAppTrackerEntry');
+    expect(typeof ctx.removeAppTrackerEntry).toBe('function');
+    expect(ctx.removeAppTrackerEntry).toBe(ctx.deleteAppTrackerEntry);
+  });
+});
+
+describe('Active-flow provider contract — data type invariants', () => {
+  let ctx;
+
+  beforeAll(() => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    vi.spyOn(console, 'warn').mockImplementation(() => {});
+    vi.spyOn(console, 'info').mockImplementation(() => {});
+    ctx = captureContextValue();
+  });
+
+  afterAll(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('array-typed context values initialize as arrays', () => {
+    const arrayKeys = [
+      'students', 'sessions', 'mqlEntries', 'practiceTests',
+      'studentPayments', 'teamPayments',
+      'appCoachingStudents', 'appCoachingStudentIds',
+      'myAppCoachingStudents', 'myAppCoachingStudentIds',
+      'subjectCoachingStudents', 'subjectCoachingStudentIds',
+      'mySubjectCoachingStudents', 'mySubjectCoachingStudentIds',
+      'farwaStudentIds', 'sarahStudentIds',
+      'myAssignedStudents', 'myAssignedStudentIds',
+      'applications', 'personalStatements', 'meetingNotes',
+      'schoolLists', 'milestones', 'coachFlags', 'cycleStages',
+      'documentStatus', 'coachSessionNotes',
+      'studentIntakes', 'draftSchoolLists', 'appTracker',
+      'flashcards', 'reviewHistory',
+    ];
+    for (const key of arrayKeys) {
+      expect(Array.isArray(ctx[key])).toBe(true);
+    }
+  });
+
+  it('function-typed context values are functions', () => {
+    const fnKeys = [
+      'loginWithCredentials', 'logout', 'clearError',
+      'addStudent', 'updateStudent', 'saveSession', 'deleteSession',
+      'addMqlError', 'updateMqlError', 'deleteMqlError',
+      'savePracticeTest', 'deletePracticeTest',
+      'saveStudentPayment', 'deleteStudentPayment',
+      'saveAppTrackerEntry', 'updateAppTrackerEntry', 'deleteAppTrackerEntry',
+      'changePassword', 'toggleTask', 'saveNote',
+    ];
+    for (const key of fnKeys) {
+      expect(typeof ctx[key]).toBe('function');
+    }
+  });
+
+  it('loading initializes as a boolean', () => {
+    expect(typeof ctx.loading).toBe('boolean');
+  });
+
+  it('isDemoMode initializes as a boolean', () => {
+    expect(typeof ctx.isDemoMode).toBe('boolean');
+  });
+
+  it('syncPending initializes as a number (pending retry count)', () => {
+    expect(typeof ctx.syncPending).toBe('number');
   });
 });

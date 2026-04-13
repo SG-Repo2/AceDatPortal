@@ -2797,6 +2797,8 @@ export function PortalProvider({ children }) {
     saveStudentIntake, updateStudentIntake, deleteStudentIntake,
     saveDraftSchoolList, updateDraftSchoolList, deleteDraftSchoolList,
     saveAppTrackerEntry, updateAppTrackerEntry, deleteAppTrackerEntry,
+    // Compatibility alias: AppStrategyTrackerPage uses removeAppTrackerEntry
+    removeAppTrackerEntry: deleteAppTrackerEntry,
     // Flashcard / spaced repetition CRUD
     saveFlashcard,
     reviewFlashcard,
