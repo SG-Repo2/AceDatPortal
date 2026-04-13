@@ -31,6 +31,10 @@ const StudentFlashcardsPage = lazy(() => import('./pages/student/StudentFlashcar
 
 // ── Farwa application coaching pages (v3 rebuild) ────────────
 const AppCoachDashboardPage = lazy(() => import('./pages/app-coach/AppCoachDashboardPage').then((m) => ({ default: m.AppCoachDashboardPage })));
+const AppCoachStudentsPage = lazy(() => import('./pages/app-coach/AppCoachStudentsPage').then((m) => ({ default: m.AppCoachStudentsPage })));
+const AppCoachTimelinePage = lazy(() => import('./pages/app-coach/AppCoachTimelinePage').then((m) => ({ default: m.AppCoachTimelinePage })));
+const AppCoachAnalyticsPage = lazy(() => import('./pages/app-coach/AppCoachAnalyticsPage').then((m) => ({ default: m.AppCoachAnalyticsPage })));
+const AppCoachNotificationsPage = lazy(() => import('./pages/app-coach/AppCoachNotificationsPage').then((m) => ({ default: m.AppCoachNotificationsPage })));
 const FarwaDashboardPage = lazy(() => import('./pages/farwa/FarwaDashboardPage').then((m) => ({ default: m.FarwaDashboardPage })));
 const FarwaStudentsPage = lazy(() => import('./pages/farwa/FarwaStudentsPage').then((m) => ({ default: m.FarwaStudentsPage })));
 const FarwaSessionsPage = lazy(() => import('./pages/farwa/FarwaSessionsPage').then((m) => ({ default: m.FarwaSessionsPage })));
@@ -185,7 +189,7 @@ export default function App() {
 
                   {/* Generic application coaching routes */}
                   <Route path="coach/app/dashboard" element={<RequireRole role="coach"><AppCoachDashboardPage /></RequireRole>} />
-                  <Route path="coach/app/students" element={<RequireRole role="coach"><FarwaStudentsPage /></RequireRole>} />
+                  <Route path="coach/app/students" element={<RequireRole role="coach"><AppCoachStudentsPage /></RequireRole>} />
                   <Route path="coach/app/sessions" element={<RequireRole role="coach"><FarwaSessionsPage /></RequireRole>} />
                   <Route path="coach/app/meeting-notes" element={<Navigate replace to="/coach/app/sessions" />} />
                   <Route path="coach/app/session-notes" element={<RequireRole role="coach"><FarwaSessionNotesPage /></RequireRole>} />
@@ -200,12 +204,12 @@ export default function App() {
                   <Route path="coach/app/school-list" element={<RequireRole role="coach"><FarwaSchoolListPage /></RequireRole>} />
                   <Route path="coach/app/essays" element={<RequireRole role="coach"><FarwaEssayWorkspacePage /></RequireRole>} />
                   <Route path="coach/app/student-portal" element={<RequireRole role="coach"><FarwaStudentPortalPage /></RequireRole>} />
-                  <Route path="coach/app/timeline" element={<RequireRole role="coach"><FarwaTimelinePage /></RequireRole>} />
+                  <Route path="coach/app/timeline" element={<RequireRole role="coach"><AppCoachTimelinePage /></RequireRole>} />
                   <Route path="coach/app/action-items" element={<RequireRole role="coach"><FarwaActionItemsPage /></RequireRole>} />
                   <Route path="coach/app/doc-review" element={<RequireRole role="coach"><FarwaDocReviewPage /></RequireRole>} />
-                  <Route path="coach/app/analytics" element={<RequireRole role="coach"><FarwaAnalyticsPage /></RequireRole>} />
+                  <Route path="coach/app/analytics" element={<RequireRole role="coach"><AppCoachAnalyticsPage /></RequireRole>} />
                   <Route path="coach/app/interview-prep" element={<RequireRole role="coach"><FarwaInterviewPrepPage /></RequireRole>} />
-                  <Route path="coach/app/notifications" element={<RequireRole role="coach"><FarwaNotificationsPage /></RequireRole>} />
+                  <Route path="coach/app/notifications" element={<RequireRole role="coach"><AppCoachNotificationsPage /></RequireRole>} />
                   <Route path="coach/app/scheduler" element={<RequireRole role="coach"><FarwaSchedulerPage /></RequireRole>} />
 
                   {/* Farwa application coaching routes (v3) */}
