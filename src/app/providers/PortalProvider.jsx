@@ -6,11 +6,8 @@ import {
   useMemo,
   useState,
 } from 'react';
-import { getPlanId } from '../../features/schedules/utils';
 import {
   DAT_SECTIONS,
-  MQL_ERROR_TYPES,
-  WEEKDAY_META,
   createEmptySectionScores,
 } from '../../data/manualWorkflow';
 import { SECTION_KEY_TO_CODE } from '../../features/schedules/utils';
@@ -27,9 +24,6 @@ import {
 import {
   getCoachDashboardSnapshot,
   getStudentDirectory,
-  getStudentUsageSummary,
-  getStudentPaymentSummary,
-  isSessionCountedForUsage,
 } from '../../utils/selectors';
 
 // ── Airtable imports ────────────────────────────────────────────────
@@ -63,6 +57,21 @@ import {
 } from '../../lib/airtable/tables';
 import { scheduleReview, getDueCards, getCardStats, createCard } from '../../lib/fsrs';
 import { generateFlashcardsFromMQL } from '../../lib/mqlToFlashcard';
+import { normalizeMqlEntry, normalizeStudent } from './portal/normalizers';
+import {
+  getStudentPaymentSyncUpdates,
+  getStudentUsageSyncUpdates,
+  hydrateStudentBaselines,
+} from './portal/syncHelpers';
+import {
+  buildWeeklyPlanHistory,
+  createEmptyWeeklyPlan,
+  getCurrentWeeklyPlanRecord,
+  getLatestWeeklyPlanRecord,
+  getPreferredStudentPlan,
+  normalizeStoredWeeklyPlans,
+  normalizeWeeklyPlan,
+} from './portal/weeklyPlans';
 
 const PortalContext = createContext(null);
 
@@ -176,8 +185,6 @@ const LS_TEAM_PAYMENTS = 'acethedat.teamPayments';
 // No more hardcoded IDs — just set the Coach field on the student record.
 const APP_COACHING_COACH_NAME = 'Farwa';
 const PAT_QR_COACH_NAME = 'Sarah';
-const OFFICIAL_DAT_SCORE_KEYS = ['AA', 'TS', 'Bio', 'GChem', 'OChem', 'PAT', 'QR', 'RC'];
-
 const LEGACY_DEMO_EMAIL_SUFFIX = '.demo';
 // ── Validate required environment variables ─────────────────────────
 const _requiredCoachEmail = import.meta.env.VITE_COACH_EMAIL;
@@ -255,21 +262,6 @@ function scheduleNonCriticalWork(work, timeout = 1500) {
     return;
   }
   setTimeout(work, timeout);
-}
-
-function getTodayLabel() {
-  return new Date().toLocaleDateString('en-US', { weekday: 'long' });
-}
-
-function formatWeekLabel(weekStart) {
-  if (!weekStart) return 'This Week';
-  const start = new Date(`${weekStart}T00:00:00`);
-  if (Number.isNaN(start.valueOf())) return 'This Week';
-  const end = new Date(start);
-  end.setDate(start.getDate() + 6);
-  const startLabel = start.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-  const endLabel = end.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  return `${startLabel} - ${endLabel}`;
 }
 
 function isLegacyDemoEmail(email) {
@@ -394,343 +386,6 @@ function normalizeSession(session) {
 
 function compareSessions(left, right) {
   return compareByDateDesc(left.date, right.date);
-}
-
-function normalizeStudent(student) {
-  if (!student?.id || !student?.name) return null;
-
-  const amountPaid = Number(student.amountPaid ?? student.paymentSummary?.amountPaid ?? 0) || 0;
-  const remainingBalance = Number(
-    student.remainingBalance
-      ?? student.amountOwed
-      ?? student.paymentSummary?.remainingBalance
-      ?? 0,
-  ) || 0;
-  const nextPaymentDate = student.nextPaymentDate
-    || student.nextPaymentDue
-    || student.paymentSummary?.nextPaymentDate
-    || '';
-  const packagePrice = Number(
-    student.packagePrice
-      ?? student.paymentSummary?.packagePrice
-      ?? (amountPaid + remainingBalance),
-  ) || 0;
-  const datScores = OFFICIAL_DAT_SCORE_KEYS.reduce((collection, key) => {
-    const value = student.datScores?.[key];
-    if (value === '' || value === null || value === undefined) {
-      collection[key] = null;
-      return collection;
-    }
-    const numericValue = Number(value);
-    collection[key] = Number.isFinite(numericValue) ? numericValue : null;
-    return collection;
-  }, {});
-
-  return {
-    _id: student._id || null,
-    id: student.id,
-    name: student.name.trim(),
-    email: (student.email || '').trim().toLowerCase(),
-    initials: student.initials
-      || student.name
-        .split(' ')
-        .map((word) => word[0])
-        .join('')
-        .slice(0, 2)
-        .toUpperCase(),
-    color: student.color || student.accentColor || '#C9A84C',
-    phone: student.phone || '',
-    coach: student.coach || 'Thomas',
-    status: student.status || 'Active',
-    program: normalizeStudentProgram(student.program || student.focusArea || 'DAT Complete'),
-    phase: student.phase || 'Foundation',
-    testDate: student.testDate || student.targetExamDate || '',
-    targetExamDate: student.testDate || student.targetExamDate || '',
-    coachNote: student.coachNote || '',
-    totalPackageHours: Number(student.totalPackageHours || 0) || 0,
-    usedHours: Number(student.usedHours || 0) || 0,
-    remainingHours: Number(student.remainingHours || 0) || 0,
-    usageBaselineHours: Number(student.usageBaselineHours ?? student.hoursUsedBaseline ?? 0) || 0,
-    weeklyCommitmentHours: Number(
-      student.weeklyCommitmentHours
-        ?? student.weeklyStudyHours
-        ?? student.weeklyHours
-        ?? 15,
-    ) || 15,
-    packagePrice,
-    amountPaid,
-    paymentBaselinePaid: Number(student.paymentBaselinePaid ?? student.amountPaidBaseline ?? 0) || 0,
-    remainingBalance,
-    amountDue: remainingBalance,
-    amountOwed: remainingBalance,
-    nextPaymentDate,
-    nextPaymentDue: nextPaymentDate,
-    installmentCount: Number(student.installmentCount || 0) || 0,
-    installmentAmount: Number(student.installmentAmount || 0) || 0,
-    nextInstallmentDate: student.nextInstallmentDate || '',
-    datScores,
-    datDate: student.datDate || '',
-  };
-}
-
-function getLoggedUsageHoursForStudent(studentId, sessions = []) {
-  return (Array.isArray(sessions) ? sessions : [])
-    .filter((session) => session.studentId === studentId && isSessionCountedForUsage(session))
-    .reduce((sum, session) => sum + (Number(session.hours ?? session.duration) || 0), 0);
-}
-
-function getLoggedPaymentTotalForStudent(studentId, payments = []) {
-  return (Array.isArray(payments) ? payments : [])
-    .filter((payment) => payment.studentId === studentId)
-    .reduce((sum, payment) => {
-      const amount = Number(payment?.amount) || 0;
-      if (!amount) return sum;
-      const signedAmount = payment?.kind === 'Refund' || payment?.kind === 'Adjustment'
-        ? -amount
-        : amount;
-      return sum + signedAmount;
-    }, 0);
-}
-
-function hasExplicitBaseline(student, ...keys) {
-  return keys.some((key) => student[key] != null && student[key] !== '');
-}
-
-function hydrateStudentBaselines(students, { sessions = [], payments = [] } = {}) {
-  return (Array.isArray(students) ? students : []).map((student) => {
-    const loggedUsageHours = getLoggedUsageHoursForStudent(student.id, sessions);
-    const loggedPaymentTotal = getLoggedPaymentTotalForStudent(student.id, payments);
-
-    // Only use an explicit baseline when the raw record actually has one.
-    // normalizeStudent defaults missing baselines to 0, which hides the
-    // "not set" state.  We must check the RAW fields before that happens.
-    const usageBaselineHours = hasExplicitBaseline(student, 'usageBaselineHours', 'hoursUsedBaseline')
-      ? (Number(student.usageBaselineHours ?? student.hoursUsedBaseline) || 0)
-      : Math.max((Number(student.usedHours) || 0) - loggedUsageHours, 0);
-
-    const paymentBaselinePaid = hasExplicitBaseline(student, 'paymentBaselinePaid', 'amountPaidBaseline')
-      ? (Number(student.paymentBaselinePaid ?? student.amountPaidBaseline) || 0)
-      : Math.max((Number(student.amountPaid) || 0) - loggedPaymentTotal, 0);
-
-    return normalizeStudent({
-      ...student,
-      usageBaselineHours,
-      paymentBaselinePaid,
-    });
-  });
-}
-
-function getStudentUsageSyncUpdates(student, sessions = []) {
-  const usage = getStudentUsageSummary(student, sessions);
-  return {
-    usedHours: usage.hoursUsed,
-    remainingHours: usage.remainingHours,
-  };
-}
-
-function getStudentPaymentSyncUpdates(student, payments = []) {
-  const payment = getStudentPaymentSummary(student, payments);
-  return {
-    amountPaid: payment.totalPaid,
-    remainingBalance: payment.outstanding,
-  };
-}
-
-function getPlanTimestamp(plan) {
-  return new Date(
-    plan?.publishedAt
-      || plan?.savedAt
-      || plan?.createdAt
-      || plan?.weekStart
-      || plan?.weekOf
-      || 0,
-  ).getTime();
-}
-
-function getPlanWeekStart(plan) {
-  return plan?.weekStart || plan?.weekOf || toISODate(getStartOfWeek());
-}
-
-function createEmptyPlanTask(dayKey, taskIndex = 0) {
-  return {
-    id: `${dayKey.toLowerCase()}-${Date.now()}-${taskIndex}`,
-    text: '',
-    minutes: 45,
-    mins: 45,
-    note: '',
-  };
-}
-
-function normalizePlanTask(task, dayKey, taskIndex) {
-  const minutes = Number(task?.minutes ?? task?.mins ?? 45) || 45;
-  return {
-    ...task,
-    id: task?.id || `${dayKey.toLowerCase()}-${taskIndex}`,
-    text: task?.text || task?.title || task?.topic || '',
-    minutes,
-    mins: minutes,
-    note: task?.note || '',
-  };
-}
-
-function normalizePlanDay(day, index) {
-  const meta = WEEKDAY_META[index];
-  const dayKey = day?.id || meta.key;
-  const label = day?.label || meta.label;
-
-  return {
-    ...meta,
-    ...day,
-    id: dayKey,
-    label,
-    short: day?.short || meta.short,
-    isToday: label === getTodayLabel(),
-    tasks: (day?.tasks || []).map((task, taskIndex) => normalizePlanTask(task, dayKey, taskIndex)),
-  };
-}
-
-function createEmptyWeeklyPlan(studentId, weekStart = toISODate(getStartOfWeek())) {
-  return {
-    id: getPlanId(studentId, weekStart),
-    studentId,
-    weekStart,
-    weekOf: weekStart,
-    weekLabel: formatWeekLabel(weekStart),
-    status: 'draft',
-    days: WEEKDAY_META.map((day, index) => normalizePlanDay(day, index)),
-  };
-}
-
-function normalizeWeeklyPlan(plan) {
-  if (!plan) return null;
-
-  const weekStart = getPlanWeekStart(plan);
-  const basePlan = createEmptyWeeklyPlan(plan.studentId, weekStart);
-
-  if (Array.isArray(plan.days)) {
-    return {
-      ...basePlan,
-      ...plan,
-      id: getPlanId(plan.studentId, weekStart),
-      weekStart,
-      weekOf: plan.weekOf || weekStart,
-      weekLabel: plan.weekLabel || formatWeekLabel(weekStart),
-      status: plan.status || 'draft',
-      days: WEEKDAY_META.map((meta, index) => normalizePlanDay(plan.days[index] || meta, index)),
-    };
-  }
-
-  if (plan.days && typeof plan.days === 'object') {
-    return {
-      ...basePlan,
-      ...plan,
-      id: getPlanId(plan.studentId, weekStart),
-      weekStart,
-      weekOf: plan.weekOf || weekStart,
-      weekLabel: plan.weekLabel || formatWeekLabel(weekStart),
-      status: plan.status || 'draft',
-      days: WEEKDAY_META.map((meta, index) => normalizePlanDay({
-        ...meta,
-        tasks: plan.days[meta.key] || [],
-      }, index)),
-    };
-  }
-
-  return basePlan;
-}
-
-function normalizeStoredWeeklyPlans(plans, validStudentIds) {
-  return Object.entries(plans || {}).reduce((collection, [, plan]) => {
-    const studentId = plan?.studentId;
-    if (!studentId || (validStudentIds && !validStudentIds.has(studentId))) return collection;
-    const normalizedPlan = normalizeWeeklyPlan(plan);
-    if (!normalizedPlan) return collection;
-    collection[normalizedPlan.id] = normalizedPlan;
-    return collection;
-  }, {});
-}
-
-function buildWeeklyPlanHistory(plans) {
-  const history = {};
-
-  Object.values(plans || {}).forEach((plan) => {
-    if (!plan?.studentId) return;
-    if (!history[plan.studentId]) {
-      history[plan.studentId] = [];
-    }
-    history[plan.studentId].push(plan);
-  });
-
-  Object.keys(history).forEach((studentId) => {
-    history[studentId].sort((left, right) => getPlanTimestamp(right) - getPlanTimestamp(left));
-  });
-
-  return history;
-}
-
-function getCurrentWeeklyPlanRecord(weeklyPlans, studentId, weekStart = toISODate(getStartOfWeek())) {
-  if (!weeklyPlans || !studentId) return null;
-  return weeklyPlans[getPlanId(studentId, weekStart)] || null;
-}
-
-function getLatestWeeklyPlanRecord(weeklyPlans, studentId) {
-  return Object.values(weeklyPlans || {})
-    .filter((plan) => plan?.studentId === studentId)
-    .sort((left, right) => getPlanTimestamp(right) - getPlanTimestamp(left))[0] || null;
-}
-
-function getLatestPublishedPlanRecord(weeklyPlans, studentId) {
-  return Object.values(weeklyPlans || {})
-    .filter((plan) => plan?.studentId === studentId && plan?.status === 'published')
-    .sort((left, right) => getPlanTimestamp(right) - getPlanTimestamp(left))[0] || null;
-}
-
-function getPreferredStudentPlan(weeklyPlans, studentId) {
-  return (
-    getCurrentWeeklyPlanRecord(weeklyPlans, studentId)
-    || getLatestPublishedPlanRecord(weeklyPlans, studentId)
-    || getLatestWeeklyPlanRecord(weeklyPlans, studentId)
-    || null
-  );
-}
-
-function normalizeMqlEntry(entry) {
-  if (!entry?.studentId) return null;
-
-  const rawErrorType = typeof entry.errorType === 'string' ? entry.errorType.trim() : '';
-  const errorType = rawErrorType
-    || (typeof entry.errorType === 'number' && entry.errorType > 0 ? `Type ${entry.errorType}` : '')
-    || (MQL_ERROR_TYPES.find((type) => type.toLowerCase() === String(entry.category || '').toLowerCase()) || '');
-  const confidence = entry.confidence === '' || entry.confidence === null || entry.confidence === undefined
-    ? null
-    : Number(entry.confidence);
-  const questionReference = entry.questionReference
-    || entry.questionRef
-    || [entry.examNumber, entry.questionNumber].filter(Boolean).join(' #')
-    || '';
-
-  return {
-    id: entry.id || entry._id || `mql-${Date.now()}`,
-    _id: entry._id || null,
-    studentId: entry.studentId,
-    date: entry.date || (entry.createdAt ? entry.createdAt.split('T')[0] : toISODate(new Date())),
-    createdAt: entry.createdAt || new Date().toISOString(),
-    section: entry.section || '',
-    errorType,
-    questionReference,
-    questionRef: questionReference,
-    explanation: entry.explanation || entry.description || entry.whyMissed || entry.reasoning || '',
-    description: entry.description || entry.explanation || entry.whyMissed || entry.reasoning || '',
-    correctReasoning: entry.correctReasoning || entry.correction || entry.takeaway || '',
-    correction: entry.correction || entry.correctReasoning || entry.takeaway || '',
-    actionItem: entry.actionItem || entry.intervention || '',
-    myAnswer: entry.myAnswer || '',
-    correctAnswer: entry.correctAnswer || '',
-    concept: entry.concept || '',
-    patternFlag: entry.patternFlag || '',
-    confidence: Number.isFinite(confidence) ? confidence : null,
-    resolved: entry.resolved || false,
-  };
 }
 
 function normalizePracticeTest(record) {
