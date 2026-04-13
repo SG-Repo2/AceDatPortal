@@ -1,7 +1,6 @@
-import { useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { usePortal } from '../../app/providers/PortalProvider';
+import { Link, useNavigate } from 'react-router-dom';
 import { DashboardSkeleton } from '../../components/LoadingSkeleton';
+import { useDashboardData } from '../../hooks/useDashboardData';
 import {
   AlertTriangle,
   Calendar,
@@ -14,70 +13,26 @@ import {
   Users,
   ChevronRight,
 } from 'lucide-react';
-import {
-  createStudentNameResolver,
-  buildFarwaStats,
-  buildFarwaUrgentItems,
-  buildFarwaStudentSnapshots,
-  buildFarwaActivityFeed,
-  buildFarwaEarnings,
-} from '../../utils/dashboardPresenters';
 
 const ICON_MAP = {
   Calendar, AlertTriangle, Target, FileText, MessageSquare, CheckCircle, School,
 };
 
+function getFarwaStudentProgressPath(studentId) {
+  return `/coach/farwa/progress?studentId=${encodeURIComponent(studentId)}`;
+}
+
 export function FarwaDashboardPage() {
   const navigate = useNavigate();
+  const dashboardData = useDashboardData('farwa');
   const {
-    students,
-    farwaStudentIds,
-    sessions,
-    meetingNotes,
-    payments,
-    teamPayments,
-    schoolLists,
-    milestones,
-    coachFlags,
-    cycleStages,
-    personalStatements,
+    stats,
+    urgentItems,
+    studentSnapshots,
+    recentActivity,
+    earnings,
     loading,
-  } = usePortal();
-
-  const farwaStudents = useMemo(
-    () => students.filter((s) => farwaStudentIds.includes(s.id)),
-    [students, farwaStudentIds],
-  );
-
-  const nameOf = useMemo(
-    () => createStudentNameResolver(students),
-    [students],
-  );
-
-  const stats = useMemo(
-    () => buildFarwaStats({ farwaStudents, farwaStudentIds, schoolLists, milestones, personalStatements, coachFlags }),
-    [farwaStudents, farwaStudentIds, schoolLists, milestones, personalStatements, coachFlags],
-  );
-
-  const urgentItems = useMemo(
-    () => buildFarwaUrgentItems({ farwaStudentIds, schoolLists, milestones, personalStatements, coachFlags, nameOf }),
-    [farwaStudentIds, schoolLists, milestones, personalStatements, coachFlags, nameOf],
-  );
-
-  const studentSnapshots = useMemo(
-    () => buildFarwaStudentSnapshots(farwaStudents, { schoolLists, milestones, cycleStages, meetingNotes }),
-    [farwaStudents, schoolLists, milestones, cycleStages, meetingNotes],
-  );
-
-  const recentActivity = useMemo(
-    () => buildFarwaActivityFeed({ farwaStudentIds, meetingNotes, schoolLists, milestones, personalStatements, nameOf }),
-    [farwaStudentIds, meetingNotes, schoolLists, milestones, personalStatements, nameOf],
-  );
-
-  const earnings = useMemo(
-    () => buildFarwaEarnings({ farwaStudentIds, payments, teamPayments, sessions, meetingNotes }),
-    [farwaStudentIds, payments, teamPayments, sessions, meetingNotes],
-  );
+  } = dashboardData || {};
 
   const quickActions = [
     { label: 'Log a Session', icon: MessageSquare, to: '/coach/farwa/sessions' },
@@ -157,7 +112,7 @@ export function FarwaDashboardPage() {
               <div className="fw-note">No students assigned yet.</div>
             )}
             {studentSnapshots.map((snap) => (
-              <FwStudentCard key={snap.id} snap={snap} onClick={() => navigate('/coach/farwa/students')} />
+              <FwStudentCard key={snap.id} snap={snap} to={getFarwaStudentProgressPath(snap.id)} />
             ))}
           </div>
         </div>
@@ -215,12 +170,12 @@ function FwStatCard({ label, value, sub, onClick, highlight, highlightColor }) {
   );
 }
 
-function FwStudentCard({ snap, onClick }) {
+function FwStudentCard({ snap, to }) {
   return (
-    <div
+    <Link
       className="fw-card fw-student-card"
       style={{ borderLeft: `3px solid var(${snap.isAtRisk ? '--fw-red' : '--fw-green'})` }}
-      onClick={onClick}
+      to={to}
     >
       <div className="fw-student-card__header">
         <span className="fw-student-card__name">{snap.name}</span>
@@ -265,7 +220,7 @@ function FwStudentCard({ snap, onClick }) {
           </span>
         )}
       </div>
-    </div>
+    </Link>
   );
 }
 

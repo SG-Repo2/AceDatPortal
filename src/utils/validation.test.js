@@ -5,8 +5,8 @@ describe('sanitize', () => {
   it('strips HTML tags', () => {
     expect(sanitize('<script>alert("xss")</script>hello')).toBe('alert("xss")hello');
   });
-  it('trims whitespace', () => {
-    expect(sanitize('  hello  ')).toBe('hello');
+  it('preserves surrounding whitespace while stripping tags', () => {
+    expect(sanitize('  <b>hello</b>  ')).toBe('  hello  ');
   });
   it('returns empty string for non-strings', () => {
     expect(sanitize(null)).toBe('');

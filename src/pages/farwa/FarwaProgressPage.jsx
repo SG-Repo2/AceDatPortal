@@ -1,4 +1,5 @@
 import { useState, useMemo, useCallback } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import { usePortal } from '../../app/providers/PortalProvider';
 import { useToast } from '../../components/Toast';
 
@@ -18,11 +19,18 @@ export function FarwaProgressPage() {
     deleteMilestone,
   } = usePortal();
   const { showToast } = useToast();
+  const [searchParams] = useSearchParams();
 
   const farwaStudents = useMemo(
     () => students.filter(s => farwaStudentIds.includes(s.id)),
     [students, farwaStudentIds],
   );
+  const selectedStudentId = searchParams.get('studentId') || '';
+  const selectedStudent = useMemo(
+    () => farwaStudents.find((student) => student.id === selectedStudentId) || null,
+    [farwaStudents, selectedStudentId],
+  );
+  const visibleStudents = selectedStudent ? [selectedStudent] : farwaStudents;
 
   const [expandedNotes, setExpandedNotes] = useState({});
   const [studentForms, setStudentForms] = useState({});
@@ -118,9 +126,14 @@ export function FarwaProgressPage() {
       <div className="fw-label">Student Progress</div>
       <h1 className="fw-title">Milestone <em>Tracking</em></h1>
       <p className="fw-subtitle">Monitor student progress toward key milestones and goals.</p>
+      {selectedStudent && (
+        <div className="fw-note" style={{ marginBottom: '1rem' }}>
+          Viewing {selectedStudent.name}'s milestone view. <Link to="/coach/farwa/progress" className="fw-link">Show all students</Link>
+        </div>
+      )}
 
       {/* Student Cards */}
-      {farwaStudents.map(student => (
+      {visibleStudents.map(student => (
         <div key={student.id} className="fw-progress-student">
           {/* Header */}
           <div className="fw-ps-header">
@@ -235,7 +248,7 @@ export function FarwaProgressPage() {
       ))}
 
       {/* Empty State */}
-      {farwaStudents.length === 0 && (
+      {visibleStudents.length === 0 && (
         <div className="fw-note">
           <strong>No students yet.</strong> Farwa's student roster will appear here once students are assigned.
         </div>

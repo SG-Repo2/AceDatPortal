@@ -13,6 +13,51 @@ import { getStudentMap } from './selectors';
 const MINUTE = 60_000;
 const HOUR = 3_600_000;
 const DAY = 86_400_000;
+const FARWA_STAGE_ORDER = ['aadsasOpen', 'verified', 'submitted', 'secondaries', 'interviews'];
+const FARWA_STAGE_LABELS = {
+  aadsasOpen: 'AADSAS Open',
+  verified: 'Verified',
+  submitted: 'Submitted',
+  secondaries: 'Secondaries',
+  interviews: 'Interviews',
+};
+
+function asArray(value) {
+  return Array.isArray(value) ? value : [];
+}
+
+function getMilestoneDueDate(milestone) {
+  return milestone?.dueDate || milestone?.targetDate || '';
+}
+
+function isMilestoneCompleted(milestone) {
+  return milestone?.completed === true || String(milestone?.status || '').toLowerCase() === 'completed';
+}
+
+function isCoachFlagResolved(flag) {
+  const status = String(flag?.status || '').toLowerCase();
+  return flag?.resolved === true || flag?.completed === true || status === 'resolved' || status === 'completed';
+}
+
+function getCoachFlagLabel(flag) {
+  return flag?.note || flag?.description || 'Action item';
+}
+
+function getFarwaCurrentStage(stageRecord) {
+  if (!stageRecord) return 'Not started';
+
+  const activeStage = FARWA_STAGE_ORDER.find((key) => String(stageRecord[key] || '').toLowerCase() === 'active');
+  if (activeStage) return FARWA_STAGE_LABELS[activeStage];
+
+  for (let i = FARWA_STAGE_ORDER.length - 1; i >= 0; i -= 1) {
+    const key = FARWA_STAGE_ORDER[i];
+    if (String(stageRecord[key] || '').toLowerCase() === 'done') {
+      return FARWA_STAGE_LABELS[key];
+    }
+  }
+
+  return 'Not started';
+}
 
 /** Human-readable relative time string (e.g. "3m ago", "2h ago", "5d ago"). */
 export function formatTimeAgo(date) {
@@ -53,8 +98,8 @@ export function createStudentNameResolver(students) {
  */
 export function buildActivityFeed(sources, { limit = 10 } = {}) {
   const items = [];
-  for (const { records, map } of sources) {
-    for (const record of records) {
+  for (const { records, map } of asArray(sources)) {
+    for (const record of asArray(records)) {
       const mapped = map(record);
       if (!mapped) continue;
       const date = mapped.date instanceof Date ? mapped.date : new Date(mapped.date);
@@ -83,7 +128,7 @@ export function buildActivityFeed(sources, { limit = 10 } = {}) {
 export function buildFocusItems(students, inactiveStudents, { limit = 5 } = {}) {
   const items = [];
 
-  for (const student of students) {
+  for (const student of asArray(students)) {
     if (!student.nextPaymentDate) continue;
     const days = daysUntil(`${student.nextPaymentDate}T12:00:00`);
     if (days > 7 || days < -3) continue;
@@ -97,7 +142,7 @@ export function buildFocusItems(students, inactiveStudents, { limit = 5 } = {}) 
     });
   }
 
-  if (inactiveStudents.length > 0) {
+  if (asArray(inactiveStudents).length > 0) {
     items.push({
       text: `${inactiveStudents.map((s) => s.name).join(', ')} ${inactiveStudents.length === 1 ? "hasn't" : "haven't"} logged in this week`,
       dot: 'warning',
@@ -105,7 +150,7 @@ export function buildFocusItems(students, inactiveStudents, { limit = 5 } = {}) 
     });
   }
 
-  for (const student of students) {
+  for (const student of asArray(students)) {
     if ((student.remainingBalance || 0) > 500) {
       items.push({
         text: `${student.name} has ${formatCurrency(student.remainingBalance)} outstanding`,
@@ -131,28 +176,28 @@ export function findInactiveStudents(students, { mqlEntries = [], practiceTests 
   const now = Date.now();
   const lastDataActivity = {};
 
-  for (const entry of mqlEntries) {
+  for (const entry of asArray(mqlEntries)) {
     const ts = new Date(entry.createdAt || entry.date || 0).getTime();
     if (!lastDataActivity[entry.studentId] || ts > lastDataActivity[entry.studentId]) {
       lastDataActivity[entry.studentId] = ts;
     }
   }
 
-  for (const test of practiceTests) {
+  for (const test of asArray(practiceTests)) {
     const ts = new Date(test.createdAt || test.takenOn || 0).getTime();
     if (!lastDataActivity[test.studentId] || ts > lastDataActivity[test.studentId]) {
       lastDataActivity[test.studentId] = ts;
     }
   }
 
-  for (const session of sessions) {
+  for (const session of asArray(sessions)) {
     const ts = new Date(session.date || 0).getTime();
     if (!lastDataActivity[session.studentId] || ts > lastDataActivity[session.studentId]) {
       lastDataActivity[session.studentId] = ts;
     }
   }
 
-  return students.filter((student) => {
+  return asArray(students).filter((student) => {
     const loginTs = getLastActive?.(student.email) || 0;
     const dataTs = lastDataActivity[student.id] || 0;
     const mostRecent = Math.max(loginTs, dataTs);
@@ -197,28 +242,29 @@ export function buildFarwaStats({ farwaStudents, farwaStudentIds, schoolLists, m
   const twoWeeks = new Date(now);
   twoWeeks.setDate(twoWeeks.getDate() + 14);
 
-  const upcomingDeadlines = schoolLists.filter((sl) => {
-    if (!farwaStudentIds.includes(sl.studentId) || !sl.deadline) return false;
+  const upcomingDeadlines = asArray(schoolLists).filter((sl) => {
+    if (!asArray(farwaStudentIds).includes(sl.studentId) || !sl.deadline) return false;
     const d = new Date(sl.deadline);
     return d >= now && d <= twoWeeks;
   }).length;
 
-  const milestonesUpcoming = milestones.filter((m) => {
-    if (!farwaStudentIds.includes(m.studentId) || !m.dueDate || m.completed) return false;
-    const d = new Date(m.dueDate);
+  const milestonesUpcoming = asArray(milestones).filter((m) => {
+    const dueDate = getMilestoneDueDate(m);
+    if (!asArray(farwaStudentIds).includes(m.studentId) || !dueDate || isMilestoneCompleted(m)) return false;
+    const d = new Date(dueDate);
     return d >= now && d <= twoWeeks;
   }).length;
 
-  const pendingDocs = personalStatements.filter((ps) =>
-    farwaStudentIds.includes(ps.studentId) && ps.type === 'review' && ps.status !== 'approved'
+  const pendingDocs = asArray(personalStatements).filter((ps) =>
+    asArray(farwaStudentIds).includes(ps.studentId) && ps.type === 'review' && ps.status !== 'approved'
   ).length;
 
-  const unresolvedActions = coachFlags.filter((f) =>
-    farwaStudentIds.includes(f.studentId) && f.type === 'action_item' && !f.resolved
+  const unresolvedActions = asArray(coachFlags).filter((f) =>
+    asArray(farwaStudentIds).includes(f.studentId) && f.type === 'action_item' && !isCoachFlagResolved(f)
   ).length;
 
   return {
-    activeStudentCount: farwaStudents.length,
+    activeStudentCount: asArray(farwaStudents).length,
     totalUpcoming: upcomingDeadlines + milestonesUpcoming,
     pendingDocs,
     unresolvedActions,
@@ -234,8 +280,8 @@ export function buildFarwaUrgentItems({ farwaStudentIds, schoolLists, milestones
   const twoWeeks = new Date(now);
   twoWeeks.setDate(twoWeeks.getDate() + 14);
 
-  for (const sl of schoolLists) {
-    if (!farwaStudentIds.includes(sl.studentId) || !sl.deadline) continue;
+  for (const sl of asArray(schoolLists)) {
+    if (!asArray(farwaStudentIds).includes(sl.studentId) || !sl.deadline) continue;
     const d = new Date(sl.deadline);
     if (d < now || d > twoWeeks) continue;
     items.push({
@@ -249,9 +295,10 @@ export function buildFarwaUrgentItems({ farwaStudentIds, schoolLists, milestones
     });
   }
 
-  for (const m of milestones) {
-    if (!farwaStudentIds.includes(m.studentId) || m.completed || !m.dueDate) continue;
-    const d = new Date(m.dueDate);
+  for (const m of asArray(milestones)) {
+    const dueDate = getMilestoneDueDate(m);
+    if (!asArray(farwaStudentIds).includes(m.studentId) || isMilestoneCompleted(m) || !dueDate) continue;
+    const d = new Date(dueDate);
     if (d < now) {
       items.push({
         type: 'overdue',
@@ -275,8 +322,8 @@ export function buildFarwaUrgentItems({ farwaStudentIds, schoolLists, milestones
     }
   }
 
-  for (const ps of personalStatements) {
-    if (!farwaStudentIds.includes(ps.studentId) || ps.type !== 'review' || ps.status !== 'submitted') continue;
+  for (const ps of asArray(personalStatements)) {
+    if (!asArray(farwaStudentIds).includes(ps.studentId) || ps.type !== 'review' || ps.status !== 'submitted') continue;
     items.push({
       type: 'doc-review',
       iconName: 'FileText',
@@ -288,14 +335,14 @@ export function buildFarwaUrgentItems({ farwaStudentIds, schoolLists, milestones
     });
   }
 
-  for (const f of coachFlags) {
-    if (!farwaStudentIds.includes(f.studentId) || f.type !== 'action_item' || f.resolved || !f.dueDate) continue;
+  for (const f of asArray(coachFlags)) {
+    if (!asArray(farwaStudentIds).includes(f.studentId) || f.type !== 'action_item' || isCoachFlagResolved(f) || !f.dueDate) continue;
     const d = new Date(f.dueDate);
     if (d >= now) continue;
     items.push({
       type: 'action-overdue',
       iconName: 'Target',
-      label: `${nameOf(f.studentId)} — "${f.note || 'Action item'}" overdue`,
+      label: `${nameOf(f.studentId)} — "${getCoachFlagLabel(f)}" overdue`,
       date: d,
       dateStr: `${Math.ceil((now - d) / DAY)}d overdue`,
       urgent: true,
@@ -315,27 +362,27 @@ export function buildFarwaUrgentItems({ farwaStudentIds, schoolLists, milestones
  * Build Farwa's student snapshot cards.
  */
 export function buildFarwaStudentSnapshots(farwaStudents, { schoolLists, milestones, cycleStages, meetingNotes }) {
-  return farwaStudents.map((student) => {
+  return asArray(farwaStudents).map((student) => {
     const sid = student.id;
-    const schools = schoolLists.filter((sl) => sl.studentId === sid).length;
+    const schools = asArray(schoolLists).filter((sl) => sl.studentId === sid).length;
 
-    const stuMilestones = milestones.filter((m) => m.studentId === sid);
-    const completedMilestones = stuMilestones.filter((m) => m.completed).length;
+    const stuMilestones = asArray(milestones).filter((m) => m.studentId === sid);
+    const completedMilestones = stuMilestones.filter((m) => isMilestoneCompleted(m)).length;
     const totalMilestones = stuMilestones.length;
     const milestonePercent = totalMilestones > 0
       ? Math.round((completedMilestones / totalMilestones) * 100) : 0;
 
-    const stage = cycleStages.find((cs) => cs.studentId === sid);
-    const currentStage = stage?.currentStage || 'Not started';
+    const stage = asArray(cycleStages).find((cs) => cs.studentId === sid);
+    const currentStage = getFarwaCurrentStage(stage);
 
-    const stuNotes = meetingNotes
+    const stuNotes = asArray(meetingNotes)
       .filter((n) => n.studentId === sid && n.date)
       .sort((a, b) => new Date(b.date) - new Date(a.date));
     const lastSession = stuNotes[0]?.date;
     const daysSinceSession = lastSession ? Math.ceil((Date.now() - new Date(lastSession).getTime()) / DAY) : null;
 
     const overdueMilestones = stuMilestones.filter((m) =>
-      !m.completed && m.dueDate && new Date(m.dueDate) < new Date()
+      !isMilestoneCompleted(m) && getMilestoneDueDate(m) && new Date(getMilestoneDueDate(m)) < new Date()
     ).length;
 
     return {
@@ -360,7 +407,7 @@ export function buildFarwaStudentSnapshots(farwaStudents, { schoolLists, milesto
 export function buildFarwaActivityFeed({ farwaStudentIds, meetingNotes, schoolLists, milestones, personalStatements, nameOf }, { limit = 7 } = {}) {
   return buildActivityFeed([
     {
-      records: meetingNotes.filter((n) => farwaStudentIds.includes(n.studentId) && n.date),
+      records: asArray(meetingNotes).filter((n) => asArray(farwaStudentIds).includes(n.studentId) && n.date),
       map: (n) => ({
         key: `session-${n.id || n.date}`,
         text: `Session logged with ${nameOf(n.studentId)}`,
@@ -370,7 +417,7 @@ export function buildFarwaActivityFeed({ farwaStudentIds, meetingNotes, schoolLi
       }),
     },
     {
-      records: schoolLists.filter((sl) => farwaStudentIds.includes(sl.studentId) && sl.createdAt),
+      records: asArray(schoolLists).filter((sl) => asArray(farwaStudentIds).includes(sl.studentId) && sl.createdAt),
       map: (sl) => ({
         key: `school-${sl.id || sl.createdAt}`,
         text: `${nameOf(sl.studentId)} added ${sl.schoolName || 'a school'} to their list`,
@@ -380,7 +427,9 @@ export function buildFarwaActivityFeed({ farwaStudentIds, meetingNotes, schoolLi
       }),
     },
     {
-      records: milestones.filter((m) => farwaStudentIds.includes(m.studentId) && m.completed && m.updatedAt),
+      records: asArray(milestones).filter((m) => (
+        asArray(farwaStudentIds).includes(m.studentId) && isMilestoneCompleted(m) && m.updatedAt
+      )),
       map: (m) => ({
         key: `milestone-${m.id || m.updatedAt}`,
         text: `${nameOf(m.studentId)} completed "${m.title || 'a milestone'}"`,
@@ -390,7 +439,9 @@ export function buildFarwaActivityFeed({ farwaStudentIds, meetingNotes, schoolLi
       }),
     },
     {
-      records: personalStatements.filter((ps) => farwaStudentIds.includes(ps.studentId) && ps.type === 'review' && ps.updatedAt),
+      records: asArray(personalStatements).filter((ps) => (
+        asArray(farwaStudentIds).includes(ps.studentId) && ps.type === 'review' && ps.updatedAt
+      )),
       map: (ps) => ({
         key: `doc-${ps.id || ps.updatedAt}`,
         text: `${nameOf(ps.studentId)}'s "${ps.title || 'document'}" moved to ${ps.status || 'review'}`,
@@ -415,23 +466,23 @@ export function buildFarwaEarnings({ farwaStudentIds, payments, teamPayments, se
   };
 
   // Sessions this month
-  const sessionsThisMonth = meetingNotes.filter(
-    (n) => n.date && farwaStudentIds.includes(n.studentId) && isThisMonth(n.date)
+  const sessionsThisMonth = asArray(meetingNotes).filter(
+    (n) => n.date && asArray(farwaStudentIds).includes(n.studentId) && isThisMonth(n.date)
   ).length;
 
-  const hoursThisMonth = sessions
-    .filter((s) => s.date && farwaStudentIds.includes(s.studentId) && isThisMonth(s.date))
+  const hoursThisMonth = asArray(sessions)
+    .filter((s) => s.date && asArray(farwaStudentIds).includes(s.studentId) && isThisMonth(s.date))
     .reduce((sum, s) => sum + (s.hours || 0), 0);
 
   // Earnings
-  const farwaPayments = payments.filter(
-    (p) => !p.isTeamPayout && farwaStudentIds.includes(p.studentId)
+  const farwaPayments = asArray(payments).filter(
+    (p) => !p.isTeamPayout && asArray(farwaStudentIds).includes(p.studentId)
   );
   const totalEarnings = farwaPayments.reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0) * FARWA_SPLIT;
   const thisMonthEarnings = farwaPayments
     .filter((p) => isThisMonth(p.date))
     .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0) * FARWA_SPLIT;
-  const directPayouts = teamPayments
+  const directPayouts = asArray(teamPayments)
     .filter((p) => (p.payee || '').toLowerCase().includes('farwa'))
     .reduce((sum, p) => sum + (parseFloat(p.amount) || 0), 0);
 
