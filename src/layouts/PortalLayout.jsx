@@ -1,33 +1,44 @@
 import { useState, useEffect } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { usePortal } from '../app/providers/PortalProvider';
-import { studentNavigation, farwaStudentNavigation, coachNavigation, farwaNavigation, sarahNavigation } from '../config/navigation';
+import {
+  applicationStudentNavigation,
+  coachNavigation,
+  appCoachNavigation,
+  studentNavigation,
+  subjectCoachNavigation,
+} from '../config/navigation';
 import { LogOut, Menu, X, RefreshCw, Sun, Moon } from 'lucide-react';
 import { useTheme } from '../app/providers/ThemeProvider';
+import { COACH_SPECIALTIES } from '../config/coachProfiles';
 
 export function PortalLayout() {
-  const { currentProfile, logout, syncPending, farwaStudentIds } = usePortal();
+  const { currentProfile, coachProfile, logout, syncPending, appCoachingStudentIds } = usePortal();
   const { theme, toggleTheme } = useTheme();
   const location = useLocation();
   const navigate = useNavigate();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const isAppCoachAccount = currentProfile?.role === 'coach' && currentProfile?.homePath?.startsWith('/coach/farwa');
-  const isSarahCoachAccount = currentProfile?.role === 'coach' && currentProfile?.homePath?.startsWith('/coach/sarah');
-  const isOnFarwaPages = location.pathname.startsWith('/coach/farwa');
-  const isOnSarahPages = location.pathname.startsWith('/coach/sarah');
-  const showFarwaNav = isAppCoachAccount || isOnFarwaPages;
-  const showSarahNav = isSarahCoachAccount || isOnSarahPages;
-  const isFarwaStudent = currentProfile?.role === 'student' && farwaStudentIds.includes(currentProfile?.studentId);
+  const coachSpecialties = coachProfile?.specialties || [];
+  const isAppCoachAccount = currentProfile?.role === 'coach'
+    && !coachProfile?.isMaster
+    && coachSpecialties.includes(COACH_SPECIALTIES.APP_COACH);
+  const isSubjectCoachAccount = currentProfile?.role === 'coach'
+    && !coachProfile?.isMaster
+    && coachSpecialties.includes(COACH_SPECIALTIES.SUBJECT_COACH);
+  const isOnAppPages = location.pathname.startsWith('/coach/farwa') || location.pathname.startsWith('/coach/app');
+  const isOnSubjectPages = location.pathname.startsWith('/coach/sarah') || location.pathname.startsWith('/coach/subject');
+  const showAppNav = isAppCoachAccount || isOnAppPages;
+  const showSubjectNav = isSubjectCoachAccount || isOnSubjectPages;
+  const isApplicationStudent = currentProfile?.role === 'student' && appCoachingStudentIds.includes(currentProfile?.studentId);
 
   // Determine which navigation to show
   let nav;
   if (currentProfile?.role === 'coach') {
-    if (showSarahNav) nav = sarahNavigation;
-    else if (showFarwaNav) nav = farwaNavigation;
+    if (showSubjectNav) nav = subjectCoachNavigation;
+    else if (showAppNav) nav = appCoachNavigation;
     else nav = coachNavigation;
   } else {
-    // Sarah's students see the standard DAT portal (Thomas's side)
-    if (isFarwaStudent) nav = farwaStudentNavigation;
+    if (isApplicationStudent) nav = applicationStudentNavigation;
     else nav = studentNavigation;
   }
 
@@ -113,11 +124,11 @@ export function PortalLayout() {
         >
           <div className="portal-sidebar-label">
             {currentProfile?.role === 'coach'
-              ? (showSarahNav ? 'PAT & QR Coaching' : showFarwaNav ? 'Application Coaching' : 'Coach Tools')
-              : (isFarwaStudent ? 'Application Portal' : 'Study Portal')}
+              ? (showSubjectNav ? 'PAT & QR Coaching' : showAppNav ? 'Application Coaching' : 'Coach Tools')
+              : (isApplicationStudent ? 'Application Portal' : 'Study Portal')}
           </div>
           {/* Show back link when a non-specialist-coach is browsing Sarah's or Farwa's section */}
-          {!isSarahCoachAccount && isOnSarahPages && (
+          {!isSubjectCoachAccount && isOnSubjectPages && (
             <div
               onClick={() => handleNavClick('/coach/dashboard')}
               role="button"
@@ -143,7 +154,7 @@ export function PortalLayout() {
               <span>Back to Coach Tools</span>
             </div>
           )}
-          {!isAppCoachAccount && isOnFarwaPages && (
+          {!isAppCoachAccount && isOnAppPages && (
             <div
               onClick={() => handleNavClick('/coach/dashboard')}
               role="button"

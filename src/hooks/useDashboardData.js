@@ -1,5 +1,6 @@
 import { useMemo } from 'react';
 import { usePortal } from '../app/providers/PortalProvider';
+import { COACH_SPECIALTIES } from '../config/coachProfiles';
 import {
   buildFarwaActivityFeed,
   buildFarwaEarnings,
@@ -9,11 +10,23 @@ import {
   createStudentNameResolver,
 } from '../utils/dashboardPresenters';
 
-export function useDashboardData(coachName) {
-  const normalizedCoachName = String(coachName || '').trim().toLowerCase();
+export function useDashboardData(config) {
+  const options = typeof config === 'string'
+    ? {
+        specialty: String(config).trim().toLowerCase() === 'farwa'
+          ? COACH_SPECIALTIES.APP_COACH
+          : null,
+      }
+    : (config || {});
+
   const {
     students,
+    coachProfile,
     farwaStudentIds,
+    appCoachingStudents,
+    appCoachingStudentIds,
+    myAppCoachingStudents,
+    myAppCoachingStudentIds,
     sessions,
     meetingNotes,
     payments,
@@ -26,39 +39,65 @@ export function useDashboardData(coachName) {
     loading,
   } = usePortal();
 
-  const farwaDashboard = useMemo(() => {
-    if (normalizedCoachName !== 'farwa') return null;
+  const scopedStudents = useMemo(() => {
+    if (options.specialty !== COACH_SPECIALTIES.APP_COACH) return [];
+    if (coachProfile?.isMaster) return appCoachingStudents;
+    if ((myAppCoachingStudents || []).length > 0) return myAppCoachingStudents;
+    return students.filter((student) => farwaStudentIds.includes(student.id));
+  }, [
+    options.specialty,
+    coachProfile,
+    appCoachingStudents,
+    myAppCoachingStudents,
+    students,
+    farwaStudentIds,
+  ]);
 
-    const farwaStudents = students.filter((student) => farwaStudentIds.includes(student.id));
+  const scopedStudentIds = useMemo(() => {
+    if (options.specialty !== COACH_SPECIALTIES.APP_COACH) return [];
+    if (coachProfile?.isMaster) return appCoachingStudentIds;
+    if ((myAppCoachingStudentIds || []).length > 0) return myAppCoachingStudentIds;
+    return farwaStudentIds;
+  }, [
+    options.specialty,
+    coachProfile,
+    appCoachingStudentIds,
+    myAppCoachingStudentIds,
+    farwaStudentIds,
+  ]);
+
+  const specialtyDashboard = useMemo(() => {
+    if (options.specialty !== COACH_SPECIALTIES.APP_COACH) return null;
+
     const nameOf = createStudentNameResolver(students);
 
     return {
       loading,
-      farwaStudents,
+      farwaStudents: scopedStudents,
       stats: buildFarwaStats({
-        farwaStudents,
-        farwaStudentIds,
+        farwaStudents: scopedStudents,
+        farwaStudentIds: scopedStudentIds,
         schoolLists,
         milestones,
         personalStatements,
         coachFlags,
       }),
       urgentItems: buildFarwaUrgentItems({
-        farwaStudentIds,
+        farwaStudentIds: scopedStudentIds,
         schoolLists,
         milestones,
         personalStatements,
         coachFlags,
         nameOf,
       }),
-      studentSnapshots: buildFarwaStudentSnapshots(farwaStudents, {
+      studentSnapshots: buildFarwaStudentSnapshots(scopedStudents, {
         schoolLists,
         milestones,
         cycleStages,
         meetingNotes,
       }),
       recentActivity: buildFarwaActivityFeed({
-        farwaStudentIds,
+        farwaStudentIds: scopedStudentIds,
         meetingNotes,
         schoolLists,
         milestones,
@@ -66,7 +105,7 @@ export function useDashboardData(coachName) {
         nameOf,
       }),
       earnings: buildFarwaEarnings({
-        farwaStudentIds,
+        farwaStudentIds: scopedStudentIds,
         payments,
         teamPayments,
         sessions,
@@ -74,9 +113,10 @@ export function useDashboardData(coachName) {
       }),
     };
   }, [
-    normalizedCoachName,
+    options.specialty,
     students,
-    farwaStudentIds,
+    scopedStudents,
+    scopedStudentIds,
     sessions,
     meetingNotes,
     payments,
@@ -89,5 +129,5 @@ export function useDashboardData(coachName) {
     loading,
   ]);
 
-  return farwaDashboard;
+  return specialtyDashboard;
 }

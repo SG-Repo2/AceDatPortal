@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { BarChart3, Users, AlertTriangle, TrendingUp, Filter, ChevronDown, ChevronUp } from 'lucide-react';
-import { usePortal } from '../../app/providers/PortalProvider';
 import { PageShell } from '../../components/common/PageShell';
+import { useSubjectCoachScope } from '../../hooks/useSubjectCoachScope';
 
 const ERROR_TYPES = [
   { id: 1, label: 'Type 1', name: 'Never learned it', color: '#e74c3c', action: 'Content review — assign reading, flashcards, or video resources' },
@@ -11,7 +11,6 @@ const ERROR_TYPES = [
   { id: 5, label: 'Type 5', name: 'Rushed or panicked', color: '#1abc9c', action: 'Strategy coaching — pacing drills, elimination practice, anxiety mgmt' },
 ];
 
-// Sarah only sees PAT & QR
 const SECTIONS = ['PAT', 'QR'];
 
 function parseErrorTypeId(errorType) {
@@ -21,32 +20,36 @@ function parseErrorTypeId(errorType) {
   return match ? parseInt(match[1]) : null;
 }
 
-export function SarahMQLPage() {
-  const { students, mqlEntries, sarahStudentIds } = usePortal();
+export function SubjectCoachMQLPage() {
+  const {
+    coachName,
+    isMasterView,
+    activeStudents,
+    activeStudentIdSet,
+    activeMqlEntries,
+    allStudents: students,
+  } = useSubjectCoachScope();
   const [selectedStudent, setSelectedStudent] = useState('all');
   const [selectedSection, setSelectedSection] = useState('all');
   const [expandedStudents, setExpandedStudents] = useState({});
 
-  // Sarah's students only
   const myStudents = useMemo(
-    () => (students || []).filter((s) => sarahStudentIds.includes(s.id) && (s.status === 'Active' || s.status === 'In progress')),
-    [students, sarahStudentIds],
+    () => (activeStudents || []).filter((student) => student.status === 'Active' || student.status === 'In progress'),
+    [activeStudents],
   );
-  const myStudentIds = useMemo(() => new Set(myStudents.map((s) => s.id)), [myStudents]);
 
-  // Filter MQL to PAT & QR only, for Sarah's students
   const filteredEntries = useMemo(() => {
-    let filtered = (mqlEntries || []).filter(
-      (e) => myStudentIds.has(e.studentId) && (e.section === 'PAT' || e.section === 'QR'),
+    let filtered = (activeMqlEntries || []).filter(
+      (entry) => activeStudentIdSet.has(entry.studentId) && (entry.section === 'PAT' || entry.section === 'QR'),
     );
     if (selectedStudent !== 'all') {
-      filtered = filtered.filter((e) => e.studentId === selectedStudent);
+      filtered = filtered.filter((entry) => entry.studentId === selectedStudent);
     }
     if (selectedSection !== 'all') {
-      filtered = filtered.filter((e) => e.section === selectedSection);
+      filtered = filtered.filter((entry) => entry.section === selectedSection);
     }
     return filtered;
-  }, [mqlEntries, myStudentIds, selectedStudent, selectedSection]);
+  }, [activeMqlEntries, activeStudentIdSet, selectedStudent, selectedSection]);
 
   // Aggregate stats
   const stats = useMemo(() => {
@@ -107,8 +110,12 @@ export function SarahMQLPage() {
   return (
     <PageShell
       icon={BarChart3}
-      title="MQL — PAT & QR"
-      subtitle="Missed question analysis for PAT & QR sections across your students"
+      title={isMasterView ? 'Subject Coach MQL' : `${coachName}'s MQL`}
+      subtitle={
+        isMasterView
+          ? 'Missed question analysis for PAT & QR sections across all subject coaches'
+          : 'Missed question analysis for PAT & QR sections across your students'
+      }
     >
       <div style={{ fontFamily: '"Segoe UI", Tahoma, Geneva, Verdana, sans-serif' }}>
 
@@ -307,3 +314,5 @@ export function SarahMQLPage() {
     </PageShell>
   );
 }
+
+export const SarahMQLPage = SubjectCoachMQLPage;

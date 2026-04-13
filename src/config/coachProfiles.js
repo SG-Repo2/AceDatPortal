@@ -1,122 +1,271 @@
 /**
- * Coach Profile Configuration
+ * Coach profile and feature configuration.
  *
- * Each coach gets a profile that defines their type, features, and routing.
- * This system replaces hardcoded coach-specific page folders with a
- * config-driven approach. To add a new coach:
+ * This file is the compatibility bridge between the legacy
+ * identity-based setup ("Farwa"/"Sarah") and the new
+ * specialty-based setup ("APP_COACH"/"SUBJECT_COACH").
  *
- * 1. Add their profile here
- * 2. Set their Coach field in Airtable Users table
- * 3. Done — no new pages needed
- *
- * Coach types determine which features and navigation items are available.
+ * Existing named coaches still resolve correctly, but future coaches can be
+ * configured through the Users record without adding more hard-coded names.
  */
 
-export const COACH_TYPES = {
+export const COACH_ROLES = Object.freeze({
+  COACH: 'COACH',
+  MASTER_COACH: 'MASTER_COACH',
+});
+
+export const COACH_SPECIALTIES = Object.freeze({
+  DAT_COACH: 'DAT_COACH',
+  APP_COACH: 'APP_COACH',
+  SUBJECT_COACH: 'SUBJECT_COACH',
+});
+
+export const COACH_TYPES = Object.freeze({
   DAT: 'dat',
   APPLICATION: 'application',
   PAT_QR: 'pat_qr',
-};
+});
 
-/**
- * Feature flags per coach type.
- * These control which sections appear in navigation and which pages load.
- */
-export const COACH_TYPE_FEATURES = {
-  [COACH_TYPES.DAT]: {
-    hasDATResults: true,
-    hasMQLAggregator: true,
-    hasPlanningHub: true,
-    hasSessions: true,
-    hasPayments: true,
-    hasScheduler: true,
-    hasStrategyGuide: true,
-    hasApplicationCoaching: false,
-    hasInterviewPrep: false,
-  },
-  [COACH_TYPES.APPLICATION]: {
-    hasDATResults: false,
-    hasMQLAggregator: false,
-    hasPlanningHub: false,
-    hasSessions: true,
-    hasPayments: true,
-    hasScheduler: true,
-    hasStrategyGuide: false,
-    hasApplicationCoaching: true,
-    hasInterviewPrep: true,
-  },
-  [COACH_TYPES.PAT_QR]: {
-    hasDATResults: false,
-    hasMQLAggregator: true,
-    hasPlanningHub: false,
-    hasSessions: true,
-    hasPayments: true,
-    hasScheduler: false,
-    hasStrategyGuide: false,
-    hasApplicationCoaching: false,
-    hasInterviewPrep: false,
-  },
-};
+export const COACH_SCOPES = Object.freeze({
+  ASSIGNED: 'assigned',
+  ALL: 'all',
+});
 
-/**
- * Individual coach profiles.
- * The `name` field must match the Coach field in Airtable exactly.
- */
-export const COACH_PROFILES = {
+export const COACH_SPECIALTY_FEATURES = Object.freeze({
+  [COACH_SPECIALTIES.DAT_COACH]: {
+    canAccessCoachDashboard: true,
+    canAccessDatResults: true,
+    canAccessMqlAggregator: true,
+    canAccessPlanningHub: true,
+    canAccessCoachStudents: true,
+    canAccessCoachPayments: true,
+    canAccessCoachScheduler: true,
+  },
+  [COACH_SPECIALTIES.APP_COACH]: {
+    canAccessAppDashboard: true,
+    canAccessAppStudents: true,
+    canAccessAppSessions: true,
+    canAccessAppScheduler: true,
+    canAccessApplicationTracker: true,
+    canAccessDocReview: true,
+    canAccessEssayWorkspace: true,
+    canAccessInterviewPrep: true,
+    canAccessAppPayments: true,
+  },
+  [COACH_SPECIALTIES.SUBJECT_COACH]: {
+    canAccessSubjectDashboard: true,
+    canAccessSubjectStudents: true,
+    canAccessSubjectSessions: true,
+    canAccessPATMQL: true,
+    canAccessSubjectPayments: true,
+  },
+});
+
+export const COACH_TYPE_FEATURES = Object.freeze({
+  [COACH_TYPES.DAT]: COACH_SPECIALTY_FEATURES[COACH_SPECIALTIES.DAT_COACH],
+  [COACH_TYPES.APPLICATION]: COACH_SPECIALTY_FEATURES[COACH_SPECIALTIES.APP_COACH],
+  [COACH_TYPES.PAT_QR]: COACH_SPECIALTY_FEATURES[COACH_SPECIALTIES.SUBJECT_COACH],
+});
+
+const MASTER_COACH_FEATURES = Object.freeze({
+  canAccessAllStudents: true,
+  canAccessAllSpecialties: true,
+  canAccessCoachDashboard: true,
+  canAccessDatResults: true,
+  canAccessMqlAggregator: true,
+  canAccessPlanningHub: true,
+  canAccessCoachStudents: true,
+  canAccessCoachPayments: true,
+  canAccessCoachScheduler: true,
+  canAccessAppDashboard: true,
+  canAccessAppStudents: true,
+  canAccessAppSessions: true,
+  canAccessAppScheduler: true,
+  canAccessApplicationTracker: true,
+  canAccessDocReview: true,
+  canAccessEssayWorkspace: true,
+  canAccessInterviewPrep: true,
+  canAccessAppPayments: true,
+  canAccessSubjectDashboard: true,
+  canAccessSubjectStudents: true,
+  canAccessSubjectSessions: true,
+  canAccessPATMQL: true,
+  canAccessSubjectPayments: true,
+});
+
+const LEGACY_COACH_PROFILES = Object.freeze({
   Thomas: {
     name: 'Thomas',
-    type: COACH_TYPES.DAT,
     displayName: 'Thomas',
+    roles: [COACH_ROLES.MASTER_COACH],
+    specialties: [
+      COACH_SPECIALTIES.DAT_COACH,
+      COACH_SPECIALTIES.APP_COACH,
+      COACH_SPECIALTIES.SUBJECT_COACH,
+    ],
+    scope: COACH_SCOPES.ALL,
     homePath: '/coach/dashboard',
     theme: 'default',
-    isMaster: true,
-    features: COACH_TYPE_FEATURES[COACH_TYPES.DAT],
   },
   Farwa: {
     name: 'Farwa',
-    type: COACH_TYPES.APPLICATION,
     displayName: 'Farwa',
+    roles: [COACH_ROLES.COACH],
+    specialties: [COACH_SPECIALTIES.APP_COACH],
+    scope: COACH_SCOPES.ASSIGNED,
     homePath: '/coach/farwa/dashboard',
     theme: 'farwa',
-    features: COACH_TYPE_FEATURES[COACH_TYPES.APPLICATION],
   },
   Sarah: {
     name: 'Sarah',
-    type: COACH_TYPES.PAT_QR,
     displayName: 'Sarah',
+    roles: [COACH_ROLES.COACH],
+    specialties: [COACH_SPECIALTIES.SUBJECT_COACH],
+    scope: COACH_SCOPES.ASSIGNED,
     homePath: '/coach/sarah/dashboard',
     theme: 'sarah',
-    features: COACH_TYPE_FEATURES[COACH_TYPES.PAT_QR],
   },
-};
+});
 
-/**
- * Get a coach profile by name. Falls back to a default DAT coach profile.
- */
-export function getCoachProfile(coachName) {
-  return COACH_PROFILES[coachName] || {
-    name: coachName || 'Unknown',
-    type: COACH_TYPES.DAT,
-    displayName: coachName || 'Coach',
-    homePath: '/coach/dashboard',
-    theme: 'default',
-    features: COACH_TYPE_FEATURES[COACH_TYPES.DAT],
+function uniqueStrings(values) {
+  return [...new Set(values.filter(Boolean).map((value) => String(value).trim()).filter(Boolean))];
+}
+
+export function normalizeCoachList(value) {
+  if (Array.isArray(value)) {
+    return uniqueStrings(
+      value.flatMap((entry) => normalizeCoachList(entry)),
+    );
+  }
+
+  if (value == null || value === '') return [];
+
+  if (typeof value === 'object') {
+    return uniqueStrings(Object.keys(value).filter((key) => value[key]));
+  }
+
+  return uniqueStrings(String(value).split(/[\n,;|]/g));
+}
+
+function normalizeFeatureFlags(value) {
+  if (!value) return {};
+
+  if (Array.isArray(value) || typeof value === 'string') {
+    return normalizeCoachList(value).reduce((flags, key) => {
+      flags[key] = true;
+      return flags;
+    }, {});
+  }
+
+  if (typeof value === 'object') {
+    return Object.entries(value).reduce((flags, [key, enabled]) => {
+      if (enabled != null) flags[key] = Boolean(enabled);
+      return flags;
+    }, {});
+  }
+
+  return {};
+}
+
+function mergeFeatureMaps(...maps) {
+  return maps.reduce((merged, map) => {
+    Object.entries(map || {}).forEach(([key, value]) => {
+      if (typeof value === 'boolean') {
+        merged[key] = Boolean(merged[key]) || value;
+        return;
+      }
+
+      if (value != null && value !== '') {
+        merged[key] = value;
+      }
+    });
+    return merged;
+  }, {});
+}
+
+function getDefaultHomePath({ scope, specialties }) {
+  if (scope === COACH_SCOPES.ALL) return '/coach/dashboard';
+  if (specialties.includes(COACH_SPECIALTIES.APP_COACH)) return '/coach/app/dashboard';
+  if (specialties.includes(COACH_SPECIALTIES.SUBJECT_COACH)) return '/coach/subject/dashboard';
+  return '/coach/dashboard';
+}
+
+function getDefaultTheme(specialties) {
+  if (specialties.includes(COACH_SPECIALTIES.APP_COACH)) return 'farwa';
+  if (specialties.includes(COACH_SPECIALTIES.SUBJECT_COACH)) return 'sarah';
+  return 'default';
+}
+
+function getSpecialtyFeatures(specialties) {
+  return specialties.reduce(
+    (features, specialty) => mergeFeatureMaps(features, COACH_SPECIALTY_FEATURES[specialty]),
+    {},
+  );
+}
+
+export function buildCoachProfile(source) {
+  const input = typeof source === 'string'
+    ? { name: source }
+    : (source || {});
+
+  const legacyProfile = input.name ? LEGACY_COACH_PROFILES[input.name] : null;
+  const roles = normalizeCoachList(
+    input.coachRoles ?? input.roles ?? legacyProfile?.roles ?? [COACH_ROLES.COACH],
+  );
+  let specialties = normalizeCoachList(
+    input.coachSpecialties ?? input.specialties ?? legacyProfile?.specialties,
+  );
+  const scope = input.coachScope
+    ?? input.scope
+    ?? legacyProfile?.scope
+    ?? (roles.includes(COACH_ROLES.MASTER_COACH) ? COACH_SCOPES.ALL : COACH_SCOPES.ASSIGNED);
+
+  if (specialties.length === 0 && scope === COACH_SCOPES.ALL) {
+    specialties = [
+      COACH_SPECIALTIES.DAT_COACH,
+      COACH_SPECIALTIES.APP_COACH,
+      COACH_SPECIALTIES.SUBJECT_COACH,
+    ];
+  }
+
+  if (specialties.length === 0 && (input.role === 'coach' || legacyProfile)) {
+    specialties = [COACH_SPECIALTIES.DAT_COACH];
+  }
+
+  const features = mergeFeatureMaps(
+    getSpecialtyFeatures(specialties),
+    legacyProfile?.features,
+    normalizeFeatureFlags(input.coachFeatureFlags ?? input.featureFlags),
+    scope === COACH_SCOPES.ALL ? MASTER_COACH_FEATURES : null,
+  );
+
+  const profile = {
+    name: input.name || legacyProfile?.name || 'Coach',
+    displayName: input.displayName || legacyProfile?.displayName || input.name || 'Coach',
+    roles: roles.length ? roles : [COACH_ROLES.COACH],
+    specialties,
+    primarySpecialty: specialties[0] || COACH_SPECIALTIES.DAT_COACH,
+    scope,
+    homePath: input.homePath || legacyProfile?.homePath || getDefaultHomePath({ scope, specialties }),
+    theme: input.theme || legacyProfile?.theme || getDefaultTheme(specialties),
+    coachSlug: input.coachSlug || input.slug || legacyProfile?.coachSlug || null,
+    features,
+  };
+
+  return {
+    ...profile,
+    isMaster: profile.scope === COACH_SCOPES.ALL || profile.roles.includes(COACH_ROLES.MASTER_COACH),
   };
 }
 
-/**
- * Check if a coach is the master/owner with full visibility across all coaches.
- * Master coaches can see and edit ALL students regardless of assignment.
- */
-export function isMasterCoach(coachName) {
-  const profile = getCoachProfile(coachName);
-  return profile.isMaster === true;
+export function getCoachProfile(source) {
+  return buildCoachProfile(source);
 }
 
-/**
- * Check if a coach has a specific feature enabled.
- */
-export function coachHasFeature(coachName, feature) {
-  const profile = getCoachProfile(coachName);
-  return profile.features?.[feature] || false;
+export function isMasterCoach(source) {
+  return getCoachProfile(source).isMaster === true;
+}
+
+export function coachHasFeature(source, feature) {
+  return Boolean(getCoachProfile(source).features?.[feature]);
 }

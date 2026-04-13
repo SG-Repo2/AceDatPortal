@@ -5,11 +5,11 @@ const ThemeContext = createContext();
 
 /**
  * Determines the default theme based on the current route.
- * - Farwa portal pages (/coach/farwa/*) default to 'light'
+ * - Application coaching pages (/coach/farwa/*, /coach/app/*) default to 'light'
  * - Everything else defaults to 'dark'
  */
 function getRouteDefault(pathname) {
-  if (pathname.startsWith('/coach/farwa')) return 'light';
+  if (pathname.startsWith('/coach/farwa') || pathname.startsWith('/coach/app')) return 'light';
   return 'dark';
 }
 

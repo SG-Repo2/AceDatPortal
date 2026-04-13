@@ -13,6 +13,16 @@ import {
 } from './client';
 import { escapeFormulaValue } from './escapeFormula';
 
+function readStringListField(value) {
+  if (Array.isArray(value)) {
+    return [...new Set(value.map((entry) => String(entry).trim()).filter(Boolean))];
+  }
+
+  if (value == null || value === '') return [];
+
+  return [...new Set(String(value).split(/[\n,;|]/g).map((entry) => entry.trim()).filter(Boolean))];
+}
+
 // ════════════════════════════════════════════════════════════════════
 // STUDENTS
 // ════════════════════════════════════════════════════════════════════
@@ -676,7 +686,12 @@ function userFromAirtable(r) {
     role: r['Role'] || 'student',
     name: r['Name'] || '',
     studentId: r['Student Portal ID'] || null,
-    homePath: r['Home Path'] || (r['Role'] === 'coach' ? '/coach/dashboard' : '/student/dashboard'),
+    homePath: r['Home Path'] || (r['Role'] === 'student' ? '/student/dashboard' : ''),
+    coachRoles: readStringListField(r['Coach Roles']),
+    coachSpecialties: readStringListField(r['Coach Specialties']),
+    coachFeatureFlags: readStringListField(r['Coach Feature Flags']),
+    coachScope: r['Coach Scope'] || '',
+    coachSlug: r['Coach Slug'] || '',
   };
 }
 
@@ -689,11 +704,23 @@ function userToAirtable(u) {
   if (u.name !== undefined) fields['Name'] = u.name;
   if (u.studentId !== undefined) fields['Student Portal ID'] = u.studentId || '';
   if (u.homePath !== undefined) fields['Home Path'] = u.homePath;
+  if (u.coachRoles !== undefined) fields['Coach Roles'] = readStringListField(u.coachRoles);
+  if (u.coachSpecialties !== undefined) fields['Coach Specialties'] = readStringListField(u.coachSpecialties);
+  if (u.coachFeatureFlags !== undefined) fields['Coach Feature Flags'] = readStringListField(u.coachFeatureFlags);
+  if (u.coachScope !== undefined) fields['Coach Scope'] = u.coachScope || '';
+  if (u.coachSlug !== undefined) fields['Coach Slug'] = u.coachSlug || '';
   return fields;
 }
 
 export const Users = {
   table: () => AIRTABLE_CONFIG.tables.users,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Name', direction: 'asc' }],
+    });
+    return records.map(userFromAirtable);
+  },
 
   async findByEmail(email) {
     const r = await findRecord(this.table(), `LOWER({Email}) = '${escapeFormulaValue(email.toLowerCase())}'`);

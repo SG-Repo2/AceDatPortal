@@ -30,6 +30,7 @@ const StudentStrategyGuidePage = lazy(() => import('./pages/student/StudentStrat
 const StudentFlashcardsPage = lazy(() => import('./pages/student/StudentFlashcardsPage').then((m) => ({ default: m.StudentFlashcardsPage })));
 
 // ── Farwa application coaching pages (v3 rebuild) ────────────
+const AppCoachDashboardPage = lazy(() => import('./pages/app-coach/AppCoachDashboardPage').then((m) => ({ default: m.AppCoachDashboardPage })));
 const FarwaDashboardPage = lazy(() => import('./pages/farwa/FarwaDashboardPage').then((m) => ({ default: m.FarwaDashboardPage })));
 const FarwaStudentsPage = lazy(() => import('./pages/farwa/FarwaStudentsPage').then((m) => ({ default: m.FarwaStudentsPage })));
 const FarwaSessionsPage = lazy(() => import('./pages/farwa/FarwaSessionsPage').then((m) => ({ default: m.FarwaSessionsPage })));
@@ -54,6 +55,11 @@ const FarwaInterviewPrepPage = lazy(() => import('./pages/farwa/FarwaInterviewPr
 const FarwaNotificationsPage = lazy(() => import('./pages/farwa/FarwaNotificationsPage').then((m) => ({ default: m.FarwaNotificationsPage })));
 
 // ── Sarah PAT & QR coaching pages (rebuilt — DAT-focused, dark theme) ──
+const SubjectCoachDashboardPage = lazy(() => import('./pages/subject-coach/SubjectCoachDashboardPage').then((m) => ({ default: m.SubjectCoachDashboardPage })));
+const SubjectCoachStudentsPage = lazy(() => import('./pages/subject-coach/SubjectCoachStudentsPage').then((m) => ({ default: m.SubjectCoachStudentsPage })));
+const SubjectCoachSessionLogPage = lazy(() => import('./pages/subject-coach/SubjectCoachSessionLogPage').then((m) => ({ default: m.SubjectCoachSessionLogPage })));
+const SubjectCoachMQLPage = lazy(() => import('./pages/subject-coach/SubjectCoachMQLPage').then((m) => ({ default: m.SubjectCoachMQLPage })));
+const SubjectCoachPaymentsPage = lazy(() => import('./pages/subject-coach/SubjectCoachPaymentsPage').then((m) => ({ default: m.SubjectCoachPaymentsPage })));
 const SarahDashboardPage = lazy(() => import('./pages/sarah/SarahDashboardPage').then((m) => ({ default: m.SarahDashboardPage })));
 const SarahStudentsPage = lazy(() => import('./pages/sarah/SarahStudentsPage').then((m) => ({ default: m.SarahStudentsPage })));
 const SarahSessionLogPage = lazy(() => import('./pages/sarah/SarahSessionLogPage').then((m) => ({ default: m.SarahSessionLogPage })));
@@ -177,6 +183,31 @@ export default function App() {
                   <Route path="coach/onboard-student" element={<RequireRole role="coach"><CoachOnboardStudentPage /></RequireRole>} />
                   <Route path="coach/scheduler" element={<RequireRole role="coach"><CoachSchedulerPage /></RequireRole>} />
 
+                  {/* Generic application coaching routes */}
+                  <Route path="coach/app/dashboard" element={<RequireRole role="coach"><AppCoachDashboardPage /></RequireRole>} />
+                  <Route path="coach/app/students" element={<RequireRole role="coach"><FarwaStudentsPage /></RequireRole>} />
+                  <Route path="coach/app/sessions" element={<RequireRole role="coach"><FarwaSessionsPage /></RequireRole>} />
+                  <Route path="coach/app/meeting-notes" element={<Navigate replace to="/coach/app/sessions" />} />
+                  <Route path="coach/app/session-notes" element={<RequireRole role="coach"><FarwaSessionNotesPage /></RequireRole>} />
+                  <Route path="coach/app/hours" element={<Navigate replace to="/coach/app/sessions" />} />
+                  <Route path="coach/app/cycle" element={<RequireRole role="coach"><FarwaCyclePage /></RequireRole>} />
+                  <Route path="coach/app/docs" element={<RequireRole role="coach"><FarwaDocsPage /></RequireRole>} />
+                  <Route path="coach/app/progress" element={<RequireRole role="coach"><FarwaProgressPage /></RequireRole>} />
+                  <Route path="coach/app/payments" element={<RequireRole role="coach"><FarwaPaymentsPage /></RequireRole>} />
+                  <Route path="coach/app/ps-checker" element={<RequireRole role="coach"><FarwaPSCheckerPage /></RequireRole>} />
+                  <Route path="coach/app/guide" element={<RequireRole role="coach"><FarwaSessionGuidePage /></RequireRole>} />
+                  <Route path="coach/app/flags" element={<RequireRole role="coach"><FarwaFlagsPage /></RequireRole>} />
+                  <Route path="coach/app/school-list" element={<RequireRole role="coach"><FarwaSchoolListPage /></RequireRole>} />
+                  <Route path="coach/app/essays" element={<RequireRole role="coach"><FarwaEssayWorkspacePage /></RequireRole>} />
+                  <Route path="coach/app/student-portal" element={<RequireRole role="coach"><FarwaStudentPortalPage /></RequireRole>} />
+                  <Route path="coach/app/timeline" element={<RequireRole role="coach"><FarwaTimelinePage /></RequireRole>} />
+                  <Route path="coach/app/action-items" element={<RequireRole role="coach"><FarwaActionItemsPage /></RequireRole>} />
+                  <Route path="coach/app/doc-review" element={<RequireRole role="coach"><FarwaDocReviewPage /></RequireRole>} />
+                  <Route path="coach/app/analytics" element={<RequireRole role="coach"><FarwaAnalyticsPage /></RequireRole>} />
+                  <Route path="coach/app/interview-prep" element={<RequireRole role="coach"><FarwaInterviewPrepPage /></RequireRole>} />
+                  <Route path="coach/app/notifications" element={<RequireRole role="coach"><FarwaNotificationsPage /></RequireRole>} />
+                  <Route path="coach/app/scheduler" element={<RequireRole role="coach"><FarwaSchedulerPage /></RequireRole>} />
+
                   {/* Farwa application coaching routes (v3) */}
                   <Route path="coach/farwa/dashboard" element={<RequireRole role="coach"><FarwaDashboardPage /></RequireRole>} />
                   <Route path="coach/farwa/students" element={<RequireRole role="coach"><FarwaStudentsPage /></RequireRole>} />
@@ -203,6 +234,13 @@ export default function App() {
                   <Route path="coach/farwa/interview-prep" element={<RequireRole role="coach"><FarwaInterviewPrepPage /></RequireRole>} />
                   <Route path="coach/farwa/notifications" element={<RequireRole role="coach"><FarwaNotificationsPage /></RequireRole>} />
                   <Route path="coach/farwa/scheduler" element={<RequireRole role="coach"><FarwaSchedulerPage /></RequireRole>} />
+
+                  {/* Generic subject coaching routes */}
+                  <Route path="coach/subject/dashboard" element={<RequireRole role="coach"><SubjectCoachDashboardPage /></RequireRole>} />
+                  <Route path="coach/subject/students" element={<RequireRole role="coach"><SubjectCoachStudentsPage /></RequireRole>} />
+                  <Route path="coach/subject/sessions" element={<RequireRole role="coach"><SubjectCoachSessionLogPage /></RequireRole>} />
+                  <Route path="coach/subject/mql" element={<RequireRole role="coach"><SubjectCoachMQLPage /></RequireRole>} />
+                  <Route path="coach/subject/payments" element={<RequireRole role="coach"><SubjectCoachPaymentsPage /></RequireRole>} />
 
                   {/* Sarah PAT & QR coaching routes (DAT-focused, dark theme) */}
                   <Route path="coach/sarah/dashboard" element={<RequireRole role="coach"><SarahDashboardPage /></RequireRole>} />

@@ -19,7 +19,11 @@ import { sessions as sessionSeeds } from '../../data/sessions';
 import { normalizeStudentProgram } from '../../data/packageOptions';
 import { seedLocalPortalStorage } from '../../lib/localSeedStorage';
 import { STUDENT_FIELDS, SESSION_FIELDS, PAYMENT_FIELDS, MQL_ENTRY_FIELDS, sanitizeFields } from '../../config/fieldWhitelists';
-import { getCoachProfile, isMasterCoach } from '../../config/coachProfiles';
+import {
+  COACH_SPECIALTIES,
+  getCoachProfile,
+  isMasterCoach,
+} from '../../config/coachProfiles';
 import {
   getCoachDashboardSnapshot,
   getStudentDirectory,
@@ -188,6 +192,12 @@ if (!_requiredCoachEmail || !_requiredCoachPassword || !_requiredCoachName) {
   );
 }
 
+const DEFAULT_BOOTSTRAP_COACH_PROFILE = getCoachProfile({
+  name: _requiredCoachName || '',
+  role: 'coach',
+  homePath: '/coach/dashboard',
+});
+
 const BOOTSTRAP_COACH_ACCOUNT = Object.freeze({
   email: _requiredCoachEmail || '',
   password: _requiredCoachPassword || '',
@@ -195,7 +205,10 @@ const BOOTSTRAP_COACH_ACCOUNT = Object.freeze({
   role: 'coach',
   name: _requiredCoachName || '',
   studentId: null,
-  homePath: '/coach/dashboard',
+  homePath: DEFAULT_BOOTSTRAP_COACH_PROFILE.homePath,
+  coachRoles: DEFAULT_BOOTSTRAP_COACH_PROFILE.roles,
+  coachSpecialties: DEFAULT_BOOTSTRAP_COACH_PROFILE.specialties,
+  coachScope: DEFAULT_BOOTSTRAP_COACH_PROFILE.scope,
 });
 
 function readLS(key) {
@@ -297,6 +310,11 @@ function normalizeUsers(users) {
     collection[user.email.toLowerCase()] = {
       ...user,
       email: user.email.toLowerCase(),
+      coachRoles: user.coachRoles ?? user.roles ?? [],
+      coachSpecialties: user.coachSpecialties ?? user.specialties ?? [],
+      coachFeatureFlags: user.coachFeatureFlags ?? user.featureFlags ?? [],
+      coachScope: user.coachScope ?? user.scope ?? '',
+      coachSlug: user.coachSlug ?? user.slug ?? '',
     };
     return collection;
   }, {});
@@ -306,6 +324,51 @@ function normalizeUsers(users) {
   }
 
   return normalized;
+}
+
+function getCoachSessionFields(account) {
+  if (account?.role !== 'coach') return {};
+
+  return {
+    coachRoles: account.coachRoles ?? account.roles ?? [],
+    coachSpecialties: account.coachSpecialties ?? account.specialties ?? [],
+    coachFeatureFlags: account.coachFeatureFlags ?? account.featureFlags ?? [],
+    coachScope: account.coachScope ?? account.scope ?? '',
+    coachSlug: account.coachSlug ?? account.slug ?? '',
+  };
+}
+
+function getHomePathForAccount(account) {
+  if (!account) return '/';
+  if (account.homePath) return account.homePath;
+  if (account.role === 'coach') return getCoachProfile(account).homePath;
+  return '/student/dashboard';
+}
+
+function createSessionState(account, extra = {}) {
+  return {
+    email: account.email,
+    profileId: account.profileId,
+    role: account.role,
+    name: account.name,
+    studentId: account.studentId,
+    homePath: getHomePathForAccount(account),
+    ...getCoachSessionFields(account),
+    ...extra,
+  };
+}
+
+function createProfileState(account) {
+  return {
+    id: account.profileId,
+    role: account.role,
+    name: account.name,
+    email: account.email || '',
+    studentId: account.studentId || null,
+    homePath: getHomePathForAccount(account),
+    ...getCoachSessionFields(account),
+    label: account.role === 'coach' ? 'Coach Workspace' : `${account.name} Portal`,
+  };
 }
 
 function normalizeSession(session) {
@@ -753,6 +816,7 @@ function normalizeTeamPayment(payment) {
 export function PortalProvider({ children }) {
   const [session, setSession] = useState(null);
   const [currentProfile, setCurrentProfile] = useState(null);
+  const [usersByEmail, setUsersByEmail] = useState({});
   const [currentStudent, setCurrentStudent] = useState(null);
   const [students, setStudents] = useState([]);
   const [weeklyPlans, setWeeklyPlans] = useState({});
@@ -809,6 +873,7 @@ export function PortalProvider({ children }) {
           atStudentPay,
           atTeamPay,
           atPlans,
+          atUsers,
         ] = await Promise.all([
           isStudentLogin
             ? ATStudents.getByPortalId(studentId).then((student) => (student ? [student] : []))
@@ -818,6 +883,7 @@ export function PortalProvider({ children }) {
           isStudentLogin ? ATPayments.listForStudent(studentId) : ATPayments.listStudentPayments(),
           isStudentLogin ? Promise.resolve([]) : ATPayments.listTeamPayments(),
           isStudentLogin ? ATWeeklyPlans.listForStudent(studentId) : ATWeeklyPlans.list(),
+          ATUsers.list(),
         ]);
         endPerfTimer('portal.loadAllData.core', coreTimer, {
           role: sessionHint?.role || 'anonymous',
@@ -834,9 +900,12 @@ export function PortalProvider({ children }) {
         // — UNLESS they are a master coach (portal owner), who sees ALL students.
         const isCoachLogin = sessionHint?.role === 'coach';
         const coachName = sessionHint?.name || BOOTSTRAP_COACH_ACCOUNT.name;
-        const rawStudents = isCoachLogin && !isMasterCoach(coachName)
+        const rawStudents = isCoachLogin && !isMasterCoach(sessionHint)
           ? atStudents.filter(s => s.coach === coachName)
           : atStudents;
+        const loadedUsers = normalizeUsers(atUsers);
+        setUsersByEmail(loadedUsers);
+        writeLS(LS_USERS, loadedUsers);
 
         const loadedSessions = atSessions
           .map(normalizeSession)
@@ -1082,7 +1151,7 @@ export function PortalProvider({ children }) {
           role: sessionHint?.role || 'anonymous',
           warnings: warnings.length,
         });
-        return { students: hydratedStudents };
+        return { students: hydratedStudents, users: loadedUsers };
       } catch (error) {
         console.error('[AceTheDAT] Airtable load failed, falling back to localStorage:', error);
         // Fall through to localStorage path
@@ -1115,6 +1184,7 @@ export function PortalProvider({ children }) {
 
     const users = normalizeUsers(readLS(LS_USERS));
     writeLS(LS_USERS, users);
+    setUsersByEmail(users);
 
     // Keep raw localStorage records for hydration — same fix as Airtable path.
     const rawStoredStudents = filterLegacyDemoStudents(readLS(LS_STUDENTS) || []);
@@ -1197,9 +1267,11 @@ export function PortalProvider({ children }) {
         }
 
         let loadedStudents = [];
+        let loadedUsers = {};
         try {
           const result = await loadAllData(storedSession);
           loadedStudents = result?.students || [];
+          loadedUsers = result?.users || {};
         } catch (loadErr) {
           console.error('[Bootstrap] Data load failed:', loadErr);
           // Continue with empty data so the app still renders
@@ -1232,16 +1304,25 @@ export function PortalProvider({ children }) {
             return;
           }
 
-          setSession(storedSession);
-          setCurrentProfile({
-            id: storedSession.profileId,
-            role: storedSession.role,
-            name: storedSession.name,
-            email: storedSession.email || '',
-            studentId: storedSession.studentId || null,
-            homePath: storedSession.homePath || (storedSession.role === 'coach' ? '/coach/dashboard' : '/student/dashboard'),
-            label: storedSession.role === 'coach' ? 'Coach Workspace' : `${storedSession.name} Portal`,
-          });
+          const restoredCredential = storedSession.email
+            ? loadedUsers[storedSession.email.toLowerCase()] || null
+            : null;
+          const restoredSession = restoredCredential
+            ? {
+                ...storedSession,
+                ...getCoachSessionFields(restoredCredential),
+                homePath: getHomePathForAccount({
+                  ...storedSession,
+                  ...restoredCredential,
+                }),
+              }
+            : storedSession;
+
+          setSession(restoredSession);
+          setCurrentProfile(createProfileState({
+            ...restoredSession,
+            profileId: restoredSession.profileId,
+          }));
           setCurrentStudent(restoredStudent);
 
           // Track last active timestamp
@@ -1319,29 +1400,15 @@ export function PortalProvider({ children }) {
         }
       }
 
-      const nextSession = {
-        email: credential.email,
-        profileId: credential.profileId,
-        role: credential.role,
-        name: credential.name,
-        studentId: credential.studentId,
-        homePath: credential.homePath,
+      const nextSession = createSessionState(credential, {
         loginAt: Date.now(),
         lastActivity: Date.now(),
-      };
+      });
 
       writeLS(LS_SESSION, nextSession);
       setSession(nextSession);
 
-      const profile = {
-        id: credential.profileId,
-        role: credential.role,
-        name: credential.name,
-        email: credential.email,
-        studentId: credential.studentId,
-        homePath: credential.homePath,
-        label: credential.role === 'coach' ? 'Coach Workspace' : `${credential.name} Portal`,
-      };
+      const profile = createProfileState(credential);
       setCurrentProfile(profile);
 
       let loadedStudents = [];
@@ -1554,7 +1621,7 @@ export function PortalProvider({ children }) {
   const updateStudent = useCallback(async (studentId, updates) => {
     // Coach data scoping guard: verify the student belongs to this coach.
     // Master coaches (portal owners) bypass this check — they can edit any student.
-    if (session?.role === 'coach' && !isMasterCoach(session.name)) {
+    if (session?.role === 'coach' && !isMasterCoach(session)) {
       const target = students.find(s => s.id === studentId);
       if (target && target.coach !== session.name) {
         console.error(`[AceTheDAT] Coach ${session.name} attempted to update student ${studentId} belonging to ${target.coach}`);
@@ -2266,13 +2333,175 @@ export function PortalProvider({ children }) {
     })
   ), [students, derivedStudents, sessions, studentPayments, weeklyPlans, practiceTests, mqlEntries]);
 
+  const coachProfile = useMemo(() => (
+    session?.role === 'coach'
+      ? getCoachProfile({
+          ...currentProfile,
+          ...session,
+        })
+      : null
+  ), [currentProfile, session]);
+
+  const coachDirectory = useMemo(() => (
+    Object.values(usersByEmail || {}).reduce((collection, user) => {
+      if (!user?.name) return collection;
+      const profile = getCoachProfile(user);
+      collection[profile.name] = {
+        ...user,
+        ...profile,
+      };
+      return collection;
+    }, {})
+  ), [usersByEmail]);
+
+  const specialtyCoachNames = useMemo(() => {
+    const bySpecialty = {
+      [COACH_SPECIALTIES.DAT_COACH]: new Set(),
+      [COACH_SPECIALTIES.APP_COACH]: new Set(),
+      [COACH_SPECIALTIES.SUBJECT_COACH]: new Set(),
+    };
+
+    const registerCoach = (coachName) => {
+      if (!coachName) return;
+      const resolvedProfile = coachDirectory[coachName] || getCoachProfile({ name: coachName, role: 'coach' });
+      resolvedProfile.specialties.forEach((specialty) => {
+        if (bySpecialty[specialty]) bySpecialty[specialty].add(resolvedProfile.name);
+      });
+    };
+
+    Object.keys(coachDirectory).forEach(registerCoach);
+    derivedStudents.forEach((student) => registerCoach(student.coach));
+
+    return {
+      datCoachNames: [...bySpecialty[COACH_SPECIALTIES.DAT_COACH]],
+      appCoachNames: [...bySpecialty[COACH_SPECIALTIES.APP_COACH]],
+      subjectCoachNames: [...bySpecialty[COACH_SPECIALTIES.SUBJECT_COACH]],
+    };
+  }, [coachDirectory, derivedStudents]);
+
+  const appCoachingStudents = useMemo(() => (
+    derivedStudents.filter((student) => {
+      const resolvedProfile = coachDirectory[student.coach] || getCoachProfile({ name: student.coach, role: 'coach' });
+      return resolvedProfile.specialties.includes(COACH_SPECIALTIES.APP_COACH);
+    })
+  ), [coachDirectory, derivedStudents]);
+
+  const subjectCoachingStudents = useMemo(() => (
+    derivedStudents.filter((student) => {
+      const resolvedProfile = coachDirectory[student.coach] || getCoachProfile({ name: student.coach, role: 'coach' });
+      return resolvedProfile.specialties.includes(COACH_SPECIALTIES.SUBJECT_COACH);
+    })
+  ), [coachDirectory, derivedStudents]);
+
+  const myAssignedStudents = useMemo(() => {
+    if (session?.role !== 'coach') return [];
+    if (coachProfile?.isMaster) return derivedStudents;
+    return derivedStudents.filter((student) => student.coach === session.name);
+  }, [coachProfile, derivedStudents, session]);
+
+  const myAssignedStudentIds = useMemo(() => (
+    myAssignedStudents.map((student) => student.id)
+  ), [myAssignedStudents]);
+
+  const appCoachingStudentIds = useMemo(() => (
+    appCoachingStudents.map((student) => student.id)
+  ), [appCoachingStudents]);
+
+  const subjectCoachingStudentIds = useMemo(() => (
+    subjectCoachingStudents.map((student) => student.id)
+  ), [subjectCoachingStudents]);
+
+  const appCoachingStudentIdSet = useMemo(() => (
+    new Set(appCoachingStudentIds)
+  ), [appCoachingStudentIds]);
+
+  const subjectCoachingStudentIdSet = useMemo(() => (
+    new Set(subjectCoachingStudentIds)
+  ), [subjectCoachingStudentIds]);
+
+  const myAppCoachingStudents = useMemo(() => (
+    (coachProfile?.isMaster ? appCoachingStudents : myAssignedStudents)
+      .filter((student) => appCoachingStudentIdSet.has(student.id))
+  ), [appCoachingStudentIdSet, appCoachingStudents, coachProfile, myAssignedStudents]);
+
+  const mySubjectCoachingStudents = useMemo(() => (
+    (coachProfile?.isMaster ? subjectCoachingStudents : myAssignedStudents)
+      .filter((student) => subjectCoachingStudentIdSet.has(student.id))
+  ), [coachProfile, myAssignedStudents, subjectCoachingStudentIdSet, subjectCoachingStudents]);
+
+  const myAppCoachingStudentIds = useMemo(() => (
+    myAppCoachingStudents.map((student) => student.id)
+  ), [myAppCoachingStudents]);
+
+  const mySubjectCoachingStudentIds = useMemo(() => (
+    mySubjectCoachingStudents.map((student) => student.id)
+  ), [mySubjectCoachingStudents]);
+
   const farwaStudentIds = useMemo(() => (
+    appCoachingStudentIds
+  ), [appCoachingStudentIds]);
+
+  const sarahStudentIds = useMemo(() => (
+    subjectCoachingStudentIds
+  ), [subjectCoachingStudentIds]);
+
+  const legacyCoachAliases = useMemo(() => ({
+    Farwa: appCoachingStudentIds,
+    Sarah: subjectCoachingStudentIds,
+  }), [appCoachingStudentIds, subjectCoachingStudentIds]);
+
+  const legacyCoachAliasSets = useMemo(() => ({
+    Farwa: new Set(appCoachingStudentIds),
+    Sarah: new Set(subjectCoachingStudentIds),
+  }), [appCoachingStudentIds, subjectCoachingStudentIds]);
+
+  const getCoachProfileByName = useCallback((coachName) => (
+    coachDirectory[coachName] || getCoachProfile({ name: coachName, role: 'coach' })
+  ), [coachDirectory]);
+
+  const getAssignedStudentsForCoach = useCallback((coachName) => (
+    derivedStudents.filter((student) => student.coach === coachName)
+  ), [derivedStudents]);
+
+  const getStudentIdsForSpecialty = useCallback((specialty) => {
+    if (specialty === COACH_SPECIALTIES.APP_COACH) return appCoachingStudentIds;
+    if (specialty === COACH_SPECIALTIES.SUBJECT_COACH) return subjectCoachingStudentIds;
+    return [];
+  }, [appCoachingStudentIds, subjectCoachingStudentIds]);
+
+  const getStudentsForSpecialty = useCallback((specialty) => {
+    if (specialty === COACH_SPECIALTIES.APP_COACH) return appCoachingStudents;
+    if (specialty === COACH_SPECIALTIES.SUBJECT_COACH) return subjectCoachingStudents;
+    return [];
+  }, [appCoachingStudents, subjectCoachingStudents]);
+
+  const getMyStudentsForSpecialty = useCallback((specialty) => {
+    if (specialty === COACH_SPECIALTIES.APP_COACH) return myAppCoachingStudents;
+    if (specialty === COACH_SPECIALTIES.SUBJECT_COACH) return mySubjectCoachingStudents;
+    return [];
+  }, [myAppCoachingStudents, mySubjectCoachingStudents]);
+
+  const getMyStudentIdsForSpecialty = useCallback((specialty) => {
+    if (specialty === COACH_SPECIALTIES.APP_COACH) return myAppCoachingStudentIds;
+    if (specialty === COACH_SPECIALTIES.SUBJECT_COACH) return mySubjectCoachingStudentIds;
+    return [];
+  }, [myAppCoachingStudentIds, mySubjectCoachingStudentIds]);
+
+  const getLegacyStudentIds = useCallback((coachName) => (
+    legacyCoachAliases[coachName] || getAssignedStudentsForCoach(coachName).map((student) => student.id)
+  ), [getAssignedStudentsForCoach, legacyCoachAliases]);
+
+  const getLegacyStudentIdSet = useCallback((coachName) => (
+    legacyCoachAliasSets[coachName] || new Set(getLegacyStudentIds(coachName))
+  ), [getLegacyStudentIds, legacyCoachAliasSets]);
+
+  const farwaStudentIdsLegacy = useMemo(() => (
     derivedStudents
       .filter((student) => student.coach === APP_COACHING_COACH_NAME)
       .map((student) => student.id)
   ), [derivedStudents]);
 
-  const sarahStudentIds = useMemo(() => (
+  const sarahStudentIdsLegacy = useMemo(() => (
     derivedStudents
       .filter((student) => student.coach === PAT_QR_COACH_NAME)
       .map((student) => student.id)
@@ -2440,8 +2669,10 @@ export function PortalProvider({ children }) {
     dataLoadError,
     dataIntegrityWarnings,
     isDemoMode: DEMO_DATA_ENABLED && !USE_AIRTABLE,
-    coachProfile: session?.role === 'coach' ? getCoachProfile(session?.name) : null,
+    coachProfile,
     currentProfile,
+    usersByEmail,
+    coachDirectory,
     currentStudent: derivedCurrentStudent,
     students: derivedStudents,
     coachDashboard,
@@ -2458,6 +2689,27 @@ export function PortalProvider({ children }) {
     paymentSummaries,
     studentPayments,
     teamPayments,
+    myAssignedStudents,
+    myAssignedStudentIds,
+    appCoachingStudents,
+    appCoachingStudentIds,
+    myAppCoachingStudents,
+    myAppCoachingStudentIds,
+    subjectCoachingStudents,
+    subjectCoachingStudentIds,
+    mySubjectCoachingStudents,
+    mySubjectCoachingStudentIds,
+    appCoachNames: specialtyCoachNames.appCoachNames,
+    subjectCoachNames: specialtyCoachNames.subjectCoachNames,
+    datCoachNames: specialtyCoachNames.datCoachNames,
+    getCoachProfileByName,
+    getAssignedStudentsForCoach,
+    getStudentsForSpecialty,
+    getStudentIdsForSpecialty,
+    getMyStudentsForSpecialty,
+    getMyStudentIdsForSpecialty,
+    getLegacyStudentIds,
+    getLegacyStudentIdSet,
     // ── Farwa application coaching data ──
     farwaStudentIds,
     // ── Sarah PAT & QR coaching data ──
@@ -2557,7 +2809,10 @@ export function PortalProvider({ children }) {
     loading,
     dataLoadError,
     dataIntegrityWarnings,
+    coachProfile,
     currentProfile,
+    usersByEmail,
+    coachDirectory,
     derivedCurrentStudent,
     derivedStudents,
     coachDashboard,
@@ -2565,8 +2820,19 @@ export function PortalProvider({ children }) {
     weeklyPlan,
     weeklyPlans,
     getLastActive,
+    myAssignedStudents,
+    myAssignedStudentIds,
+    appCoachingStudents,
+    appCoachingStudentIds,
+    myAppCoachingStudents,
+    myAppCoachingStudentIds,
     farwaStudentIds,
+    subjectCoachingStudents,
+    subjectCoachingStudentIds,
+    mySubjectCoachingStudents,
+    mySubjectCoachingStudentIds,
     sarahStudentIds,
+    specialtyCoachNames,
     weeklyPlanHistory,
     taskCompletion,
     notes,
@@ -2575,6 +2841,14 @@ export function PortalProvider({ children }) {
     studentPayments,
     paymentSummaries,
     teamPayments,
+    getCoachProfileByName,
+    getAssignedStudentsForCoach,
+    getStudentsForSpecialty,
+    getStudentIdsForSpecialty,
+    getMyStudentsForSpecialty,
+    getMyStudentIdsForSpecialty,
+    getLegacyStudentIds,
+    getLegacyStudentIdSet,
     applications,
     personalStatements,
     meetingNotes,

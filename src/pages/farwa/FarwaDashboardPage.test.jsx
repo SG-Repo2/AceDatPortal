@@ -38,6 +38,13 @@ vi.mock('../../hooks/useDashboardData', () => ({
   })),
 }));
 
+vi.mock('../../app/providers/PortalProvider', () => ({
+  usePortal: vi.fn(() => ({
+    coachProfile: { displayName: 'Farwa', isMaster: false },
+    session: { name: 'Farwa' },
+  })),
+}));
+
 describe('FarwaDashboardPage', () => {
   it('links each snapshot card to the selected student progress view', () => {
     render(
