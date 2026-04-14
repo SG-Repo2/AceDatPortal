@@ -87,6 +87,12 @@ function createPortalState(overrides = {}) {
   };
 }
 
+function expectScopedCollectionIds(scope, expectedIdsByCollection) {
+  Object.entries(expectedIdsByCollection).forEach(([key, ids]) => {
+    expect(scope[key].map((record) => record.id)).toEqual(ids);
+  });
+}
+
 describe('useAppCoachScope', () => {
   beforeEach(() => {
     usePortalMock.mockReset();
@@ -101,9 +107,18 @@ describe('useAppCoachScope', () => {
     expect(result.current.isMasterView).toBe(false);
     expect(result.current.activeStudentIds).toEqual(['student-nadia']);
     expect(result.current.activeStudents.map((student) => student.name)).toEqual(['Jules Kim']);
-    expect(result.current.activeMeetingNotes.map((note) => note.id)).toEqual(['note-1']);
-    expect(result.current.activeCoachSessionNotes.map((note) => note.id)).toEqual(['coach-note-1']);
-    expect(result.current.activePayments.map((payment) => payment.id)).toEqual(['payment-1']);
+    expectScopedCollectionIds(result.current, {
+      activeSessions: ['session-1'],
+      activeMeetingNotes: ['note-1'],
+      activeCoachSessionNotes: ['coach-note-1'],
+      activePayments: ['payment-1'],
+      activeSchoolLists: ['school-1'],
+      activeMilestones: ['milestone-1'],
+      activeCoachFlags: ['flag-1'],
+      activeCycleStages: ['cycle-1'],
+      activeDocumentStatus: ['doc-1'],
+      activePersonalStatements: ['ps-1'],
+    });
     expect(result.current.activeTeamPayments.map((payment) => payment.id)).toEqual(['team-1', 'team-3']);
   });
 
@@ -120,9 +135,19 @@ describe('useAppCoachScope', () => {
     expect(result.current.isMasterView).toBe(true);
     expect(result.current.coachNames).toEqual(['Farwa', 'Nadia']);
     expect(result.current.activeStudentIds).toEqual(['student-farwa', 'student-nadia']);
-    expect(result.current.activeCoachSessionNotes.map((note) => note.id)).toEqual(['coach-note-1', 'coach-note-2']);
+    expectScopedCollectionIds(result.current, {
+      activeSessions: ['session-1', 'session-2'],
+      activeMeetingNotes: ['note-1', 'note-2'],
+      activeCoachSessionNotes: ['coach-note-1', 'coach-note-2'],
+      activePayments: ['payment-1', 'payment-2'],
+      activeSchoolLists: ['school-1', 'school-2'],
+      activeMilestones: ['milestone-1', 'milestone-2'],
+      activeCoachFlags: ['flag-1', 'flag-2'],
+      activeCycleStages: ['cycle-1', 'cycle-2'],
+      activeDocumentStatus: ['doc-1', 'doc-2'],
+      activePersonalStatements: ['ps-1', 'ps-2'],
+    });
     expect(result.current.activeTeamPayments.map((payment) => payment.id)).toEqual(['team-1', 'team-2', 'team-3']);
-    expect(result.current.activeMilestones.map((milestone) => milestone.id)).toEqual(['milestone-1', 'milestone-2']);
   });
 
   it('falls back to legacy app-coach ids when specialty helpers are unavailable', () => {

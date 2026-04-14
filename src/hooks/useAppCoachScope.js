@@ -133,45 +133,47 @@ export function useAppCoachScope() {
       : normalizeCoachNames([coachName]);
   }, [appCoachNames, coachName, isMasterView, specialtyStudents]);
 
-  const activeSessions = useMemo(() => (
-    filterRecordsByStudentIds(sessions, activeStudentIdSet)
-  ), [activeStudentIdSet, sessions]);
+  const scopedStudentCollections = useMemo(() => {
+    const scopeCollection = (records) => filterRecordsByStudentIds(records, activeStudentIdSet);
 
-  const activeMeetingNotes = useMemo(() => (
-    filterRecordsByStudentIds(meetingNotes, activeStudentIdSet)
-  ), [activeStudentIdSet, meetingNotes]);
+    return {
+      activeSessions: scopeCollection(sessions),
+      activeMeetingNotes: scopeCollection(meetingNotes),
+      activeCoachSessionNotes: scopeCollection(coachSessionNotes),
+      activePayments: scopeCollection(payments),
+      activeSchoolLists: scopeCollection(schoolLists),
+      activeMilestones: scopeCollection(milestones),
+      activeCoachFlags: scopeCollection(coachFlags),
+      activeCycleStages: scopeCollection(cycleStages),
+      activeDocumentStatus: scopeCollection(documentStatus),
+      activePersonalStatements: scopeCollection(personalStatements),
+    };
+  }, [
+    activeStudentIdSet,
+    coachSessionNotes,
+    coachFlags,
+    cycleStages,
+    documentStatus,
+    meetingNotes,
+    milestones,
+    payments,
+    personalStatements,
+    schoolLists,
+    sessions,
+  ]);
 
-  const activeCoachSessionNotes = useMemo(() => (
-    filterRecordsByStudentIds(coachSessionNotes, activeStudentIdSet)
-  ), [activeStudentIdSet, coachSessionNotes]);
-
-  const activePayments = useMemo(() => (
-    filterRecordsByStudentIds(payments, activeStudentIdSet)
-  ), [activeStudentIdSet, payments]);
-
-  const activeSchoolLists = useMemo(() => (
-    filterRecordsByStudentIds(schoolLists, activeStudentIdSet)
-  ), [activeStudentIdSet, schoolLists]);
-
-  const activeMilestones = useMemo(() => (
-    filterRecordsByStudentIds(milestones, activeStudentIdSet)
-  ), [activeStudentIdSet, milestones]);
-
-  const activeCoachFlags = useMemo(() => (
-    filterRecordsByStudentIds(coachFlags, activeStudentIdSet)
-  ), [activeStudentIdSet, coachFlags]);
-
-  const activeCycleStages = useMemo(() => (
-    filterRecordsByStudentIds(cycleStages, activeStudentIdSet)
-  ), [activeStudentIdSet, cycleStages]);
-
-  const activeDocumentStatus = useMemo(() => (
-    filterRecordsByStudentIds(documentStatus, activeStudentIdSet)
-  ), [activeStudentIdSet, documentStatus]);
-
-  const activePersonalStatements = useMemo(() => (
-    filterRecordsByStudentIds(personalStatements, activeStudentIdSet)
-  ), [activeStudentIdSet, personalStatements]);
+  const {
+    activeSessions,
+    activeMeetingNotes,
+    activeCoachSessionNotes,
+    activePayments,
+    activeSchoolLists,
+    activeMilestones,
+    activeCoachFlags,
+    activeCycleStages,
+    activeDocumentStatus,
+    activePersonalStatements,
+  } = scopedStudentCollections;
 
   const activeTeamPayments = useMemo(() => (
     filterTeamPaymentsByCoachNames(teamPayments, coachNames)
