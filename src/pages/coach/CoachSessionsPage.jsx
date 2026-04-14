@@ -33,7 +33,7 @@ export function CoachSessionsPage() {
     return list;
   }, [sessions, status, filterStudentId]);
 
-  const deliveredHours = sumDeliveredHours(sessions);
+  const deliveredHours = useMemo(() => sumDeliveredHours(sessions), [sessions]);
   const scheduledSessions = sessions.filter((session) => session.status === 'Scheduled').length;
 
   const handleAddSession = useCallback(async () => {
