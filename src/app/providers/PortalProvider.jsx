@@ -11,7 +11,7 @@ import { compareByDateDesc, getStartOfWeek, toISODate } from '../../utils/date';
 import { sessions as sessionSeeds } from '../../data/sessions';
 import { normalizeStudentProgram } from '../../data/packageOptions';
 import { seedLocalPortalStorage } from '../../lib/localSeedStorage';
-import { STUDENT_FIELDS, SESSION_FIELDS, PAYMENT_FIELDS, MQL_ENTRY_FIELDS, sanitizeFields } from '../../config/fieldWhitelists';
+import { STUDENT_FIELDS, sanitizeFields } from '../../config/fieldWhitelists';
 import {
   COACH_SPECIALTIES,
   getCoachProfile,
@@ -64,14 +64,18 @@ import {
   filterLegacyDemoStudents,
   filterStudentScopedList,
   filterStudentScopedMap,
+  getCoachSessionFields,
   getCurrentWeeklyPlanRecord,
+  getHomePathForAccount,
   getLatestWeeklyPlanRecord,
   getNextStudentId,
+  getPlanTimestamp,
   getPreferredStudentPlan,
   getStudentPaymentSyncUpdates,
   getStudentUsageSyncUpdates,
   hashPasswordForStorage,
   hydrateStudentBaselines,
+  isLegacyDemoEmail,
   normalizeMqlEntry,
   normalizePracticeTest,
   normalizeSession,
@@ -112,12 +116,7 @@ const LS_PRACTICE_TESTS = 'acethedat.practiceTests';
 const LS_STUDENT_PAYMENTS = 'acethedat.studentPayments';
 const LS_TEAM_PAYMENTS = 'acethedat.teamPayments';
 
-// ── Coach names used to filter specialist students ──────
-// Students with Coach = 'Farwa' in Airtable are application coaching students.
-// Students with Coach = 'Sarah' in Airtable are PAT & QR coaching students.
-// No more hardcoded IDs — just set the Coach field on the student record.
-const APP_COACHING_COACH_NAME = 'Farwa';
-const PAT_QR_COACH_NAME = 'Sarah';
+// ── Legacy email suffix used to scrub demo accounts from local storage ──
 const LEGACY_DEMO_EMAIL_SUFFIX = '.demo';
 // ── Validate required environment variables ─────────────────────────
 const _requiredCoachEmail = import.meta.env.VITE_COACH_EMAIL;
@@ -1837,18 +1836,6 @@ export function PortalProvider({ children }) {
   const getLegacyStudentIdSet = useCallback((coachName) => (
     legacyCoachAliasSets[coachName] || new Set(getLegacyStudentIds(coachName))
   ), [getLegacyStudentIds, legacyCoachAliasSets]);
-
-  const farwaStudentIdsLegacy = useMemo(() => (
-    derivedStudents
-      .filter((student) => student.coach === APP_COACHING_COACH_NAME)
-      .map((student) => student.id)
-  ), [derivedStudents]);
-
-  const sarahStudentIdsLegacy = useMemo(() => (
-    derivedStudents
-      .filter((student) => student.coach === PAT_QR_COACH_NAME)
-      .map((student) => student.id)
-  ), [derivedStudents]);
 
   // ── Farwa CRUD (extracted to useFarwaData.js) ──────────────────
   const farwaCrud = useMemo(() => createFarwaCrud({
