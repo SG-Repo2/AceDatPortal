@@ -1,20 +1,35 @@
 import {
   Award,
   BarChart3,
+  Bell,
+  CalendarCheck,
   CalendarDays,
+  CheckCircle,
   ClipboardList,
+  Clock,
   CreditCard,
+  Edit3,
   ExternalLink,
+  FileCheck,
   FileText,
+  FileUp,
+  Flag,
+  GraduationCap,
   LayoutDashboard,
   LineChart,
   ListChecks,
+  MessageSquare,
   Milestone,
   NotebookText,
+  PieChart,
   School,
   Settings,
+  Target,
   UserPlus,
   Users,
+  BookOpen,
+  PenTool,
+  Zap,
 } from 'lucide-react';
 
 export const studentNavigation = [
@@ -22,20 +37,28 @@ export const studentNavigation = [
   { label: 'Weekly Plan', to: '/student/weekly-plan', icon: CalendarDays },
   { label: 'Practice Tests', to: '/student/practice-tests', icon: LineChart },
   { label: 'MQL', to: '/student/mql', icon: NotebookText },
+  { label: 'Flashcards', to: '/student/flashcards', icon: Zap },
+  { label: 'Strategy Guides', to: '/student/strategy-guide', icon: BookOpen },
   { label: 'Payments', to: '/student/payments', icon: CreditCard },
   { label: 'Settings', to: '/student/settings', icon: Settings },
 ];
 
-// Application-only nav for Farwa's students (STU001, STU002, STU003)
-// No DAT tools — only application coaching content
-// To give a student access to the School List Builder, uncomment the line below
-export const farwaStudentNavigation = [
+export const applicationStudentNavigation = [
   { label: 'Dashboard', to: '/student/dashboard', icon: LayoutDashboard },
+  { section: 'My Application' },
+  { label: 'Milestones', to: '/student/milestones', icon: CheckCircle },
+  { label: 'My Documents', to: '/student/documents', icon: FileUp },
   { label: 'Personal Statement', to: '/student/personal-statement', icon: FileText },
-  // { label: 'School List Builder', to: '/school-list.html', icon: School, external: true },
+  { section: 'Communication' },
+  { label: 'Schedule Session', to: '/student/schedule', icon: CalendarCheck },
+  { label: 'Messages', to: '/student/messages', icon: MessageSquare },
+  { section: 'Account' },
   { label: 'Payments', to: '/student/payments', icon: CreditCard },
   { label: 'Settings', to: '/student/settings', icon: Settings },
 ];
+
+export const farwaStudentNavigation = applicationStudentNavigation;
+export const sarahStudentNavigation = applicationStudentNavigation;
 
 export const coachNavigation = [
   { label: 'Dashboard', to: '/coach/dashboard', icon: LayoutDashboard },
@@ -43,22 +66,65 @@ export const coachNavigation = [
   { label: 'Students', to: '/coach/students', icon: Users },
   { label: 'Add Student', to: '/coach/onboard-student', icon: UserPlus },
   { section: 'DAT Prep' },
+  { label: 'Scheduler', to: '/coach/scheduler', icon: CalendarCheck },
+  { label: 'Sessions', to: '/coach/sessions', icon: Clock },
   { label: 'Planning Hub', to: '/coach/planning-hub', icon: CalendarDays },
   { label: 'MQL Aggregator', to: '/coach/mql-aggregator', icon: BarChart3 },
   { label: 'DAT Results', to: '/coach/dat-results', icon: Award },
   { label: 'Payments', to: '/coach/payments', icon: CreditCard },
   { section: 'Post-DAT' },
-  { label: 'App Coaching', to: '/coach/farwa/dashboard', icon: ClipboardList },
-  { label: 'School List Builder', to: '/school-list.html', icon: School, external: true },
+  { label: 'App Coaching', to: '/coach/app/dashboard', icon: ClipboardList },
+  { label: 'PAT & QR Coaching', to: '/coach/subject/dashboard', icon: Target },
+  { section: 'Application Strategy' },
+  { label: 'School List Builder', to: '/coach/app-strategy/builder', icon: School },
+  { label: 'Recommendations', to: '/coach/app-strategy/recommendations', icon: Target },
+  { label: 'Application Tracker', to: '/coach/app-strategy/tracker', icon: ClipboardList },
+  { section: 'Lead Generation' },
+  { label: 'School List Builder', to: '/school-list-builder', icon: School },
+  { label: 'SLB Leads', to: '/coach/slb-leads', icon: Users },
 ];
 
-export const farwaNavigation = [
-  { label: 'Home', to: '/coach/farwa/dashboard', icon: LayoutDashboard },
-  { label: 'My Students', to: '/coach/farwa/students', icon: Users },
-  { label: 'Applications', to: '/coach/farwa/applications', icon: ClipboardList },
-  { label: 'Personal Statements', to: '/coach/farwa/personal-statements', icon: FileText },
-  { label: 'Meeting Notes', to: '/coach/farwa/meeting-notes', icon: NotebookText },
-  { label: 'School Lists', to: '/coach/farwa/school-lists', icon: School },
-  { label: 'Milestones', to: '/coach/farwa/milestones', icon: Milestone },
-  { label: 'School List Builder', to: '/school-list.html', icon: School, external: true },
+export const subjectCoachNavigation = [
+  { label: 'Dashboard', to: '/coach/subject/dashboard', icon: LayoutDashboard },
+  { section: 'Tutoring' },
+  { label: 'My Students', to: '/coach/subject/students', icon: Users },
+  { label: 'Session Log', to: '/coach/subject/sessions', icon: Clock },
+  { label: 'MQL — PAT & QR', to: '/coach/subject/mql', icon: BarChart3 },
+  { section: 'Financials' },
+  { label: 'Hours & Payments', to: '/coach/subject/payments', icon: CreditCard },
 ];
+
+export const appCoachNavigation = [
+  { section: 'Overview' },
+  { label: 'Home', to: '/coach/app/dashboard', icon: LayoutDashboard },
+  { label: 'My Students', to: '/coach/app/students', icon: Users },
+  { label: 'Analytics', to: '/coach/app/analytics', icon: PieChart },
+  { label: 'Notifications', to: '/coach/app/notifications', icon: Bell },
+  { section: 'Session Logs' },
+  { label: 'Scheduler', to: '/coach/app/scheduler', icon: CalendarCheck },
+  { label: 'Sessions', to: '/coach/app/sessions', icon: NotebookText },
+  { label: 'Action Items', to: '/coach/app/action-items', icon: Target },
+  { section: 'Application Strategy' },
+  { label: 'School List Builder', to: '/coach/app-strategy/builder', icon: School },
+  { label: 'Recommendations', to: '/coach/app-strategy/recommendations', icon: Target },
+  { label: 'Application Tracker', to: '/coach/app-strategy/tracker', icon: ClipboardList },
+  { section: 'Application Tools' },
+  { label: 'App Cycle Tracker', to: '/coach/app/cycle', icon: CheckCircle },
+  { label: 'Timeline & Deadlines', to: '/coach/app/timeline', icon: CalendarDays },
+  { label: 'Document Status', to: '/coach/app/docs', icon: FileCheck },
+  { label: 'Document Reviews', to: '/coach/app/doc-review', icon: Edit3 },
+  { label: 'Student Progress', to: '/coach/app/progress', icon: ListChecks },
+  { label: 'Interview Prep', to: '/coach/app/interview-prep', icon: GraduationCap },
+  { section: 'Writing Tools' },
+  { label: 'Essay Workspace', to: '/coach/app/essays', icon: FileText },
+  { label: 'PS Checker', to: '/coach/app/ps-checker', icon: PenTool },
+  { label: 'Session Guide', to: '/coach/app/guide', icon: BookOpen },
+  { section: 'Financials' },
+  { label: 'Payments Received', to: '/coach/app/payments', icon: CreditCard },
+  { section: 'Admin' },
+  { label: 'Flag to Thomas', to: '/coach/app/flags', icon: Flag },
+  { label: 'Student Portal Preview', to: '/coach/app/student-portal', icon: LayoutDashboard },
+];
+
+export const farwaNavigation = appCoachNavigation;
+export const sarahNavigation = subjectCoachNavigation;

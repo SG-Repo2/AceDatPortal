@@ -3,6 +3,7 @@ import ReactDOM from 'react-dom/client';
 import App from './App';
 import { seedLocalPortalStorage } from './lib/localSeedStorage';
 import './styles/index.css';
+import './styles/farwa.css';
 
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   window.seedAceTheDatLocal = (options = {}) => {

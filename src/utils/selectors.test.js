@@ -1,13 +1,37 @@
 import { describe, expect, it } from 'vitest';
 import {
+  filterRecordsByStudentIds,
+  filterTeamPaymentsByCoachNames,
   getCoachDashboardSnapshot,
   getDerivedStudent,
   getStudentPaymentSummary,
   getStudentSessions,
   getStudentUsageSummary,
+  sumDeliveredHours,
+  sumPaymentAmounts,
 } from './selectors';
 
 describe('derived student summaries', () => {
+  it('filters record collections by scoped student ids', () => {
+    const records = filterRecordsByStudentIds([
+      { id: 'rec-1', studentId: 'S01' },
+      { id: 'rec-2', studentId: 'S02' },
+      { id: 'rec-3', studentId: 'S03' },
+    ], new Set(['S01', 'S03']));
+
+    expect(records.map((record) => record.id)).toEqual(['rec-1', 'rec-3']);
+  });
+
+  it('filters coach payouts by coach name and sorts newest-first', () => {
+    const payouts = filterTeamPaymentsByCoachNames([
+      { id: 'team-1', payee: 'Farwa', date: '2026-04-01', amount: 100 },
+      { id: 'team-2', payee: 'Nadia bonus', date: '2026-04-03', amount: 120 },
+      { id: 'team-3', payee: 'Coach NAdia', date: '2026-04-02', amount: 90 },
+    ], ['nadia']);
+
+    expect(payouts.map((payment) => payment.id)).toEqual(['team-2', 'team-3']);
+  });
+
   it('falls back to stored package usage when no sessions exist', () => {
     const summary = getStudentUsageSummary({
       id: 'S01',
@@ -170,6 +194,72 @@ describe('derived student summaries', () => {
       amountPaid: 500,
       remainingBalance: 1500,
     });
+  });
+
+  it('increases outstanding when a Charge is logged', () => {
+    const summary = getStudentPaymentSummary(
+      { id: 'S01', packagePrice: 2000, amountPaid: 0, remainingBalance: 0, paymentBaselinePaid: 0 },
+      [
+        { id: 'PAY-1', studentId: 'S01', date: '2026-04-01', amount: 500, kind: 'Payment' },
+        { id: 'CHG-1', studentId: 'S01', date: '2026-04-02', amount: 200, kind: 'Charge' },
+      ],
+    );
+
+    // Charge adds to effective package price, not to totalPaid.
+    expect(summary).toMatchObject({
+      packagePrice: 2200,    // 2000 + 200 charge
+      amountPaid: 500,       // only the Payment counts
+      outstanding: 1700,     // 2200 - 500
+      totalCharges: 200,
+    });
+  });
+
+  it('handles mixed payments and charges correctly', () => {
+    const summary = getStudentPaymentSummary(
+      { id: 'S01', packagePrice: 3000, paymentBaselinePaid: 1000 },
+      [
+        { id: 'PAY-1', studentId: 'S01', date: '2026-04-01', amount: 500, kind: 'Payment' },
+        { id: 'CHG-1', studentId: 'S01', date: '2026-04-02', amount: 300, kind: 'Charge' },
+        { id: 'PAY-2', studentId: 'S01', date: '2026-04-03', amount: 100, kind: 'Refund' },
+      ],
+    );
+
+    expect(summary).toMatchObject({
+      packagePrice: 3300,    // 3000 + 300 charge
+      amountPaid: 1400,      // 1000 baseline + 500 payment - 100 refund
+      outstanding: 1900,     // 3300 - 1400
+      totalCharges: 300,
+    });
+  });
+
+  it('sums delivered hours excluding scheduled sessions', () => {
+    expect(sumDeliveredHours([
+      { hours: 2, status: 'Completed' },
+      { hours: 1.5, status: 'Scheduled' },
+      { hours: 3 },
+    ])).toBe(5);
+  });
+
+  it('returns 0 for empty or missing session lists', () => {
+    expect(sumDeliveredHours([])).toBe(0);
+    expect(sumDeliveredHours(null)).toBe(0);
+  });
+
+  it('sums payment amounts', () => {
+    expect(sumPaymentAmounts([
+      { amount: 300 },
+      { amount: 200 },
+      { amount: '150' },
+    ])).toBe(650);
+  });
+
+  it('returns 0 for empty or missing payment lists', () => {
+    expect(sumPaymentAmounts([])).toBe(0);
+    expect(sumPaymentAmounts(null)).toBe(0);
+  });
+
+  it('handles string amounts in sumPaymentAmounts', () => {
+    expect(sumPaymentAmounts([{ amount: '0' }, { amount: '' }])).toBe(0);
   });
 
   it('derives coach dashboard payment totals from payment records', () => {

@@ -17,7 +17,8 @@ export function formatCompactCurrency(value) {
 }
 
 export function formatHours(value) {
-  return `${Number(value || 0).toFixed(Number.isInteger(value) ? 0 : 1)}h`;
+  const num = Number(value || 0);
+  return `${num.toFixed(Number.isInteger(num) ? 0 : 1)}h`;
 }
 
 export function formatPercent(value) {

@@ -1,3 +1,4 @@
+import { isValidElement } from 'react';
 import { AlertTriangle, Inbox, RefreshCw } from 'lucide-react';
 
 /**
@@ -6,21 +7,40 @@ import { AlertTriangle, Inbox, RefreshCw } from 'lucide-react';
 export function EmptyState({
   title = 'Nothing here yet',
   subtitle,
+  description,
   icon: Icon = Inbox,
   action,
+  compact = false,
+  className = '',
 }) {
+  const body = description ?? subtitle;
+  const classes = [
+    'empty-state',
+    'animate-in',
+    compact ? 'empty-state--compact' : '',
+    className,
+  ].filter(Boolean).join(' ');
+
+  const actionContent = isValidElement(action)
+    ? action
+    : action?.label && typeof action?.onClick === 'function'
+      ? (
+        <button className="btn btn-gold btn--sm" onClick={action.onClick}>
+          {action.label}
+        </button>
+      )
+      : action || null;
+
   return (
-    <div className="empty-state animate-in">
+    <div className={classes}>
       <div className="empty-state__icon">
         <Icon size={22} />
       </div>
       <div className="empty-state__title">{title}</div>
-      {subtitle && <div className="empty-state__description">{subtitle}</div>}
-      {action && (
+      {body && <div className="empty-state__description">{body}</div>}
+      {actionContent && (
         <div className="empty-state__action">
-          <button className="btn btn-gold btn--sm" onClick={action.onClick}>
-            {action.label}
-          </button>
+          {actionContent}
         </div>
       )}
     </div>

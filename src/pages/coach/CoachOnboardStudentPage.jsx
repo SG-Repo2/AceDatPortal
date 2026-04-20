@@ -15,7 +15,7 @@ export function CoachOnboardStudentPage() {
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    password: 'AceDat2026!',
+    password: '',
     phone: '',
     coach: 'Thomas',
     program: 'DAT Complete',
@@ -24,6 +24,9 @@ export function CoachOnboardStudentPage() {
     totalPackageHours: 20,
     packagePrice: '',
     weeklyCommitmentHours: 15,
+    installmentCount: '',
+    installmentAmount: '',
+    nextInstallmentDate: '',
   });
 
   const handleInputChange = (e) => {
@@ -61,6 +64,9 @@ export function CoachOnboardStudentPage() {
         totalPackageHours: parseInt(formData.totalPackageHours, 10),
         packagePrice: Number(formData.packagePrice) || 0,
         weeklyCommitmentHours: parseInt(formData.weeklyCommitmentHours, 10),
+        installmentCount: Number(formData.installmentCount) || 0,
+        installmentAmount: Number(formData.installmentAmount) || 0,
+        nextInstallmentDate: formData.nextInstallmentDate || '',
       });
 
       if (result.error) {
@@ -71,7 +77,7 @@ export function CoachOnboardStudentPage() {
         setFormData({
           name: '',
           email: '',
-          password: 'AceDat2026!',
+          password: '',
           phone: '',
           coach: 'Thomas',
           program: 'DAT Complete',
@@ -80,6 +86,9 @@ export function CoachOnboardStudentPage() {
           totalPackageHours: 20,
           packagePrice: '',
           weeklyCommitmentHours: 15,
+          installmentCount: '',
+          installmentAmount: '',
+          nextInstallmentDate: '',
         });
         // Navigate to students list
         navigate('/coach/students');
@@ -504,6 +513,115 @@ export function CoachOnboardStudentPage() {
                 value={formData.weeklyCommitmentHours}
                 onChange={handleInputChange}
                 min="1"
+                style={{
+                  backgroundColor: 'var(--bg-dark)',
+                  color: 'var(--text-hi)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '0.5rem',
+                  padding: '0.75rem 1rem',
+                  width: '100%',
+                  fontSize: '0.875rem',
+                  fontFamily: 'inherit',
+                }}
+              />
+            </div>
+          </div>
+
+          {/* Installment Tracking */}
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: '1rem' }}>
+            <div>
+              <label
+                htmlFor="installmentCount"
+                style={{
+                  display: 'block',
+                  color: 'var(--text-lo)',
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  marginBottom: '0.5rem',
+                }}
+              >
+                # of Installments
+              </label>
+              <input
+                type="number"
+                id="installmentCount"
+                name="installmentCount"
+                value={formData.installmentCount}
+                onChange={handleInputChange}
+                min="0"
+                max="24"
+                placeholder="e.g. 4"
+                style={{
+                  backgroundColor: 'var(--bg-dark)',
+                  color: 'var(--text-hi)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '0.5rem',
+                  padding: '0.75rem 1rem',
+                  width: '100%',
+                  fontSize: '0.875rem',
+                  fontFamily: 'inherit',
+                }}
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="installmentAmount"
+                style={{
+                  display: 'block',
+                  color: 'var(--text-lo)',
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  marginBottom: '0.5rem',
+                }}
+              >
+                Installment Amount
+              </label>
+              <input
+                type="number"
+                id="installmentAmount"
+                name="installmentAmount"
+                value={formData.installmentAmount}
+                onChange={handleInputChange}
+                min="0"
+                step="0.01"
+                placeholder="e.g. 1000"
+                style={{
+                  backgroundColor: 'var(--bg-dark)',
+                  color: 'var(--text-hi)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '0.5rem',
+                  padding: '0.75rem 1rem',
+                  width: '100%',
+                  fontSize: '0.875rem',
+                  fontFamily: 'inherit',
+                }}
+              />
+            </div>
+            <div>
+              <label
+                htmlFor="nextInstallmentDate"
+                style={{
+                  display: 'block',
+                  color: 'var(--text-lo)',
+                  fontSize: '0.7rem',
+                  fontWeight: 600,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.05em',
+                  marginBottom: '0.5rem',
+                }}
+              >
+                Next Installment Due
+              </label>
+              <input
+                type="date"
+                id="nextInstallmentDate"
+                name="nextInstallmentDate"
+                value={formData.nextInstallmentDate}
+                onChange={handleInputChange}
                 style={{
                   backgroundColor: 'var(--bg-dark)',
                   color: 'var(--text-hi)',

@@ -11,6 +11,17 @@ import {
   deleteRecords,
   findRecord,
 } from './client';
+import { escapeFormulaValue } from './escapeFormula';
+
+function readStringListField(value) {
+  if (Array.isArray(value)) {
+    return [...new Set(value.map((entry) => String(entry).trim()).filter(Boolean))];
+  }
+
+  if (value == null || value === '') return [];
+
+  return [...new Set(String(value).split(/[\n,;|]/g).map((entry) => entry.trim()).filter(Boolean))];
+}
 
 // ════════════════════════════════════════════════════════════════════
 // STUDENTS
@@ -28,7 +39,7 @@ function studentFromAirtable(r) {
     program: r['Package Type'] || 'DAT Coaching',
     phase: r['Phase'] || 'Foundation',
     totalPackageHours: Number(r['Total Package Hours']) || 0,
-    packagePrice: Number(r['Package Price']) || 0,
+    packagePrice: Number(r['Package Price'] ?? r['Package Cost']) || 0,
     usedHours: Number(r['Used Hours']) || 0,
     remainingHours: Number(r['Remaining Hours']) || 0,
     status: r['Status'] || 'Active',
@@ -39,6 +50,9 @@ function studentFromAirtable(r) {
     usageBaselineHours: r['Usage Baseline Hours'] != null ? Number(r['Usage Baseline Hours']) : undefined,
     paymentBaselinePaid: r['Payment Baseline Paid'] != null ? Number(r['Payment Baseline Paid']) : undefined,
     nextPaymentDate: r['Next Payment Due'] || '',
+    installmentCount: Number(r['Installment Count']) || 0,
+    installmentAmount: Number(r['Installment Amount']) || 0,
+    nextInstallmentDate: r['Next Installment Date'] || '',
     weeklyCommitmentHours: Number(r['Weekly Commitment Hours']) || 15,
     coachNote: r['Notes'] || '',
     color: r['Color'] || '#C9A84C',
@@ -68,7 +82,10 @@ function studentToAirtable(s) {
   if (s.program !== undefined) fields['Package Type'] = s.program;
   if (s.phase !== undefined) fields['Phase'] = s.phase;
   if (s.totalPackageHours !== undefined) fields['Total Package Hours'] = Number(s.totalPackageHours) || 0;
-  if (s.packagePrice !== undefined) fields['Package Price'] = Number(s.packagePrice) || 0;
+  if (s.packagePrice !== undefined) {
+    fields['Package Price'] = Number(s.packagePrice) || 0;
+    fields['Package Cost'] = Number(s.packagePrice) || 0;  // Airtable legacy column name
+  }
   if (s.usedHours !== undefined) fields['Used Hours'] = Number(s.usedHours) || 0;
   if (s.remainingHours !== undefined) fields['Remaining Hours'] = Number(s.remainingHours) || 0;
   if (s.status !== undefined) fields['Status'] = s.status;
@@ -77,6 +94,9 @@ function studentToAirtable(s) {
   if (s.usageBaselineHours !== undefined) fields['Usage Baseline Hours'] = Number(s.usageBaselineHours) || 0;
   if (s.paymentBaselinePaid !== undefined) fields['Payment Baseline Paid'] = Number(s.paymentBaselinePaid) || 0;
   if (s.nextPaymentDate !== undefined) fields['Next Payment Due'] = s.nextPaymentDate || null;
+  if (s.installmentCount !== undefined) fields['Installment Count'] = Number(s.installmentCount) || 0;
+  if (s.installmentAmount !== undefined) fields['Installment Amount'] = Number(s.installmentAmount) || 0;
+  if (s.nextInstallmentDate !== undefined) fields['Next Installment Date'] = s.nextInstallmentDate || null;
   if (s.weeklyCommitmentHours !== undefined) fields['Weekly Commitment Hours'] = Number(s.weeklyCommitmentHours) || 15;
   if (s.coachNote !== undefined) fields['Notes'] = s.coachNote;
   if (s.color !== undefined) fields['Color'] = s.color;
@@ -106,7 +126,7 @@ export const Students = {
   },
 
   async getByPortalId(portalId) {
-    const r = await findRecord(this.table(), `{Portal ID} = '${portalId}'`);
+    const r = await findRecord(this.table(), `{Portal ID} = '${escapeFormulaValue(portalId)}'`);
     return r ? studentFromAirtable(r) : null;
   },
 
@@ -145,6 +165,9 @@ function sessionFromAirtable(r) {
     note: r['Notes'] || '',
     nextSteps: r['Next Steps'] || '',
     status: r['Status'] || 'Completed',
+    zoomLink: r['Zoom Link'] || '',
+    startTime: r['Start Time'] || '',
+    calendarEventId: r['Calendar Event ID'] || '',
   };
 }
 
@@ -163,6 +186,9 @@ function sessionToAirtable(s) {
   if (s.note !== undefined) fields['Notes'] = s.note;
   if (s.nextSteps !== undefined) fields['Next Steps'] = s.nextSteps;
   if (s.status !== undefined) fields['Status'] = s.status;
+  if (s.zoomLink !== undefined) fields['Zoom Link'] = s.zoomLink;
+  if (s.startTime !== undefined) fields['Start Time'] = s.startTime;
+  if (s.calendarEventId !== undefined) fields['Calendar Event ID'] = s.calendarEventId;
   return fields;
 }
 
@@ -178,7 +204,7 @@ export const Sessions = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Date', direction: 'desc' }],
     });
     return records.map(sessionFromAirtable);
@@ -253,7 +279,7 @@ export const Payments = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `AND({Student Portal ID} = '${portalId}', NOT({Is Team Payout}))`,
+      filterByFormula: `AND({Student Portal ID} = '${escapeFormulaValue(portalId)}', NOT({Is Team Payout}))`,
       sort: [{ field: 'Date', direction: 'desc' }],
     });
     return records.map(paymentFromAirtable);
@@ -334,7 +360,7 @@ export const MQLEntries = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Date', direction: 'desc' }],
     });
     return records.map(mqlFromAirtable);
@@ -404,14 +430,14 @@ export const WeeklyPlans = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Week Start', direction: 'desc' }],
     });
     return records.map(planFromAirtable);
   },
 
   async findByPlanId(planId) {
-    const r = await findRecord(this.table(), `{Plan ID} = '${planId}'`);
+    const r = await findRecord(this.table(), `{Plan ID} = '${escapeFormulaValue(planId)}'`);
     return r ? planFromAirtable(r) : null;
   },
 
@@ -494,7 +520,7 @@ export const PracticeTests = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Test Number', direction: 'asc' }],
     });
     return records.map(practiceTestFromAirtable);
@@ -548,13 +574,13 @@ export const TaskCompletion = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
     });
     return records.map(taskCompletionFromAirtable);
   },
 
   async findByKey(key) {
-    const r = await findRecord(this.table(), `{Key} = '${key}'`);
+    const r = await findRecord(this.table(), `{Key} = '${escapeFormulaValue(key)}'`);
     return r ? taskCompletionFromAirtable(r) : null;
   },
 
@@ -614,13 +640,13 @@ export const StudentNotes = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
     });
     return records.map(studentNoteFromAirtable);
   },
 
   async findByKey(key) {
-    const r = await findRecord(this.table(), `{Key} = '${key}'`);
+    const r = await findRecord(this.table(), `{Key} = '${escapeFormulaValue(key)}'`);
     return r ? studentNoteFromAirtable(r) : null;
   },
 
@@ -660,7 +686,12 @@ function userFromAirtable(r) {
     role: r['Role'] || 'student',
     name: r['Name'] || '',
     studentId: r['Student Portal ID'] || null,
-    homePath: r['Home Path'] || (r['Role'] === 'coach' ? '/coach/dashboard' : '/student/dashboard'),
+    homePath: r['Home Path'] || (r['Role'] === 'student' ? '/student/dashboard' : ''),
+    coachRoles: readStringListField(r['Coach Roles']),
+    coachSpecialties: readStringListField(r['Coach Specialties']),
+    coachFeatureFlags: readStringListField(r['Coach Feature Flags']),
+    coachScope: r['Coach Scope'] || '',
+    coachSlug: r['Coach Slug'] || '',
   };
 }
 
@@ -673,14 +704,26 @@ function userToAirtable(u) {
   if (u.name !== undefined) fields['Name'] = u.name;
   if (u.studentId !== undefined) fields['Student Portal ID'] = u.studentId || '';
   if (u.homePath !== undefined) fields['Home Path'] = u.homePath;
+  if (u.coachRoles !== undefined) fields['Coach Roles'] = readStringListField(u.coachRoles);
+  if (u.coachSpecialties !== undefined) fields['Coach Specialties'] = readStringListField(u.coachSpecialties);
+  if (u.coachFeatureFlags !== undefined) fields['Coach Feature Flags'] = readStringListField(u.coachFeatureFlags);
+  if (u.coachScope !== undefined) fields['Coach Scope'] = u.coachScope || '';
+  if (u.coachSlug !== undefined) fields['Coach Slug'] = u.coachSlug || '';
   return fields;
 }
 
 export const Users = {
   table: () => AIRTABLE_CONFIG.tables.users,
 
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Name', direction: 'asc' }],
+    });
+    return records.map(userFromAirtable);
+  },
+
   async findByEmail(email) {
-    const r = await findRecord(this.table(), `LOWER({Email}) = '${email.toLowerCase()}'`);
+    const r = await findRecord(this.table(), `LOWER({Email}) = '${escapeFormulaValue(email.toLowerCase())}'`);
     return r ? userFromAirtable(r) : null;
   },
 
@@ -740,7 +783,7 @@ export const Applications = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Created At', direction: 'desc' }],
     });
     return records.map(applicationFromAirtable);
@@ -776,6 +819,14 @@ function personalStatementFromAirtable(r) {
     feedback: r['Feedback'] || '',
     updatedAt: r['Updated At'] || new Date().toISOString(),
     createdAt: r['Created At'] || new Date().toISOString(),
+    type: r['Type'] || 'ps',
+    activityName: r['Activity Name'] || '',
+    activityType: r['Activity Type'] || '',
+    charCount: Number(r['Char Count']) || 0,
+    slot: Number(r['Slot']) || 0,
+    isMostMeaningful: r['Most Meaningful'] === true || r['Most Meaningful'] === 'true',
+    docType: r['Doc Type'] || '',
+    revision: Number(r['Revision']) || 1,
   };
 }
 
@@ -789,6 +840,14 @@ function personalStatementToAirtable(ps) {
   if (ps.feedback !== undefined) fields['Feedback'] = ps.feedback;
   if (ps.updatedAt !== undefined) fields['Updated At'] = ps.updatedAt;
   if (ps.createdAt !== undefined) fields['Created At'] = ps.createdAt;
+  if (ps.type !== undefined) fields['Type'] = ps.type;
+  if (ps.activityName !== undefined) fields['Activity Name'] = ps.activityName;
+  if (ps.activityType !== undefined) fields['Activity Type'] = ps.activityType;
+  if (ps.charCount !== undefined) fields['Char Count'] = ps.charCount;
+  if (ps.slot !== undefined) fields['Slot'] = ps.slot;
+  if (ps.isMostMeaningful !== undefined) fields['Most Meaningful'] = ps.isMostMeaningful;
+  if (ps.docType !== undefined) fields['Doc Type'] = ps.docType;
+  if (ps.revision !== undefined) fields['Revision'] = ps.revision;
   return fields;
 }
 
@@ -804,7 +863,7 @@ export const PersonalStatements = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Version', direction: 'asc' }],
     });
     return records.map(personalStatementFromAirtable);
@@ -846,6 +905,7 @@ function meetingNoteFromAirtable(r) {
     actionItems: r['Action Items'] || '',
     notes: r['Notes'] || '',
     createdAt: r['Created At'] || new Date().toISOString(),
+    updatedAt: r['Updated At'] || '',
   };
 }
 
@@ -881,7 +941,7 @@ export const MeetingNotes = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Date', direction: 'desc' }],
     });
     return records.map(meetingNoteFromAirtable);
@@ -917,6 +977,17 @@ function schoolListFromAirtable(r) {
     priority: Number(r['Priority']) || 0,
     notes: r['Notes'] || '',
     createdAt: r['Created At'] || new Date().toISOString(),
+    avgDat: r['Avg DAT'] || '',
+    minDat: r['Min DAT'] || '',
+    avgGpa: r['Avg GPA'] || '',
+    essayCount: r['Essay Count'] || '',
+    appCompleted: r['App Completed'] === true || r['App Completed'] === 'true',
+    appSubmitted: r['App Submitted'] === true || r['App Submitted'] === 'true',
+    suppFee: r['Supp Fee'] || '',
+    feePaid: r['Fee Paid'] === true || r['Fee Paid'] === 'true',
+    dateSubmitted: r['Date Submitted'] || '',
+    datePaid: r['Date Paid'] || '',
+    specialNotes: r['Special Notes'] || '',
   };
 }
 
@@ -930,6 +1001,17 @@ function schoolListToAirtable(sl) {
   if (sl.priority !== undefined) fields['Priority'] = Number(sl.priority) || 0;
   if (sl.notes !== undefined) fields['Notes'] = sl.notes;
   if (sl.createdAt !== undefined) fields['Created At'] = sl.createdAt;
+  if (sl.avgDat !== undefined) fields['Avg DAT'] = sl.avgDat;
+  if (sl.minDat !== undefined) fields['Min DAT'] = sl.minDat;
+  if (sl.avgGpa !== undefined) fields['Avg GPA'] = sl.avgGpa;
+  if (sl.essayCount !== undefined) fields['Essay Count'] = sl.essayCount;
+  if (sl.appCompleted !== undefined) fields['App Completed'] = sl.appCompleted;
+  if (sl.appSubmitted !== undefined) fields['App Submitted'] = sl.appSubmitted;
+  if (sl.suppFee !== undefined) fields['Supp Fee'] = sl.suppFee;
+  if (sl.feePaid !== undefined) fields['Fee Paid'] = sl.feePaid;
+  if (sl.dateSubmitted !== undefined) fields['Date Submitted'] = sl.dateSubmitted;
+  if (sl.datePaid !== undefined) fields['Date Paid'] = sl.datePaid;
+  if (sl.specialNotes !== undefined) fields['Special Notes'] = sl.specialNotes;
   return fields;
 }
 
@@ -945,7 +1027,7 @@ export const SchoolLists = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Priority', direction: 'asc' }],
     });
     return records.map(schoolListFromAirtable);
@@ -1011,7 +1093,7 @@ export const Milestones = {
 
   async listForStudent(portalId) {
     const records = await listRecords(this.table(), {
-      filterByFormula: `{Student Portal ID} = '${portalId}'`,
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
       sort: [{ field: 'Target Date', direction: 'asc' }],
     });
     return records.map(milestoneFromAirtable);
@@ -1031,3 +1113,700 @@ export const Milestones = {
     await deleteRecords(this.table(), airtableId);
   },
 };
+
+// ════════════════════════════════════════════════════════════════════
+// COACH FLAGS (Flag to Thomas)
+// ════════════════════════════════════════════════════════════════════
+
+function coachFlagFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r['FlagId'] || r._id,
+    date: r['Date'] || '',
+    studentId: r['StudentId'] || '',
+    studentName: r['StudentName'] || '',
+    description: r['Description'] || '',
+    status: r['Status'] || 'open',
+    createdAt: r['CreatedAt'] || new Date().toISOString(),
+    type: r['Type'] || 'flag',
+    priority: r['Priority'] || 'medium',
+    dueDate: r['DueDate'] || '',
+    source: r['Source'] || 'manual',
+  };
+}
+
+function coachFlagToAirtable(f) {
+  const fields = {};
+  if (f.id !== undefined) fields['FlagId'] = f.id;
+  if (f.date !== undefined) fields['Date'] = f.date || null;
+  if (f.studentId !== undefined) fields['StudentId'] = f.studentId;
+  if (f.studentName !== undefined) fields['StudentName'] = f.studentName;
+  if (f.description !== undefined) fields['Description'] = f.description;
+  if (f.status !== undefined) fields['Status'] = f.status;
+  if (f.createdAt !== undefined) fields['CreatedAt'] = f.createdAt;
+  if (f.type !== undefined) fields['Type'] = f.type;
+  if (f.priority !== undefined) fields['Priority'] = f.priority;
+  if (f.dueDate !== undefined) fields['DueDate'] = f.dueDate;
+  if (f.source !== undefined) fields['Source'] = f.source;
+  return fields;
+}
+
+export const CoachFlags = {
+  table: () => AIRTABLE_CONFIG.tables.coachFlags,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Date', direction: 'desc' }],
+    });
+    return records.map(coachFlagFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), coachFlagToAirtable(data));
+    return coachFlagFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...coachFlagToAirtable(data) });
+    return coachFlagFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// CYCLE STAGES (Application cycle stage per student)
+// ════════════════════════════════════════════════════════════════════
+
+function cycleStageFromAirtable(r) {
+  return {
+    _id: r._id,
+    studentId: r['StudentId'] || '',
+    aadsasOpen: r['AADSAS Open'] || 'todo',
+    verified: r['Verified'] || 'todo',
+    submitted: r['Submitted'] || 'todo',
+    secondaries: r['Secondaries'] || 'todo',
+    interviews: r['Interviews'] || 'todo',
+  };
+}
+
+function cycleStageToAirtable(c) {
+  const fields = {};
+  if (c.studentId !== undefined) fields['StudentId'] = c.studentId;
+  if (c.aadsasOpen !== undefined) fields['AADSAS Open'] = c.aadsasOpen;
+  if (c.verified !== undefined) fields['Verified'] = c.verified;
+  if (c.submitted !== undefined) fields['Submitted'] = c.submitted;
+  if (c.secondaries !== undefined) fields['Secondaries'] = c.secondaries;
+  if (c.interviews !== undefined) fields['Interviews'] = c.interviews;
+  return fields;
+}
+
+export const CycleStages = {
+  table: () => AIRTABLE_CONFIG.tables.cycleStages,
+
+  async list() {
+    const records = await listRecords(this.table());
+    return records.map(cycleStageFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{StudentId} = '${escapeFormulaValue(portalId)}'`,
+    });
+    return records.map(cycleStageFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), cycleStageToAirtable(data));
+    return cycleStageFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...cycleStageToAirtable(data) });
+    return cycleStageFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// DOCUMENT STATUS (Per-student document tracking)
+// ════════════════════════════════════════════════════════════════════
+
+function docStatusFromAirtable(r) {
+  return {
+    _id: r._id,
+    studentId: r['StudentId'] || '',
+    ps: r['Personal Statement'] || 'todo',
+    resume: r['Resume'] || 'todo',
+    supps: r['Supplemental Essays'] || 'todo',
+    activities: r['Activity Descriptions'] || 'todo',
+  };
+}
+
+function docStatusToAirtable(d) {
+  const fields = {};
+  if (d.studentId !== undefined) fields['StudentId'] = d.studentId;
+  if (d.ps !== undefined) fields['Personal Statement'] = d.ps;
+  if (d.resume !== undefined) fields['Resume'] = d.resume;
+  if (d.supps !== undefined) fields['Supplemental Essays'] = d.supps;
+  if (d.activities !== undefined) fields['Activity Descriptions'] = d.activities;
+  return fields;
+}
+
+export const DocumentStatus = {
+  table: () => AIRTABLE_CONFIG.tables.documentStatus,
+
+  async list() {
+    const records = await listRecords(this.table());
+    return records.map(docStatusFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{StudentId} = '${escapeFormulaValue(portalId)}'`,
+    });
+    return records.map(docStatusFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), docStatusToAirtable(data));
+    return docStatusFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...docStatusToAirtable(data) });
+    return docStatusFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// COACH SESSION NOTES (Per-student session notes by coach)
+// ════════════════════════════════════════════════════════════════════
+
+function coachSessionNoteFromAirtable(r) {
+  return {
+    _id: r._id,
+    studentId: r['StudentId'] || '',
+    date: r['Date'] || '',
+    workedOn: r['Worked On'] || '',
+    feedback: r['Key Feedback'] || '',
+    deliverable: r['Next Deliverable'] || '',
+    flagToThomas: r['Flag to Thomas'] || '',
+  };
+}
+
+function coachSessionNoteToAirtable(n) {
+  const fields = {};
+  if (n.studentId !== undefined) fields['StudentId'] = n.studentId;
+  if (n.date !== undefined) fields['Date'] = n.date || null;
+  if (n.workedOn !== undefined) fields['Worked On'] = n.workedOn;
+  if (n.feedback !== undefined) fields['Key Feedback'] = n.feedback;
+  if (n.deliverable !== undefined) fields['Next Deliverable'] = n.deliverable;
+  if (n.flagToThomas !== undefined) fields['Flag to Thomas'] = n.flagToThomas;
+  return fields;
+}
+
+export const CoachSessionNotes = {
+  table: () => AIRTABLE_CONFIG.tables.coachSessionNotes,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Date', direction: 'desc' }],
+    });
+    return records.map(coachSessionNoteFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{StudentId} = '${escapeFormulaValue(portalId)}'`,
+      sort: [{ field: 'Date', direction: 'desc' }],
+    });
+    return records.map(coachSessionNoteFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), coachSessionNoteToAirtable(data));
+    return coachSessionNoteFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...coachSessionNoteToAirtable(data) });
+    return coachSessionNoteFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// STUDENT INTAKES (School List Builder intake responses)
+// ════════════════════════════════════════════════════════════════════
+
+function studentIntakeFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r['Intake ID'] || r._id,
+    studentId: r['Student Portal ID'] || '',
+    // Step 1: Stats & Hard Constraints
+    cumulativeGpa: Number(r['Cumulative GPA']) || 0,
+    scienceGpa: Number(r['Science GPA']) || 0,
+    datAA: Number(r['DAT AA']) || 0,
+    datTS: Number(r['DAT TS']) || 0,
+    datPAT: Number(r['DAT PAT']) || 0,
+    residencyState: r['Residency State'] || '',
+    currentCity: r['Current City'] || '',
+    currentState: r['Current State'] || '',
+    shadowingHours: Number(r['Shadowing Hours']) || 0,
+    volunteeringHours: Number(r['Volunteering Hours']) || 0,
+    researchExperience: r['Research Experience'] || 'none',
+    leadershipExperience: r['Leadership Experience'] || 'none',
+    dentalExperience: r['Dental Experience'] || 'none',
+    isNonTraditional: r['Non Traditional'] === true || r['Non Traditional'] === 'true',
+    isReapplicant: r['Reapplicant'] === true || r['Reapplicant'] === 'true',
+    // Step 2: Preferences & Fit
+    budgetSensitivity: r['Budget Sensitivity'] || 'moderate',
+    geographicPrefs: tryParseJSON(r['Geographic Prefs'], []),
+    excludedSchools: tryParseJSON(r['Excluded Schools'], []),
+    publicVsPrivate: r['Public vs Private'] || 'no-preference',
+    missionPrefs: tryParseJSON(r['Mission Prefs'], []),
+    prereqStatus: r['Prereq Status'] || 'complete',
+    lorStatus: r['LOR Status'] || 'in-progress',
+    cycleYear: r['Cycle Year'] || '',
+    manualInterest: tryParseJSON(r['Manual Interest'], []),
+    familyLocation: r['Family Location'] || '',
+    environmentPref: r['Environment Pref'] || '',
+    specialtyInterest: r['Specialty Interest'] || 'general',
+    // Metadata
+    status: r['Status'] || 'draft',
+    createdAt: r['Created At'] || '',
+    updatedAt: r['Updated At'] || '',
+    createdBy: r['Created By'] || '',
+  };
+}
+
+function studentIntakeToAirtable(d) {
+  const fields = {};
+  if (d.studentId !== undefined) fields['Student Portal ID'] = d.studentId;
+  if (d.cumulativeGpa !== undefined) fields['Cumulative GPA'] = d.cumulativeGpa;
+  if (d.scienceGpa !== undefined) fields['Science GPA'] = d.scienceGpa;
+  if (d.datAA !== undefined) fields['DAT AA'] = d.datAA;
+  if (d.datTS !== undefined) fields['DAT TS'] = d.datTS;
+  if (d.datPAT !== undefined) fields['DAT PAT'] = d.datPAT;
+  if (d.residencyState !== undefined) fields['Residency State'] = d.residencyState;
+  if (d.currentCity !== undefined) fields['Current City'] = d.currentCity;
+  if (d.currentState !== undefined) fields['Current State'] = d.currentState;
+  if (d.shadowingHours !== undefined) fields['Shadowing Hours'] = d.shadowingHours;
+  if (d.volunteeringHours !== undefined) fields['Volunteering Hours'] = d.volunteeringHours;
+  if (d.researchExperience !== undefined) fields['Research Experience'] = d.researchExperience;
+  if (d.leadershipExperience !== undefined) fields['Leadership Experience'] = d.leadershipExperience;
+  if (d.dentalExperience !== undefined) fields['Dental Experience'] = d.dentalExperience;
+  if (d.isNonTraditional !== undefined) fields['Non Traditional'] = d.isNonTraditional;
+  if (d.isReapplicant !== undefined) fields['Reapplicant'] = d.isReapplicant;
+  if (d.budgetSensitivity !== undefined) fields['Budget Sensitivity'] = d.budgetSensitivity;
+  if (d.geographicPrefs !== undefined) fields['Geographic Prefs'] = JSON.stringify(d.geographicPrefs);
+  if (d.excludedSchools !== undefined) fields['Excluded Schools'] = JSON.stringify(d.excludedSchools);
+  if (d.publicVsPrivate !== undefined) fields['Public vs Private'] = d.publicVsPrivate;
+  if (d.missionPrefs !== undefined) fields['Mission Prefs'] = JSON.stringify(d.missionPrefs);
+  if (d.prereqStatus !== undefined) fields['Prereq Status'] = d.prereqStatus;
+  if (d.lorStatus !== undefined) fields['LOR Status'] = d.lorStatus;
+  if (d.cycleYear !== undefined) fields['Cycle Year'] = d.cycleYear;
+  if (d.manualInterest !== undefined) fields['Manual Interest'] = JSON.stringify(d.manualInterest);
+  if (d.familyLocation !== undefined) fields['Family Location'] = d.familyLocation;
+  if (d.environmentPref !== undefined) fields['Environment Pref'] = d.environmentPref;
+  if (d.specialtyInterest !== undefined) fields['Specialty Interest'] = d.specialtyInterest;
+  if (d.status !== undefined) fields['Status'] = d.status;
+  if (d.createdAt !== undefined) fields['Created At'] = d.createdAt;
+  if (d.updatedAt !== undefined) fields['Updated At'] = d.updatedAt;
+  if (d.createdBy !== undefined) fields['Created By'] = d.createdBy;
+  return fields;
+}
+
+export const StudentIntakes = {
+  table: () => AIRTABLE_CONFIG.tables.studentIntakes,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Created At', direction: 'desc' }],
+    });
+    return records.map(studentIntakeFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
+      sort: [{ field: 'Created At', direction: 'desc' }],
+    });
+    return records.map(studentIntakeFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), studentIntakeToAirtable(data));
+    return studentIntakeFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...studentIntakeToAirtable(data) });
+    return studentIntakeFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// DRAFT SCHOOL LISTS (Generated recommendations for coach review)
+// ════════════════════════════════════════════════════════════════════
+
+function draftSchoolListFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r['Draft ID'] || r._id,
+    studentId: r['Student Portal ID'] || '',
+    intakeId: r['Intake ID'] || '',
+    schoolSlug: r['School Slug'] || '',
+    schoolName: r['School Name'] || '',
+    bucket: r['Bucket'] || 'Target',
+    priority: Number(r['Priority']) || 0,
+    reasonTags: tryParseJSON(r['Reason Tags'], []),
+    reasons: tryParseJSON(r['Reasons'], []),
+    compositeScore: Number(r['Composite Score']) || 0,
+    scoreBreakdown: tryParseJSON(r['Score Breakdown'], {}),
+    // Coach editing
+    coachBucket: r['Coach Bucket'] || '',
+    coachNotes: r['Coach Notes'] || '',
+    coachApproved: r['Coach Approved'] === true || r['Coach Approved'] === 'true',
+    excluded: r['Excluded'] === true || r['Excluded'] === 'true',
+    // Student input
+    studentInterested: r['Student Interested'] || '', // yes, no, undecided
+    studentNotes: r['Student Notes'] || '',
+    // Status
+    status: r['Status'] || 'draft', // draft, reviewed, approved, pushed
+    createdAt: r['Created At'] || '',
+    updatedAt: r['Updated At'] || '',
+  };
+}
+
+function draftSchoolListToAirtable(d) {
+  const fields = {};
+  if (d.studentId !== undefined) fields['Student Portal ID'] = d.studentId;
+  if (d.intakeId !== undefined) fields['Intake ID'] = d.intakeId;
+  if (d.schoolSlug !== undefined) fields['School Slug'] = d.schoolSlug;
+  if (d.schoolName !== undefined) fields['School Name'] = d.schoolName;
+  if (d.bucket !== undefined) fields['Bucket'] = d.bucket;
+  if (d.priority !== undefined) fields['Priority'] = d.priority;
+  if (d.reasonTags !== undefined) fields['Reason Tags'] = JSON.stringify(d.reasonTags);
+  if (d.reasons !== undefined) fields['Reasons'] = JSON.stringify(d.reasons);
+  if (d.compositeScore !== undefined) fields['Composite Score'] = d.compositeScore;
+  if (d.scoreBreakdown !== undefined) fields['Score Breakdown'] = JSON.stringify(d.scoreBreakdown);
+  if (d.coachBucket !== undefined) fields['Coach Bucket'] = d.coachBucket;
+  if (d.coachNotes !== undefined) fields['Coach Notes'] = d.coachNotes;
+  if (d.coachApproved !== undefined) fields['Coach Approved'] = d.coachApproved;
+  if (d.excluded !== undefined) fields['Excluded'] = d.excluded;
+  if (d.studentInterested !== undefined) fields['Student Interested'] = d.studentInterested;
+  if (d.studentNotes !== undefined) fields['Student Notes'] = d.studentNotes;
+  if (d.status !== undefined) fields['Status'] = d.status;
+  if (d.createdAt !== undefined) fields['Created At'] = d.createdAt;
+  if (d.updatedAt !== undefined) fields['Updated At'] = d.updatedAt;
+  return fields;
+}
+
+export const DraftSchoolLists = {
+  table: () => AIRTABLE_CONFIG.tables.draftSchoolLists,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Priority', direction: 'asc' }],
+    });
+    return records.map(draftSchoolListFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
+      sort: [{ field: 'Priority', direction: 'asc' }],
+    });
+    return records.map(draftSchoolListFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), draftSchoolListToAirtable(data));
+    return draftSchoolListFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...draftSchoolListToAirtable(data) });
+    return draftSchoolListFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// APP TRACKER (Per-student per-school application tracking)
+// ════════════════════════════════════════════════════════════════════
+
+function appTrackerFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r['Tracker ID'] || r._id,
+    studentId: r['Student Portal ID'] || '',
+    schoolSlug: r['School Slug'] || '',
+    schoolName: r['School Name'] || '',
+    bucket: r['Bucket'] || 'Target',
+    priorityRank: Number(r['Priority Rank']) || 0,
+    applying: r['Applying'] !== false && r['Applying'] !== 'false',
+    // AADSAS Pipeline
+    aadsasSubmitted: r['AADSAS Submitted'] === true || r['AADSAS Submitted'] === 'true',
+    aadsasDate: r['AADSAS Date'] || '',
+    suppReceived: r['Supp Received'] === true || r['Supp Received'] === 'true',
+    suppSubmitted: r['Supp Submitted'] === true || r['Supp Submitted'] === 'true',
+    suppDate: r['Supp Date'] || '',
+    feePaid: r['Fee Paid'] === true || r['Fee Paid'] === 'true',
+    feeAmount: Number(r['Fee Amount']) || 0,
+    feeDate: r['Fee Date'] || '',
+    // Materials
+    lettersComplete: r['Letters Complete'] === true || r['Letters Complete'] === 'true',
+    prereqsComplete: r['Prereqs Complete'] === true || r['Prereqs Complete'] === 'true',
+    // Interview
+    interviewInvite: r['Interview Invite'] === true || r['Interview Invite'] === 'true',
+    interviewDate: r['Interview Date'] || '',
+    interviewCompleted: r['Interview Completed'] === true || r['Interview Completed'] === 'true',
+    // Decision
+    decision: r['Decision'] || '', // pending, accepted, waitlisted, rejected, withdrawn
+    depositPaid: r['Deposit Paid'] === true || r['Deposit Paid'] === 'true',
+    depositDate: r['Deposit Date'] || '',
+    // Deadlines
+    primaryDeadline: r['Primary Deadline'] || '',
+    suppDeadline: r['Supp Deadline'] || '',
+    // Notes
+    studentNotes: r['Student Notes'] || '',
+    coachNotes: r['Coach Notes'] || '',
+    nextStep: r['Next Step'] || '',
+    nextStepOwner: r['Next Step Owner'] || '', // student, coach
+    actionItems: r['Action Items'] || '',
+    // Metadata
+    lastUpdated: r['Last Updated'] || '',
+    createdAt: r['Created At'] || '',
+  };
+}
+
+function appTrackerToAirtable(d) {
+  const fields = {};
+  if (d.studentId !== undefined) fields['Student Portal ID'] = d.studentId;
+  if (d.schoolSlug !== undefined) fields['School Slug'] = d.schoolSlug;
+  if (d.schoolName !== undefined) fields['School Name'] = d.schoolName;
+  if (d.bucket !== undefined) fields['Bucket'] = d.bucket;
+  if (d.priorityRank !== undefined) fields['Priority Rank'] = d.priorityRank;
+  if (d.applying !== undefined) fields['Applying'] = d.applying;
+  if (d.aadsasSubmitted !== undefined) fields['AADSAS Submitted'] = d.aadsasSubmitted;
+  if (d.aadsasDate !== undefined) fields['AADSAS Date'] = d.aadsasDate;
+  if (d.suppReceived !== undefined) fields['Supp Received'] = d.suppReceived;
+  if (d.suppSubmitted !== undefined) fields['Supp Submitted'] = d.suppSubmitted;
+  if (d.suppDate !== undefined) fields['Supp Date'] = d.suppDate;
+  if (d.feePaid !== undefined) fields['Fee Paid'] = d.feePaid;
+  if (d.feeAmount !== undefined) fields['Fee Amount'] = d.feeAmount;
+  if (d.feeDate !== undefined) fields['Fee Date'] = d.feeDate;
+  if (d.lettersComplete !== undefined) fields['Letters Complete'] = d.lettersComplete;
+  if (d.prereqsComplete !== undefined) fields['Prereqs Complete'] = d.prereqsComplete;
+  if (d.interviewInvite !== undefined) fields['Interview Invite'] = d.interviewInvite;
+  if (d.interviewDate !== undefined) fields['Interview Date'] = d.interviewDate;
+  if (d.interviewCompleted !== undefined) fields['Interview Completed'] = d.interviewCompleted;
+  if (d.decision !== undefined) fields['Decision'] = d.decision;
+  if (d.depositPaid !== undefined) fields['Deposit Paid'] = d.depositPaid;
+  if (d.depositDate !== undefined) fields['Deposit Date'] = d.depositDate;
+  if (d.primaryDeadline !== undefined) fields['Primary Deadline'] = d.primaryDeadline;
+  if (d.suppDeadline !== undefined) fields['Supp Deadline'] = d.suppDeadline;
+  if (d.studentNotes !== undefined) fields['Student Notes'] = d.studentNotes;
+  if (d.coachNotes !== undefined) fields['Coach Notes'] = d.coachNotes;
+  if (d.nextStep !== undefined) fields['Next Step'] = d.nextStep;
+  if (d.nextStepOwner !== undefined) fields['Next Step Owner'] = d.nextStepOwner;
+  if (d.actionItems !== undefined) fields['Action Items'] = d.actionItems;
+  if (d.lastUpdated !== undefined) fields['Last Updated'] = d.lastUpdated;
+  if (d.createdAt !== undefined) fields['Created At'] = d.createdAt;
+  return fields;
+}
+
+export const AppTracker = {
+  table: () => AIRTABLE_CONFIG.tables.appTracker,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Priority Rank', direction: 'asc' }],
+    });
+    return records.map(appTrackerFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
+      sort: [{ field: 'Priority Rank', direction: 'asc' }],
+    });
+    return records.map(appTrackerFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), appTrackerToAirtable(data));
+    return appTrackerFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...appTrackerToAirtable(data) });
+    return appTrackerFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// FLASHCARDS (FSRS-based spaced repetition)
+// ════════════════════════════════════════════════════════════════════
+
+function flashcardFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r['Card ID'] || r._id,
+    studentId: r['Student Portal ID'] || '',
+    section: r['Section'] || '',
+    topic: r['Topic'] || '',
+    front: r['Front'] || '',
+    back: r['Back'] || '',
+    sourceType: r['Source Type'] || 'manual',
+    sourceMqlId: r['Source MQL ID'] || null,
+    // FSRS scheduling state
+    state: Number(r['State']) || 0,
+    difficulty: Number(r['Difficulty']) || 0,
+    stability: Number(r['Stability']) || 0,
+    due: r['Due'] || new Date().toISOString(),
+    lastReview: r['Last Review'] || null,
+    reps: Number(r['Reps']) || 0,
+    lapses: Number(r['Lapses']) || 0,
+    // Metadata
+    createdAt: r['Created At'] || new Date().toISOString(),
+    updatedAt: r['Updated At'] || new Date().toISOString(),
+  };
+}
+
+function flashcardToAirtable(c) {
+  const fields = {};
+  if (c.id !== undefined) fields['Card ID'] = c.id;
+  if (c.studentId !== undefined) fields['Student Portal ID'] = c.studentId;
+  if (c.section !== undefined) fields['Section'] = c.section;
+  if (c.topic !== undefined) fields['Topic'] = c.topic;
+  if (c.front !== undefined) fields['Front'] = c.front;
+  if (c.back !== undefined) fields['Back'] = c.back;
+  if (c.sourceType !== undefined) fields['Source Type'] = c.sourceType;
+  if (c.sourceMqlId !== undefined) fields['Source MQL ID'] = c.sourceMqlId || '';
+  if (c.state !== undefined) fields['State'] = c.state;
+  if (c.difficulty !== undefined) fields['Difficulty'] = c.difficulty;
+  if (c.stability !== undefined) fields['Stability'] = c.stability;
+  if (c.due !== undefined) fields['Due'] = c.due;
+  if (c.lastReview !== undefined) fields['Last Review'] = c.lastReview || '';
+  if (c.reps !== undefined) fields['Reps'] = c.reps;
+  if (c.lapses !== undefined) fields['Lapses'] = c.lapses;
+  if (c.createdAt !== undefined) fields['Created At'] = c.createdAt;
+  if (c.updatedAt !== undefined) fields['Updated At'] = c.updatedAt;
+  return fields;
+}
+
+export const Flashcards = {
+  table: () => AIRTABLE_CONFIG.tables.flashcards,
+
+  async list() {
+    const records = await listRecords(this.table(), {
+      sort: [{ field: 'Due', direction: 'asc' }],
+    });
+    return records.map(flashcardFromAirtable);
+  },
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
+      sort: [{ field: 'Due', direction: 'asc' }],
+    });
+    return records.map(flashcardFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), flashcardToAirtable(data));
+    return flashcardFromAirtable(r);
+  },
+
+  async update(airtableId, data) {
+    const r = await updateRecords(this.table(), { _id: airtableId, ...flashcardToAirtable(data) });
+    return flashcardFromAirtable(r);
+  },
+
+  async delete(airtableId) {
+    await deleteRecords(this.table(), airtableId);
+  },
+};
+
+// ════════════════════════════════════════════════════════════════════
+// REVIEW HISTORY (track every flashcard review for analytics)
+// ════════════════════════════════════════════════════════════════════
+
+function reviewFromAirtable(r) {
+  return {
+    _id: r._id,
+    id: r._id,
+    cardId: r['Card ID'] || '',
+    studentId: r['Student Portal ID'] || '',
+    rating: Number(r['Rating']) || 0,
+    section: r['Section'] || '',
+    elapsedDays: Number(r['Elapsed Days']) || 0,
+    scheduledDays: Number(r['Scheduled Days']) || 0,
+    retrievability: Number(r['Retrievability']) || 0,
+    reviewedAt: r['Reviewed At'] || new Date().toISOString(),
+  };
+}
+
+function reviewToAirtable(r) {
+  const fields = {};
+  if (r.cardId !== undefined) fields['Card ID'] = r.cardId;
+  if (r.studentId !== undefined) fields['Student Portal ID'] = r.studentId;
+  if (r.rating !== undefined) fields['Rating'] = r.rating;
+  if (r.section !== undefined) fields['Section'] = r.section;
+  if (r.elapsedDays !== undefined) fields['Elapsed Days'] = r.elapsedDays;
+  if (r.scheduledDays !== undefined) fields['Scheduled Days'] = r.scheduledDays;
+  if (r.retrievability !== undefined) fields['Retrievability'] = r.retrievability;
+  if (r.reviewedAt !== undefined) fields['Reviewed At'] = r.reviewedAt;
+  return fields;
+}
+
+export const ReviewHistory = {
+  table: () => AIRTABLE_CONFIG.tables.reviewHistory,
+
+  async listForStudent(portalId) {
+    const records = await listRecords(this.table(), {
+      filterByFormula: `{Student Portal ID} = '${escapeFormulaValue(portalId)}'`,
+      sort: [{ field: 'Reviewed At', direction: 'desc' }],
+    });
+    return records.map(reviewFromAirtable);
+  },
+
+  async create(data) {
+    const r = await createRecords(this.table(), reviewToAirtable(data));
+    return reviewFromAirtable(r);
+  },
+};
+
+// ── JSON parse helper ──
+function tryParseJSON(str, fallback) {
+  if (Array.isArray(str) || (typeof str === 'object' && str !== null)) return str;
+  try { return JSON.parse(str || ''); } catch { return fallback; }
+}

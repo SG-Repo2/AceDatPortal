@@ -21,9 +21,13 @@ function AddStudentModal({ onClose, onSubmit, existingStudents = [] }) {
     testDate: '',
     program: 'DAT Complete',
     phase: 'Foundation',
+    coach: 'Thomas',
     totalPackageHours: 20,
     packagePrice: '',
     weeklyCommitmentHours: 15,
+    installmentCount: '',
+    installmentAmount: '',
+    nextInstallmentDate: '',
   });
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState({});
@@ -258,6 +262,13 @@ function AddStudentModal({ onClose, onSubmit, existingStudents = [] }) {
                 {PHASES.map((option) => <option key={option} value={option}>{option}</option>)}
               </select>
             </div>
+            <div>
+              <label className="form-label">Assigned Coach</label>
+              <select className="form-select" value={form.coach} onChange={(event) => update('coach', event.target.value)}>
+                <option value="Thomas">Thomas</option>
+                <option value="Farwa">Farwa</option>
+              </select>
+            </div>
           </div>
 
           <div>
@@ -294,6 +305,42 @@ function AddStudentModal({ onClose, onSubmit, existingStudents = [] }) {
               max="60"
               value={form.weeklyCommitmentHours}
               onChange={(event) => update('weeklyCommitmentHours', Number(event.target.value) || 15)}
+            />
+          </div>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+          <div>
+            <label className="form-label"># of Installments</label>
+            <input
+              className="form-input"
+              type="number"
+              min="0"
+              max="24"
+              placeholder="e.g. 4"
+              value={form.installmentCount}
+              onChange={(event) => update('installmentCount', event.target.value)}
+            />
+          </div>
+          <div>
+            <label className="form-label">Installment Amount ($)</label>
+            <input
+              className="form-input"
+              type="number"
+              min="0"
+              step="0.01"
+              placeholder="e.g. 1000"
+              value={form.installmentAmount}
+              onChange={(event) => update('installmentAmount', event.target.value)}
+            />
+          </div>
+          <div>
+            <label className="form-label">Next Installment Due</label>
+            <input
+              className="form-input"
+              type="date"
+              value={form.nextInstallmentDate}
+              onChange={(event) => update('nextInstallmentDate', event.target.value)}
             />
           </div>
         </div>
@@ -405,6 +452,11 @@ export function CoachStudents() {
                       <span className="tag tag-muted">{student.id}</span>
                       <span className="tag tag-gold">{student.program || 'DAT Coaching'}</span>
                       <span className={`tag ${student.status === 'Active' ? 'tag-success' : 'tag-muted'}`}>{student.status}</span>
+                      {student.coach && student.coach !== 'Thomas' && (
+                        <span className="tag" style={{ background: 'var(--purple-bg, #f3e8ff)', color: 'var(--purple, #7c3aed)', border: '1px solid var(--purple-border, #ddd6fe)' }}>
+                          {student.coach}
+                        </span>
+                      )}
                     </div>
                     <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', fontSize: 12, color: 'var(--text-lo)' }}>
                       <span>{studentPlans.length} plans</span>

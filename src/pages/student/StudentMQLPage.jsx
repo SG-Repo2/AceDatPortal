@@ -68,6 +68,7 @@ function createEmptyEntry() {
     actionItem: '',
     patternFlag: '',
     confidence: null,
+    resolved: false,
   };
 }
 
@@ -97,6 +98,7 @@ function buildMqlSavePayload(entry, studentId) {
     concept: entry.concept,
     patternFlag: entry.patternFlag,
     confidence: entry.confidence,
+    resolved: entry.resolved || false,
   };
 }
 
@@ -108,6 +110,8 @@ export function StudentMQLPage() {
   const [saveStatus, setSaveStatus] = useState('idle'); // idle | saving | saved
   const [searchQuery, setSearchQuery] = useState('');
   const [hasUnsavedChanges, setHasUnsavedChanges] = useState(false);
+  const [viewMode, setViewMode] = useState('full'); // full | quick | review
+  const [filterResolved, setFilterResolved] = useState('all'); // all | unresolved | resolved
 
   useEffect(() => {
     const loadEntries = async () => {
@@ -275,8 +279,14 @@ export function StudentMQLPage() {
     return counts;
   };
 
-  const filteredEntries = searchQuery.trim()
-    ? entries.filter(entry => {
+  const filteredEntries = entries.filter(entry => {
+    // Resolution filter
+    if (filterResolved === 'unresolved' && entry.resolved) return false;
+    if (filterResolved === 'resolved' && !entry.resolved) return false;
+    // Review mode only shows unresolved with content
+    if (viewMode === 'review' && (entry.resolved || (!entry.section && !entry.errorType))) return false;
+    // Search filter
+    if (searchQuery.trim()) {
       const q = searchQuery.toLowerCase();
       return (
         (entry.concept || '').toLowerCase().includes(q) ||
@@ -286,8 +296,9 @@ export function StudentMQLPage() {
         (entry.section || '').toLowerCase().includes(q) ||
         (entry.actionItem || '').toLowerCase().includes(q)
       );
-    })
-    : entries;
+    }
+    return true;
+  });
 
   const sectionCounts = countBySection();
   const errorCounts = countByErrorType();
@@ -333,7 +344,34 @@ export function StudentMQLPage() {
         ))}
       </div>
 
-      {/* ─── Toolbar: Search + Export ─── */}
+      {/* ─── Mode Tabs ─── */}
+      <div style={{ display: 'flex', gap: 8, marginBottom: 16, flexWrap: 'wrap' }}>
+        {[
+          { key: 'full', label: 'Full Entry' },
+          { key: 'quick', label: 'Quick Add' },
+          { key: 'review', label: 'Review Queue' },
+        ].map((mode) => (
+          <button
+            key={mode.key}
+            onClick={() => setViewMode(mode.key)}
+            style={{
+              padding: '8px 16px', borderRadius: 'var(--r-pill, 100px)',
+              border: `1px solid ${viewMode === mode.key ? 'var(--gold)' : 'var(--border)'}`,
+              background: viewMode === mode.key ? 'var(--gold-bg)' : 'var(--bg-panel)',
+              color: viewMode === mode.key ? 'var(--gold)' : 'var(--text-mid)',
+              fontSize: 13, fontWeight: 600, cursor: 'pointer',
+            }}
+          >
+            {mode.label}
+            {mode.key === 'review' && (() => {
+              const unresolved = entries.filter(e => !e.resolved && (e.section || e.errorType)).length;
+              return unresolved > 0 ? <span style={{ marginLeft: 6, padding: '1px 6px', borderRadius: 10, background: 'var(--danger)', color: '#fff', fontSize: 11 }}>{unresolved}</span> : null;
+            })()}
+          </button>
+        ))}
+      </div>
+
+      {/* ─── Toolbar: Search + Export + Filter ─── */}
       <div className="mql-toolbar">
         <div className="mql-search-wrapper">
           <Search size={16} className="mql-search-icon" />
@@ -348,10 +386,25 @@ export function StudentMQLPage() {
             <button className="mql-search-clear" onClick={() => setSearchQuery('')}>&times;</button>
           )}
         </div>
-        <button className="mql-export-btn" onClick={handleExportCSV}>
-          <Download size={16} />
-          Export CSV
-        </button>
+        <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+          <select
+            value={filterResolved}
+            onChange={(e) => setFilterResolved(e.target.value)}
+            style={{
+              padding: '8px 12px', borderRadius: 'var(--r-sm, 8px)',
+              border: '1px solid var(--border)', background: 'var(--bg-panel)',
+              color: 'var(--text-mid)', fontSize: 12, cursor: 'pointer',
+            }}
+          >
+            <option value="all">All entries</option>
+            <option value="unresolved">Unresolved only</option>
+            <option value="resolved">Resolved only</option>
+          </select>
+          <button className="mql-export-btn" onClick={handleExportCSV}>
+            <Download size={16} />
+            Export CSV
+          </button>
+        </div>
       </div>
 
       {searchQuery && (
@@ -383,15 +436,38 @@ export function StudentMQLPage() {
                   <div className="mql-entry-header-left">
                     <span className="mql-entry-qnum">Q{globalIdx + 1}</span>
                     {topicLabel && <span className="mql-entry-topic">{topicLabel}</span>}
+                    {entry.resolved && (
+                      <span style={{
+                        fontSize: 11, fontWeight: 700, padding: '2px 8px',
+                        borderRadius: 'var(--r-pill, 100px)',
+                        background: 'var(--success-bg)', color: 'var(--success)',
+                        border: '1px solid var(--success-border)',
+                      }}>Resolved</span>
+                    )}
                   </div>
-                  <button
-                    className="mql-entry-close"
-                    onClick={() => handleRemoveEntry(entry._localId)}
-                    title="Remove this entry"
-                    aria-label="Remove entry"
-                  >
-                    <X size={18} />
-                  </button>
+                  <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                    <button
+                      style={{
+                        padding: '4px 10px', borderRadius: 'var(--r-sm, 8px)',
+                        border: `1px solid ${entry.resolved ? 'var(--success-border)' : 'var(--border)'}`,
+                        background: entry.resolved ? 'var(--success-bg)' : 'transparent',
+                        color: entry.resolved ? 'var(--success)' : 'var(--text-lo)',
+                        fontSize: 11, fontWeight: 600, cursor: 'pointer',
+                      }}
+                      onClick={() => handleUpdateEntry(entry._localId, 'resolved', !entry.resolved)}
+                      title={entry.resolved ? 'Mark as unresolved' : 'Mark as resolved'}
+                    >
+                      {entry.resolved ? '✓ Resolved' : 'Mark Resolved'}
+                    </button>
+                    <button
+                      className="mql-entry-close"
+                      onClick={() => handleRemoveEntry(entry._localId)}
+                      title="Remove this entry"
+                      aria-label="Remove entry"
+                    >
+                      <X size={18} />
+                    </button>
+                  </div>
                 </div>
 
                 {/* Section pills */}
@@ -473,38 +549,43 @@ export function StudentMQLPage() {
                   />
                 </div>
 
-                {/* Why wrong */}
-                <div className="mql-field-group">
-                  <label className="mql-label">WHY I GOT IT WRONG — IN MY OWN WORDS</label>
-                  <textarea
-                    className="mql-textarea"
-                    placeholder="Explain what went wrong from your perspective..."
-                    value={entry.explanation || ''}
-                    onChange={e => handleUpdateEntry(entry._localId, 'explanation', e.target.value)}
-                  />
-                </div>
+                {/* Full mode: detailed fields */}
+                {viewMode !== 'quick' && (
+                  <>
+                    {/* Why wrong */}
+                    <div className="mql-field-group">
+                      <label className="mql-label">WHY I GOT IT WRONG — IN MY OWN WORDS</label>
+                      <textarea
+                        className="mql-textarea"
+                        placeholder="Explain what went wrong from your perspective..."
+                        value={entry.explanation || ''}
+                        onChange={e => handleUpdateEntry(entry._localId, 'explanation', e.target.value)}
+                      />
+                    </div>
 
-                {/* Correct reasoning */}
-                <div className="mql-field-group">
-                  <label className="mql-label">CORRECT REASONING — WRITE THE FULL LOGIC AS IF EXPLAINING IT TO SOMEONE ELSE</label>
-                  <textarea
-                    className="mql-textarea mql-textarea-lg"
-                    placeholder="Walk through the complete logic and reasoning..."
-                    value={entry.correctReasoning || ''}
-                    onChange={e => handleUpdateEntry(entry._localId, 'correctReasoning', e.target.value)}
-                  />
-                </div>
+                    {/* Correct reasoning */}
+                    <div className="mql-field-group">
+                      <label className="mql-label">CORRECT REASONING — WRITE THE FULL LOGIC AS IF EXPLAINING IT TO SOMEONE ELSE</label>
+                      <textarea
+                        className="mql-textarea mql-textarea-lg"
+                        placeholder="Walk through the complete logic and reasoning..."
+                        value={entry.correctReasoning || ''}
+                        onChange={e => handleUpdateEntry(entry._localId, 'correctReasoning', e.target.value)}
+                      />
+                    </div>
 
-                {/* Action item */}
-                <div className="mql-field-group">
-                  <label className="mql-label">MY ACTION ITEM — WHAT EXACTLY WILL I DO?</label>
-                  <textarea
-                    className="mql-textarea"
-                    placeholder="e.g., Re-read Ch.12 section on meiosis, make 10 Anki cards on this topic..."
-                    value={entry.actionItem || ''}
-                    onChange={e => handleUpdateEntry(entry._localId, 'actionItem', e.target.value)}
-                  />
-                </div>
+                    {/* Action item */}
+                    <div className="mql-field-group">
+                      <label className="mql-label">MY ACTION ITEM — WHAT EXACTLY WILL I DO?</label>
+                      <textarea
+                        className="mql-textarea"
+                        placeholder="e.g., Re-read Ch.12 section on meiosis, make 10 Anki cards on this topic..."
+                        value={entry.actionItem || ''}
+                        onChange={e => handleUpdateEntry(entry._localId, 'actionItem', e.target.value)}
+                      />
+                    </div>
+                  </>
+                )}
 
                 {/* Pattern flag + Confidence row */}
                 <div className="mql-bottom-row">

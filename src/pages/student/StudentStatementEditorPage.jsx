@@ -60,7 +60,7 @@ export function StudentStatementEditorPage() {
   // Filter personal statements for current student
   const myStatements = useMemo(() => {
     if (!currentStudent?.id) return [];
-    return personalStatements
+    return (personalStatements || [])
       .filter(s => s.studentId === currentStudent.id)
       .sort((a, b) => (b.version || 0) - (a.version || 0));
   }, [personalStatements, currentStudent]);

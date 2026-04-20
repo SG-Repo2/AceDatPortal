@@ -1,4 +1,3 @@
-import { useCallback } from 'react';
 import { isAirtableConfigured } from '../lib/airtable/config';
 import {
   Applications as ATApplications,
@@ -6,6 +5,13 @@ import {
   MeetingNotes as ATMeetingNotes,
   SchoolLists as ATSchoolLists,
   Milestones as ATMilestones,
+  CoachFlags as ATCoachFlags,
+  CycleStages as ATCycleStages,
+  DocumentStatus as ATDocumentStatus,
+  CoachSessionNotes as ATCoachSessionNotes,
+  StudentIntakes as ATStudentIntakes,
+  DraftSchoolLists as ATDraftSchoolLists,
+  AppTracker as ATAppTracker,
 } from '../lib/airtable/tables';
 
 const USE_AIRTABLE = isAirtableConfigured();
@@ -80,12 +86,24 @@ function makeCrud(airtableModule, setState, setError, { idPrefix, timestampField
  * Creates all Farwa-domain CRUD callbacks.
  * Called once from PortalProvider with the state setters.
  */
-export function createFarwaCrud({ setApplications, setPersonalStatements, setMeetingNotes, setSchoolLists, setMilestones, setError }) {
+export function createFarwaCrud({
+  setApplications, setPersonalStatements, setMeetingNotes, setSchoolLists, setMilestones,
+  setCoachFlags, setCycleStages, setDocumentStatus, setCoachSessionNotes,
+  setStudentIntakes, setDraftSchoolLists, setAppTracker,
+  setError,
+}) {
   const appCrud = makeCrud(ATApplications, setApplications, setError, { idPrefix: 'app' });
   const psCrud  = makeCrud(ATPersonalStatements, setPersonalStatements, setError, { idPrefix: 'ps', timestampFields: ['createdAt', 'updatedAt'] });
   const mtgCrud = makeCrud(ATMeetingNotes, setMeetingNotes, setError, { idPrefix: 'mtg' });
   const slCrud  = makeCrud(ATSchoolLists, setSchoolLists, setError, { idPrefix: 'sl' });
   const msCrud  = makeCrud(ATMilestones, setMilestones, setError, { idPrefix: 'ms' });
+  const flagCrud = makeCrud(ATCoachFlags, setCoachFlags, setError, { idPrefix: 'flag' });
+  const cycleCrud = makeCrud(ATCycleStages, setCycleStages, setError, { idPrefix: 'cyc', timestampFields: [] });
+  const docCrud = makeCrud(ATDocumentStatus, setDocumentStatus, setError, { idPrefix: 'doc', timestampFields: [] });
+  const sessNoteCrud = makeCrud(ATCoachSessionNotes, setCoachSessionNotes, setError, { idPrefix: 'sn', timestampFields: [] });
+  const intakeCrud = makeCrud(ATStudentIntakes, setStudentIntakes, setError, { idPrefix: 'intake', timestampFields: ['createdAt', 'updatedAt'] });
+  const draftCrud = makeCrud(ATDraftSchoolLists, setDraftSchoolLists, setError, { idPrefix: 'draft', timestampFields: ['createdAt', 'updatedAt'] });
+  const trackerCrud = makeCrud(ATAppTracker, setAppTracker, setError, { idPrefix: 'tracker', timestampFields: ['createdAt'] });
 
   return {
     saveApplication: appCrud.save,
@@ -107,5 +125,33 @@ export function createFarwaCrud({ setApplications, setPersonalStatements, setMee
     saveMilestone: msCrud.save,
     updateMilestone: msCrud.update,
     deleteMilestone: msCrud.remove,
+
+    saveCoachFlag: flagCrud.save,
+    updateCoachFlag: flagCrud.update,
+    deleteCoachFlag: flagCrud.remove,
+
+    saveCycleStage: cycleCrud.save,
+    updateCycleStage: cycleCrud.update,
+    deleteCycleStage: cycleCrud.remove,
+
+    saveDocumentStatus: docCrud.save,
+    updateDocumentStatus: docCrud.update,
+    deleteDocumentStatus: docCrud.remove,
+
+    saveCoachSessionNote: sessNoteCrud.save,
+    updateCoachSessionNote: sessNoteCrud.update,
+    deleteCoachSessionNote: sessNoteCrud.remove,
+
+    saveStudentIntake: intakeCrud.save,
+    updateStudentIntake: intakeCrud.update,
+    deleteStudentIntake: intakeCrud.remove,
+
+    saveDraftSchoolList: draftCrud.save,
+    updateDraftSchoolList: draftCrud.update,
+    deleteDraftSchoolList: draftCrud.remove,
+
+    saveAppTrackerEntry: trackerCrud.save,
+    updateAppTrackerEntry: trackerCrud.update,
+    deleteAppTrackerEntry: trackerCrud.remove,
   };
 }

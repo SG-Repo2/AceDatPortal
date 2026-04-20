@@ -1,7 +1,30 @@
 node_modules
 dist
+
+# Environment files (NEVER commit secrets)
 .env
 .env.local
+.env.production
+.env.staging
+.env.*.local
 
 # Local Netlify folder
 .netlify
+
+# Logs
+*.log
+npm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Coverage
+coverage/
+.claude/worktrees/

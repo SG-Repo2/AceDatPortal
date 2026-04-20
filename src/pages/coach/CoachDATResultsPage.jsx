@@ -142,7 +142,7 @@ export function CoachDATResultsPage() {
                     {sec}
                   </div>
                   <div style={{ fontSize: 20, fontWeight: 700, color: averages[sec] ? getScoreColor(averages[sec]) : 'var(--text-muted)' }}>
-                    {averages[sec] ?? '\u2014'}
+                    {averages[sec] ?? '—'}
                   </div>
                 </div>
               </Tooltip>
@@ -193,7 +193,7 @@ export function CoachDATResultsPage() {
                               value={form[sec]}
                               onChange={e => setForm(f => ({ ...f, [sec]: e.target.value }))}
                               style={{ width: 64, textAlign: 'center', padding: '6px 4px', fontSize: 13 }}
-                              placeholder="\u2014"
+                              placeholder="—"
                             />
                           </td>
                         ))}

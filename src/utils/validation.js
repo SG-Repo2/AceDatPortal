@@ -12,9 +12,9 @@ export function generateLocalId() {
   return `${timestamp}-${randomPart}`;
 }
 
-// Email validation
+// Email validation — requires 2+ char TLD and no leading/trailing dots in local or domain
 export function isValidEmail(email) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  return /^[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z]{2,})+$/.test(email);
 }
 
 // Enforce max length

@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, Trash2, Layout } from 'lucide-react';
+import { Plus, Trash2, Layout, CheckCircle2 } from 'lucide-react';
 import { PageShell } from '../../components/common/PageShell';
 import { usePortalWithToast } from '../../hooks/usePortalWithToast';
 import { DAT_SECTIONS, WEEKDAY_META } from '../../data/manualWorkflow';
 import { calculateStudyAllocation } from '../../features/schedules/utils';
 import { getStartOfWeek, toISODate } from '../../utils/date';
+import { buildStudentRecordMap } from '../../utils/selectors';
 
 function createTask(dayKey, index) {
   return {
@@ -27,6 +28,7 @@ export function CoachPlanningHub() {
     saveWeeklyPlan,
     practiceTests,
     mqlEntries,
+    taskCompletion,
   } = usePortalWithToast();
   const [searchParams, setSearchParams] = useSearchParams();
   const [selectedStudentId, setSelectedStudentId] = useState(searchParams.get('student') || '');
@@ -39,11 +41,27 @@ export function CoachPlanningHub() {
     [students, selectedStudentId],
   );
 
+  // ── Task completion helpers ──
+  function getDayCompletion(day) {
+    if (!selectedStudent || !day?.tasks?.length) return { done: 0, total: 0, pct: 0 };
+    const done = day.tasks.filter((t) => taskCompletion[`${selectedStudent.id}:${t.id}`]).length;
+    return { done, total: day.tasks.length, pct: Math.round((done / day.tasks.length) * 100) };
+  }
+
+  const planCompletion = useMemo(() => {
+    if (!plan || !selectedStudent) return { done: 0, total: 0, pct: 0 };
+    const allTasks = plan.days.flatMap((d) => d.tasks || []);
+    const done = allTasks.filter((t) => taskCompletion[`${selectedStudent.id}:${t.id}`]).length;
+    return { done, total: allTasks.length, pct: allTasks.length > 0 ? Math.round((done / allTasks.length) * 100) : 0 };
+  }, [plan, selectedStudent, taskCompletion]);
+
   const history = selectedStudentId ? (weeklyPlanHistory[selectedStudentId] || []) : [];
-  const studentTestCount = practiceTests.filter((test) => test.studentId === selectedStudentId).length;
-  const studentMqlCount = mqlEntries.filter((entry) => entry.studentId === selectedStudentId).length;
-  const studentPracticeTests = practiceTests.filter((test) => test.studentId === selectedStudentId);
-  const studentMqlEntries = mqlEntries.filter((entry) => entry.studentId === selectedStudentId);
+  const practiceTestsByStudent = useMemo(() => buildStudentRecordMap(practiceTests), [practiceTests]);
+  const mqlEntriesByStudent = useMemo(() => buildStudentRecordMap(mqlEntries), [mqlEntries]);
+  const studentPracticeTests = practiceTestsByStudent.get(selectedStudentId) || [];
+  const studentMqlEntries = mqlEntriesByStudent.get(selectedStudentId) || [];
+  const studentTestCount = studentPracticeTests.length;
+  const studentMqlCount = studentMqlEntries.length;
   const suggestedHours = selectedStudent
     ? calculateStudyAllocation({
       ...selectedStudent,
@@ -201,6 +219,28 @@ export function CoachPlanningHub() {
               <div style={{ fontSize: 14, color: 'var(--text-hi)', marginTop: 6 }}>{studentMqlCount}</div>
             </div>
           </div>
+
+          {/* ── Weekly Progress Bar ── */}
+          {plan && planCompletion.total > 0 && (
+            <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-panel-hover)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-lo)', textTransform: 'uppercase', letterSpacing: '1.2px', display: 'flex', alignItems: 'center', gap: 6 }}>
+                  <CheckCircle2 size={13} />
+                  Week Progress
+                </div>
+                <div style={{ fontSize: 13, fontWeight: 700, color: planCompletion.pct === 100 ? 'var(--success)' : 'var(--text-hi)' }}>
+                  {planCompletion.done}/{planCompletion.total} tasks ({planCompletion.pct}%)
+                </div>
+              </div>
+              <div style={{ height: 6, borderRadius: 3, background: 'var(--border)', overflow: 'hidden' }}>
+                <div style={{
+                  height: '100%', borderRadius: 3, transition: 'width 0.3s ease',
+                  width: `${planCompletion.pct}%`,
+                  background: planCompletion.pct === 100 ? 'var(--success)' : 'var(--gold)',
+                }} />
+              </div>
+            </div>
+          )}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0, 1fr))', gap: 10 }}>
             {Object.entries(suggestedHours).map(([sectionCode, hours]) => (
               <div key={sectionCode} style={{ padding: '10px 12px', borderRadius: 12, border: '1px solid var(--border)', background: 'var(--bg-panel-hover)' }}>
@@ -241,8 +281,24 @@ export function CoachPlanningHub() {
                   borderBottom: '1px solid var(--border)',
                 }}
                 >
-                  <div>
-                    <div style={{ fontSize: 17, fontWeight: 700, color: dayMeta.color }}>{dayMeta.label}</div>
+                  <div style={{ flex: 1 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <div style={{ fontSize: 17, fontWeight: 700, color: dayMeta.color }}>{dayMeta.label}</div>
+                      {(() => {
+                        const dc = getDayCompletion(day);
+                        if (dc.total === 0) return null;
+                        return (
+                          <div style={{
+                            fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999,
+                            background: dc.pct === 100 ? 'var(--success-bg)' : dc.pct > 0 ? 'var(--gold-bg)' : 'transparent',
+                            color: dc.pct === 100 ? 'var(--success)' : dc.pct > 0 ? 'var(--gold)' : 'var(--text-lo)',
+                            border: `1px solid ${dc.pct === 100 ? 'var(--success)' : dc.pct > 0 ? 'var(--gold-border)' : 'var(--border)'}`,
+                          }}>
+                            {dc.done}/{dc.total} done
+                          </div>
+                        );
+                      })()}
+                    </div>
                     <div style={{ fontSize: 12, color: 'var(--text-lo)', marginTop: 4 }}>
                       {day.tasks.length} manual task{day.tasks.length === 1 ? '' : 's'}
                     </div>
